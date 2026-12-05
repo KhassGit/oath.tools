@@ -48,3 +48,17 @@ export function passiveMap(layout, id) {
     selected,
   };
 }
+
+export function passiveMapForArticle({ nodeId, version, layout }, bundled) {
+  if (Array.isArray(layout)) return passiveMap(layout, nodeId);
+  const source = bundled.source;
+  if (
+    source &&
+    !version?.publicSource &&
+    version?.build === source.build &&
+    version.hotfix === source.hotfix &&
+    Date.parse(version.updated) === Date.parse(source.updated)
+  )
+    return passiveMap(bundled.nodes, nodeId);
+  return null;
+}

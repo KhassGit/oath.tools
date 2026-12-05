@@ -110,7 +110,11 @@ const uniqueByName = new Map(
 import StatSourceTable from './guides/StatSourceTable.vue';
 import PassiveSourceLink from './guides/PassiveSourceLink.vue';
 import WikiPassiveMap from './guides/WikiPassiveMap.vue';
-import { passiveSourceTargets } from './guides/passiveWikiEntries.mjs';
+import {
+  findPassiveBookmark,
+  passiveBookmarkId,
+  passiveSourceTargets,
+} from './guides/passiveWikiEntries.mjs';
 const passiveTargets = passiveSourceTargets(database);
 const passiveLinks = (rows, row) =>
   passiveTargets(rows?.get(row), row[0], row[1] === '—' ? '' : row[1]);
@@ -636,7 +640,7 @@ function stepBack() {
 }
 const entryId = (entry) => entry?.id || entry?.recipe || '';
 const atEntry = (entry) =>
-  entryId(article.value) === entryId(entry) &&
+  passiveBookmarkId(article.value) === passiveBookmarkId(entry) &&
   article.value?.category === entry.category &&
   article.value?.group === entry.group;
 const bookmark = computed(() => {
@@ -652,7 +656,7 @@ const bookmark = computed(() => {
               mode: mode.value,
               category: cat,
               group: grp,
-              id: entryId(article.value),
+              id: passiveBookmarkId(article.value),
               ...(!article.value && baseFamily.value
                 ? { family: baseFamily.value.split('|')[0] }
                 : {}),
@@ -730,7 +734,10 @@ watch(
         weaponGrip.value = grips.value.find((label) => label.split('|')[0] === mark.grip) || '';
     }
     const id = (mark.category === 'codex' && codexRedirects.get(mark.id)) || mark.id;
-    const entry = id && guides.value.find((g) => entryId(g) === id && g.category === mark.category);
+    const entry =
+      mark.category === 'passiveNodes'
+        ? findPassiveBookmark(guides.value, id)
+        : id && guides.value.find((g) => entryId(g) === id && g.category === mark.category);
     if (entry) article.value = entry;
   },
   { immediate: true },
@@ -1061,6 +1068,7 @@ function dismissNav(event) {
               :node-id="article.passiveNodeId"
               :name="msg(article.title)"
               :version="article.passiveVersion"
+              :layout="article.passiveLayout"
             />
             <dl v-if="article.uniqueId" class="wiki-item-facts">
               <div v-for="(line, index) in article.paragraphs" :key="article.headings[index]">

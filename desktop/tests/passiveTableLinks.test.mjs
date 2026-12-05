@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { compactPassiveLayout, passiveMap } from '../guides/passiveMap.mjs';
+import { compactPassiveLayout, passiveMap, passiveMapForArticle } from '../guides/passiveMap.mjs';
 import {
+  findPassiveBookmark,
+  passiveBookmarkId,
   passiveSourceKey,
   passiveSourceTargets,
   passiveWikiEntries,
@@ -101,4 +103,53 @@ test('the official bundled graph contains every Wiki node; the mini-map accents 
   assert.equal(map.dots, 'M0 0h.01 M9 2h.01');
   assert.equal(map.lines, 'M0 0L6 8 M9 2L0 0');
   assert.equal(passiveMap(layout, 'unknown'), null);
+});
+
+test('Iron Blood bookmark round-trips the second physical node and preserves canonical links', () => {
+  const bundle = read('passiveMapLayout.json');
+  assert.deepEqual(bundle.source, version);
+  const articles = passiveWikiEntries(nodes, version);
+  const [, south] = passiveSourceTargets(articles)(
+    passiveSourceKey('Iron Blood', 'hub', 'Str', 'Flat', [], 5),
+    'Iron Blood',
+    'hub',
+  );
+  assert.equal(passiveBookmarkId(south), 'passive-hub_6');
+  const reopened = findPassiveBookmark(articles, passiveBookmarkId(south));
+  assert.equal(reopened.id, 'passive-hub_5');
+  assert.equal(reopened.passiveNodeId, 'hub_6');
+  assert.deepEqual(
+    passiveMapForArticle(
+      { nodeId: reopened.passiveNodeId, version: reopened.passiveVersion },
+      bundle,
+    ).selected,
+    { x: -918, y: 246 },
+  );
+  assert.equal(findPassiveBookmark(articles, 'passive-hub_5').passiveNodeId, 'hub_5');
+  assert.equal(findPassiveBookmark(articles, 'passive-unknown'), null);
+});
+
+test('public article geometry belongs to its accepted layout, never an old bundled map', () => {
+  const bundle = read('passiveMapLayout.json');
+  const olderNode = 'hub_6';
+  const recent = { build: 103, hotfix: 0, updated: '2026-12-05T12:36:20Z', publicSource: true };
+  const articles = passiveWikiEntries([{ id: olderNode, name: 'Iron Blood', kind: 'Small' }], {
+    ...recent,
+    layout: [[olderNode, 987, 654, []]],
+  });
+  assert.deepEqual(
+    passiveMapForArticle(
+      { nodeId: olderNode, version: articles[0].passiveVersion, layout: articles[0].passiveLayout },
+      bundle,
+    ).selected,
+    { x: 987, y: 654 },
+  );
+  assert.equal(passiveMapForArticle({ nodeId: olderNode, version: recent }, bundle), null);
+  assert.equal(
+    passiveMapForArticle(
+      { nodeId: olderNode, version: { ...version, publicSource: true } },
+      bundle,
+    ),
+    null,
+  );
 });
