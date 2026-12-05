@@ -58,6 +58,7 @@ def item_dir():
 
 PRIMAL_UNIQUES = set()
 BASE_TAGS = {}
+BASE_TYPES = {}
 BASE_HINTS = {}
 BASE_FILTERS = {}
 BASE_IMPLICITS = {}
@@ -147,6 +148,7 @@ def load():
     for b in read("item_bases").get("bases", []):
         bases[b["Id"].lower()] = b["Name"]
         kind = b.get("TypeName") or b.get("Class") or b.get("Slot", "")
+        BASE_TYPES[b["Id"].lower()] = kind
         defences = [
             key
             for key in ("Armour", "Evasion", "EnergyShield")

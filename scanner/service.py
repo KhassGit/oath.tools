@@ -29,6 +29,7 @@ from catalog import (
     BASE_HINTS,
     BASE_IMPLICITS,
     BASE_TAGS,
+    BASE_TYPES,
     SOCKET_RUNES,
     UNIQUE_FLAVOUR,
     display_number,
@@ -687,6 +688,7 @@ def capture():
         BASE_FILTERS,
         p.PRIMAL_UNIQUES,
         UNIQUE_FLAVOUR,
+        base_types=BASE_TYPES,
     )
     emit("scanning", x=point.x, y=point.y)
     if copied:

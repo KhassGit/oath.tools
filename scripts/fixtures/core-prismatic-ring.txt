@@ -1,0 +1,10 @@
+Core Touched Prismatic Ring of the Giant
+Rarity: Magic  ·  Ring
+--------
++9% to all Elemental Resistances
++1 to Level of all Poison Skill Gems
+Core Touched: drops only in the Core. A rare base with one more implicit than the plain base
+--------
++41 to Strength
+--------
+Forge Potential  30 / 30
