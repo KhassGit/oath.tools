@@ -22,7 +22,7 @@ Windows 10/11 x64 · [All releases](https://github.com/KhassGit/oath.tools/relea
 
 - **Compare like-for-like listings.** Group modifiers, set tiers or ranges, and filter by currency. Core Touched and Gnome Made bases stay separate from ordinary bases. Inspect unit prices and sellers, or chart the lowest ask and median over 24 hours, 7 days or 30 days.
 - **Fill the game's search filters.** **Search in-game market (Beta)** previews supported conditions and fills **Settler Wagon → Market → Buy** using native modifier names. Unsupported conditions are listed in the preview; you submit the search in the game.
-- **Know what an empty result means.** A known item can stay visible with no price. Market distinguishes unavailable offer data from a loaded snapshot with no matching offers. If the scanner is unavailable, Market can use the selected league's saved snapshot, labelled with its timestamp and sample limit where available.
+- **Know what an empty result means.** A known item can stay visible with no price. Market distinguishes unavailable offer data from a loaded snapshot with no matching offers. If the scanner is unavailable, Market can use the selected league's saved snapshot, labelled with its league, timestamp and source. An unavailable count is not displayed as zero.
 
 Prices are **asking prices**, not completed sales. A capped snapshot is a sample, not the entire market. [Price check guide](docs/item-search.md) · [Market and currencies](docs/market.md) · [Price check screenshot](docs/market-style-price-check.png)
 
