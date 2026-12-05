@@ -15,7 +15,8 @@ const note = {
 };
 
 test('new confirmed data is pending only until a matching or newer publication arrives', () => {
-  const prior = mergePatchFeed(patchNotes, { patches: [] });
+  const bundledBefore103 = patchNotes.filter(({ patch }) => patch < 103);
+  const prior = mergePatchFeed(bundledBefore103, { patches: [] });
   assert.deepEqual(patchDataWithoutNotes(data, prior), {
     patch: 103,
     label: '103',
@@ -24,8 +25,9 @@ test('new confirmed data is pending only until a matching or newer publication a
   });
   const published = mergePatchFeed(prior, { patches: [note] });
   assert.equal(patchDataWithoutNotes(data, published), null);
-  assert.equal(published.length, patchNotes.length + 1);
-  assert.deepEqual(published.slice(0, patchNotes.length), patchNotes);
+  assert.equal(published.length, bundledBefore103.length + 1);
+  assert.deepEqual(published.slice(0, bundledBefore103.length), bundledBefore103);
+  assert.equal(patchDataWithoutNotes(data, patchNotes), null);
   assert.equal(
     patchDataWithoutNotes({ ...data, build: 102, label: '102', hotfix: 99 }, published),
     null,
@@ -52,12 +54,15 @@ test('same release, missing/malformed source data and old bundled copy do not cr
 });
 
 test('a verified cached version remains visible but is explicitly identified as saved', () => {
-  assert.deepEqual(patchDataWithoutNotes({ ...data, cached: true }, patchNotes), {
-    patch: 103,
-    label: '103',
-    hotfix: 0,
-    cached: true,
-  });
+  assert.deepEqual(
+    patchDataWithoutNotes({ ...data, build: 104, label: '104', cached: true }, patchNotes),
+    {
+      patch: 104,
+      label: '104',
+      hotfix: 0,
+      cached: true,
+    },
+  );
 });
 
 test('version label need not equal the internal build and dotted labels are not guessed', () => {

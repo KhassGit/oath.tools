@@ -79,7 +79,10 @@ test('Orbit of the Forge opens the War Crown, not the identically named Capstone
   assert.equal(findGuides(patchTermGuides, '', '', 'Orbit of the Forge')[0], warCrown);
   assert.match(warCrown.paragraphs[0], /25% more damage for Orbit skills/);
   assert.match(warCrown.paragraphs[1], /applies to the War Crown, not the Capstone/);
-  const prose = patchNotes[1].sections.flat(2).find((text) => text.includes('Orbit of the Forge'));
+  const prose = patchNotes
+    .find((note) => note.id === 'patch')
+    .sections.flat(2)
+    .find((text) => text.includes('Orbit of the Forge'));
   assert.ok(patchTermSegments(prose, catalog).some((segment) => segment.entry === warCrown));
 });
 test('future notes link unique catalog titles without editing the curated alias list', () => {

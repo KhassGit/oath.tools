@@ -79,7 +79,9 @@ test('related links connect exact glossary, damage, gem and Atlas IDs, not match
 });
 
 test('Hotfix 102.1 links the four useful terms without linking incidental fixes', () => {
-  const fixLines = patchNotes[0].sections.find(([heading]) => heading.startsWith('Fixes|'))[1];
+  const fixLines = patchNotes
+    .find((note) => note.id === 'patch-102-hotfix-1')
+    .sections.find(([heading]) => heading.startsWith('Fixes|'))[1];
   const targetsIn = (line) =>
     patchTermSegments(line, database).flatMap(({ entry }) => (entry ? [entry.id] : []));
   assert.deepEqual(targetsIn(fixLines[0].split('|')[0]), [

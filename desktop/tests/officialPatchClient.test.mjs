@@ -64,11 +64,14 @@ test('open status independently advances then yields to the matching editorial a
   live = index(103);
   t.mock.timers.tick(200);
   await settle();
-  assert.equal(patchDataWithoutNotes(status.snapshot(), patchNotes).label, '103');
   assert.equal(
-    patchDataWithoutNotes(status.snapshot(), [...patchNotes, { patch: 103, hotfix: 0 }]),
-    null,
+    patchDataWithoutNotes(
+      status.snapshot(),
+      patchNotes.filter((note) => note.patch < 103),
+    ).label,
+    '103',
   );
+  assert.equal(patchDataWithoutNotes(status.snapshot(), patchNotes), null);
   live = { ...index(104), build_pending: true };
   t.mock.timers.tick(200);
   await settle();
