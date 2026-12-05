@@ -26,7 +26,10 @@ const quoteLabel = computed(
 const latest = computed(() =>
   props.points?.findLast(
     (p) =>
-      Array.isArray(p) && Number.isFinite(p[0]) && (Number.isFinite(p[1]) || Number.isFinite(p[2])),
+      Array.isArray(p) &&
+      !p[4]?.state &&
+      Number.isFinite(p[0]) &&
+      (Number.isFinite(p[1]) || Number.isFinite(p[2])),
   ),
 );
 </script>
@@ -73,12 +76,18 @@ const latest = computed(() =>
         </div>
       </header>
       <p v-if="latest" class="chart-observed">
-        {{ t('История цены') }} · {{ localTime(Math.round(latest[0] * 86400000), locale) }}
+        {{ t('История цены') }} ·
+        {{
+          days > 1
+            ? new Date(Math.round(latest[0] * 86400000)).toISOString().slice(0, 10) + ' UTC'
+            : localTime(Math.round(latest[0] * 86400000), locale)
+        }}
       </p>
       <MarketSparkline
         v-if="latest"
         large
         :points="points"
+        :daily="days > 1"
         :currency="coinName(row[4])"
         :locale="locale"
       />

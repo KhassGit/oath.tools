@@ -28,6 +28,7 @@ import MarketWayback from './MarketWayback.vue';
 import { marketItemQuote, selectMarketSnapshot } from './marketSnapshot.mjs';
 import { detailTrendPoints } from './pricecheck/trendSeries.mjs';
 import MarketSparkline from './MarketSparkline.vue';
+import { dailyMarketChart, dailyMarketPeriod, dailyMedianChange } from './marketDailyChart.mjs';
 import PriceEquivalent from './PriceEquivalent.vue';
 import {
   nextTick,
@@ -460,17 +461,44 @@ const period = computed(() =>
   historyPeriod(dates.value, days.value, refreshTime.value, archived.value),
 );
 const key = (r) => JSON.stringify(r.slice(0, 5));
-const history = computed(() => {
+function historyFor(dates, includeUnusable = false) {
   const result = new Map();
-  for (const day of period.value)
-    for (const row of data.value[day].rows) {
+  for (const day of dates)
+    for (const row of includeUnusable
+      ? [...data.value[day].unusable, ...data.value[day].rows]
+      : data.value[day].rows) {
       const id = key(row);
       if (!result.has(id)) result.set(id, []);
       result.get(id).push([dayNumber(day), row[5], row[6], row[7]]);
     }
   return result;
-});
-const detailPoints = computed(() => detailTrendPoints(history.value, detail.value));
+}
+const history = computed(() => historyFor(period.value));
+const dailyCharts = computed(() => days.value > 1);
+const dailyDates = computed(() =>
+  dailyCharts.value
+    ? dailyMarketPeriod(dates.value, days.value, refreshTime.value, archived.value)
+    : [],
+);
+const chartHistory = computed(() =>
+  dailyCharts.value ? historyFor(dailyDates.value, true) : history.value,
+);
+function chartPoints(points) {
+  return dailyCharts.value
+    ? dailyMarketChart(
+        dailyDates.value,
+        points ?? [],
+        (date) => ({
+          sourceTime: data.value[date].sourceTime,
+          capped: data.value[date].capped,
+        }),
+        archived.value ? undefined : refreshTime.value,
+      )
+    : points;
+}
+const detailPoints = computed(() =>
+  chartPoints(detailTrendPoints(chartHistory.value, detail.value)),
+);
 const currencyHistory = computed(() => {
   const observations = new Map(
     dates.value.map((date) => [Date.parse(date), data.value[date].exchange || {}]),
@@ -573,6 +601,8 @@ const noOfferText = computed(() => {
 });
 const periodEnd = computed(() => (archived.value ? Date.parse(last.value) : refreshTime.value));
 function change(r) {
+  if (dailyCharts.value)
+    return Number.isFinite(r[5]) ? dailyMedianChange(chartHistory.value.get(key(r))) : null;
   return medianChange(
     history.value.get(key(r)),
     r[5],
@@ -1386,7 +1416,8 @@ onMounted(() => {
               </td>
               <td>
                 <MarketSparkline
-                  :points="history.get(key(r))"
+                  :points="chartPoints(chartHistory.get(key(r)))"
+                  :daily="dailyCharts"
                   :currency="coinName(r[4])"
                   :locale="locale"
                 />

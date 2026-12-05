@@ -16,6 +16,25 @@ const reportBug = () => window.oath.control('issues');
 const usage = ref(false);
 const historySync = ref({});
 const pinMain = ref(false);
+const loginStartup = ref({ available: false, checked: false, failed: false });
+const changingStartup = ref(false);
+async function readStartup(enabled) {
+  changingStartup.value = true;
+  try {
+    loginStartup.value = (await window.oath.loginStartup?.(enabled)) ?? loginStartup.value;
+  } catch {
+    loginStartup.value = { ...loginStartup.value, failed: true };
+  } finally {
+    changingStartup.value = false;
+  }
+}
+async function changeStartup(event) {
+  const checkbox = event.target;
+  const desired = checkbox.checked;
+  checkbox.checked = loginStartup.value.checked;
+  if (changingStartup.value) return;
+  await readStartup(desired);
+}
 async function changePin(event) {
   pinMain.value = await window.oath.mainWindowOnTop(event.target.checked);
 }
@@ -63,6 +82,7 @@ async function toggle() {
   editing.value = '';
   error.value = '';
   if (open.value) {
+    if (!changingStartup.value) void readStartup();
     pinMain.value = await window.oath.mainWindowOnTop();
     keys.value = await window.oath.bindings();
     usage.value = await window.oath.usageSetting();
@@ -173,6 +193,21 @@ function record(e, action) {
           t('Основное окно поверх всех окон')
         }}</label
       >
+      <label v-if="loginStartup.available">
+        <input
+          type="checkbox"
+          :checked="loginStartup.checked"
+          :aria-disabled="changingStartup"
+          @change="changeStartup"
+        />{{ t('Запускать эту копию oath.tools при входе в Windows') }}
+      </label>
+      <small v-if="loginStartup.available && loginStartup.failed" role="status">
+        {{
+          t(
+            'Не удалось настроить автозапуск. Проверьте раздел «Автозагрузка приложений» в Windows.',
+          )
+        }}
+      </small>
       <b>{{ t('Горячие клавиши') }}</b>
       <div v-for="(name, id) in labels" :key="id" class="binding">
         <span :id="`${bindingId}-${id}-action`">{{ t(name) }}</span><button

@@ -43,14 +43,14 @@ function parseSnapshots(body) {
     const time = new Date(day.time ?? NaN);
     if (!Number.isFinite(time.getTime())) continue;
     const date = time.toISOString();
-    const rows = day.rows.filter(
-      (row) =>
-        Array.isArray(row) &&
-        typeof row[0] === 'string' &&
-        typeof row[4] === 'string' &&
-        (Number.isFinite(row[5]) || Number.isFinite(row[6])),
-    );
-    snapshots[date] = { ...day, time: date, rows };
+    const rows = [],
+      unusable = [];
+    for (const row of day.rows) {
+      if (!Array.isArray(row) || typeof row[0] !== 'string' || typeof row[4] !== 'string') continue;
+      if (Number.isFinite(row[5]) || Number.isFinite(row[6])) rows.push(row);
+      else unusable.push(row);
+    }
+    snapshots[date] = { ...day, sourceTime: day.time, time: date, rows, unusable };
   }
   return snapshots;
 }

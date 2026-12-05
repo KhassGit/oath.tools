@@ -49,6 +49,8 @@ for (const line of `
 Фильтры|Filters|筛选|필터
 Телеметрия для поддержки и улучшения функционала|Telemetry to maintain and improve features|用于维护和改进功能的遥测|기능 유지 및 개선을 위한 통계
 Показывать мой игровой ник и класс в статистике разработчика|Show my character name and class in developer statistics|在开发者统计中显示我的角色名和职业|개발자 통계에 내 캐릭터 이름과 직업 표시
+Запускать эту копию oath.tools при входе в Windows|Start this copy of oath.tools when I sign in to Windows|登录 Windows 时启动这个 oath.tools 副本|Windows에 로그인할 때 이 oath.tools 사본 시작
+Не удалось настроить автозапуск. Проверьте раздел «Автозагрузка приложений» в Windows.|Could not configure startup. Check Startup apps in Windows.|无法配置自动启动。请检查 Windows 的启动应用。|자동 시작을 설정하지 못했습니다. Windows의 시작 앱을 확인하세요.
 Основное окно поверх всех окон|Keep main window on top|主窗口置顶|메인 창을 항상 맨 위에 표시
 Последний снимок истории слишком большой для отправки.|The latest Rift history snapshot was too large to upload.|最近的裂隙历史记录过大，无法上传。|최근 균열 기록의 크기가 너무 커서 업로드할 수 없습니다.
 Телеметрия|Telemetry|遥测|원격 측정
@@ -312,6 +314,9 @@ Ctrl+D занят другим приложением.|Ctrl+D is in use by anoth
 Лотов|Listings|挂单数|매물 수
 Цена от|From|起价|최저가
 Цены выставления|Asking prices|挂单价格|등록 가격
+Нет нового наблюдения цены|No new price observation|没有新的价格观测|새 가격 관측 없음
+Наблюдаемая медиана|Observed median|观测中位数|관측 중앙값
+Нет пригодной цены в снимке|No usable asking price in snapshot|快照中没有可用的挂单价格|스냅샷에 사용할 수 있는 등록 가격 없음
 Снимков за период|Observations in period|周期内快照数|기간 내 관측 수
 Лимит API|API cap|接口数量上限|API 한도
 Загрузка…|Loading…|加载中…|불러오는 중…
