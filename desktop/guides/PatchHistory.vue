@@ -18,7 +18,11 @@ const msg = (line) => translate(line, locale.value);
           <span class="patch-history-title">
             <strong>{{ msg(entry.title) }}</strong>
             <small v-if="entry.id === latestId">
-              {{ msg('Latest|Последнее обновление|最新|최신') }}
+              {{
+                msg(
+                  'Latest published notes|Последний опубликованный патчноут|最新已发布的补丁说明|최근 게시된 패치 노트',
+                )
+              }}
             </small>
           </span>
           <span class="patch-history-summary">{{ msg(entry.summary) }}</span>
