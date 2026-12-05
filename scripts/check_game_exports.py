@@ -18,6 +18,12 @@ uniques = {
     for v in data["uniques"]
 }
 
+flavours = {v["id"]: v.get("flavour", "") for v in data["uniques"]}
+
+
+def fixture(name):
+    return (root / "scripts" / "fixtures" / (name + ".txt")).read_text(encoding="utf-8")
+
 
 class GameExports(unittest.TestCase):
     def test_game_exports(self):
@@ -69,24 +75,52 @@ class GameExports(unittest.TestCase):
             )
         )
 
-    def test_magic_variant_titles(self):
+    def test_shipped_base_headers_and_magic_name_forms(self):
         for row in data["bases"]:
-            if not set(row["tags"]).intersection(
-                ("CoreTouched", "GnomeMade", "DwarvenRune")
-            ):
-                continue
             key, name, slot = row["id"], row["name"], row["slot"]
-            if slot == "DwarvenRune":
-                slot = "Dwarven Rune"
-            with self.subTest(base=key):
+            if not slot or key.startswith(("rune_", "matpack_")):
+                continue
+            slot = "Dwarven Rune" if slot == "DwarvenRune" else slot
+            for sample in (
+                f"Fixture\n{name}  ·  Magic {slot}",
+                f"Fixture\n{name}\nRarity: Magic · {slot}",
+                f"Fixtureprefix {name}\nRarity: Magic · {slot}",
+                f"{name} of the Fixturesuffix\nRarity: Magic · {slot}",
+                f"Fixtureprefix  {name} of the Fixturesuffix\r\nRarity: Magic  ·  {slot}",
+            ):
+                with self.subTest(base=key, sample=sample):
+                    result = parse_item(sample, bases, uniques, implicit_lines, slots)
+                    self.assertIsNotNone(result)
+                    self.assertEqual(result[:3], (key, "", "Magic"))
+
+    def test_magic_chest_captured_title_grade_and_sections(self):
+        sample = fixture("sellswords-coat-of-the-adder")
+        result = parse_item(sample, bases, uniques, implicit_lines, slots)
+        self.assertEqual(result[:3], ("brigandine_chest_9", "", "Magic"))
+        self.assertEqual(
+            result[4:6],
+            (["+34% to Poison Resistance"], ["Gain 3 Life per enemy killed"]),
+        )
+
+    def test_emberforged_and_plain_unique_use_same_catalog_id_but_no_patch_metadata(
+        self,
+    ):
+        forged = fixture("emberforged-deepwarden-lantern")
+        plain = forged.removeprefix("Emberforged ").replace(
+            "Emberforged: raised to the Core's measure\n", ""
+        )
+        for sample in (forged, plain):
+            with self.subTest(forged=sample == forged):
                 result = parse_item(
-                    f"Runed {name} of the Giant\nRarity: Magic \u00b7 {slot}",
-                    bases,
-                    uniques,
-                    implicit_lines,
-                    slots,
+                    sample, bases, uniques, implicit_lines, slots, flavours=flavours
                 )
-                self.assertEqual(result[:3], (key, "", "Magic"))
+                self.assertEqual(
+                    result[:3], ("onyx_amulet", "deepwarden_lantern", "Unique")
+                )
+                self.assertEqual(result[3], sample.splitlines()[0])
+                self.assertEqual(result[5], ["+12 to all Attributes"])
+                self.assertEqual(len(result[4]), 4)
+                self.assertTrue(result[4][-1].startswith("Enemies you kill"))
 
     def test_ambiguous_named_bases_are_not_guessed(self):
         self.assertIsNone(
