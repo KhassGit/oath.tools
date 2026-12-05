@@ -8,12 +8,40 @@ import zlib
 from concurrent.futures import FIRST_COMPLETED, wait
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
+from io import BytesIO
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+
+import brotli
 
 MARKET_INTERVAL = 300
 PAGE_RETRY_DELAYS = (2, 5)
 PAGE_PARALLELISM = 6
+MAX_WIRE_BYTES = 16 * 1024 * 1024
+MAX_JSON_BYTES = 32 * 1024 * 1024
+
+
+def decode_market_json(payload, encoding):
+    if len(payload) > MAX_WIRE_BYTES:
+        raise ValueError("Market response too large")
+    if encoding == "br":
+        decoder = brotli.Decompressor()
+        decoded = bytearray()
+        for start in range(0, len(payload), 4096):
+            decoded.extend(decoder.process(payload[start : start + 4096]))
+            if len(decoded) > MAX_JSON_BYTES:
+                raise ValueError("Market JSON too large")
+        if not decoder.is_finished():
+            raise EOFError("Incomplete Brotli market response")
+        payload = decoded
+    elif encoding == "gzip":
+        with gzip.GzipFile(fileobj=BytesIO(payload)) as source:
+            payload = source.read(MAX_JSON_BYTES + 1)
+    elif encoding not in ("", "identity"):
+        raise ValueError("Unsupported market content encoding")
+    if len(payload) > MAX_JSON_BYTES:
+        raise ValueError("Market JSON too large")
+    return json.loads(payload)
 
 
 class MarketTransport:
@@ -24,17 +52,17 @@ class MarketTransport:
     def get(self, file):
         metadata = file == "leagues.json" or file.endswith("/index.json")
         previous = self.validators.get(file) if metadata else None
-        headers = {"Accept-Encoding": "gzip"}
+        headers = {"Accept-Encoding": "gzip, br"}
         if previous:
             validators, _ = previous
             headers.update(validators)
         request = Request(self.base_url + file, headers=headers)
         try:
             with urlopen(request, timeout=12) as response:
-                payload = response.read()
-                if response.headers.get("Content-Encoding", "").lower() == "gzip":
-                    payload = gzip.decompress(payload)
-                body = json.loads(payload)
+                body = decode_market_json(
+                    response.read(MAX_WIRE_BYTES + 1),
+                    response.headers.get("Content-Encoding", "").strip().lower(),
+                )
                 if metadata:
                     validators = {}
                     if etag := response.headers.get("ETag"):
@@ -96,6 +124,7 @@ def transient_page_error(exc):
             UnicodeDecodeError,
             json.JSONDecodeError,
             gzip.BadGzipFile,
+            brotli.error,
             zlib.error,
             EOFError,
         ),

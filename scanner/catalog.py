@@ -271,13 +271,13 @@ def _bundled_catalog():
     return {}
 
 
-def load():
+def load(*, bundled_only=False):
     """Prefer current data and keep old names without reusing obsolete mod indices."""
     global CATALOG_MODE
     for table in MUTABLE_CATALOG:
         table.clear()
     bases, uniques, labels = {}, {}, {}
-    folder = item_dir()
+    folder = None if bundled_only else item_dir()
     CATALOG_MODE = "unavailable"
     if folder:
         try:
@@ -316,7 +316,7 @@ def load():
             for r in bundle.get("uniques", [])
         ),
     )
-    appdata = os.environ.get("LOCALAPPDATA")
+    appdata = None if bundled_only else os.environ.get("LOCALAPPDATA")
     history = (
         Path(appdata) / "BrokenOathPricecheck/item-identity-v1.json"
         if appdata

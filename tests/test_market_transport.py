@@ -11,6 +11,7 @@ from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scanner"))
+import brotli
 import market_transport as market
 
 INDEX = "market/am2-sc-trade/index.json"
@@ -26,6 +27,8 @@ def reply(body, headers=None):
     payload = json.dumps(body).encode()
     if (headers or {}).get("Content-Encoding") == "gzip":
         payload = gzip.compress(payload)
+    if (headers or {}).get("Content-Encoding") == "br":
+        payload = brotli.compress(payload)
     response = BytesIO(payload)
     response.headers = headers or {}
     return response
@@ -48,8 +51,33 @@ class MarketTransport(unittest.TestCase):
         first, second = [call.args[0] for call in send.call_args_list]
         self.assertIsNone(first.get_header("If-none-match"))
         self.assertEqual(second.get_header("If-none-match"), 'W/"edition-1"')
-        self.assertEqual(second.get_header("Accept-encoding"), "gzip")
+        self.assertEqual(second.get_header("Accept-encoding"), "gzip, br")
         self.assertEqual(send.call_args.kwargs["timeout"], 12)
+
+    def test_brotli_market_index_and_page_use_same_decoder(self):
+        client = market.MarketTransport("https://example.test/")
+        body = {"files": ["page-1.json"]}
+        page = {"listings": [{"base": "onyx_amulet"}]}
+        with patch.object(
+            market,
+            "urlopen",
+            side_effect=[
+                reply(body, {"Content-Encoding": "br"}),
+                reply(page, {"Content-Encoding": "br"}),
+            ],
+        ):
+            self.assertEqual(client.get(INDEX), body)
+            self.assertEqual(client.get("market/am2-sc-trade/page-1.json"), page)
+
+    def test_brotli_truncation_retries_but_not_unsupported_or_excessive_content(self):
+        payload = brotli.compress(b'{"listings": []}')
+        with self.assertRaises((brotli.error, EOFError)) as incomplete:
+            market.decode_market_json(payload[:-1], "br")
+        self.assertTrue(market.transient_page_error(incomplete.exception))
+        with self.assertRaises(ValueError):
+            market.decode_market_json(b"", "unknown")
+        with patch.object(market, "MAX_JSON_BYTES", 5), self.assertRaises(ValueError):
+            market.decode_market_json(payload, "br")
 
     def test_metadata_without_etag_uses_last_modified_but_pages_do_not(self):
         client = market.MarketTransport("https://example.test/")

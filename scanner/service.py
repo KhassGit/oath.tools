@@ -21,6 +21,16 @@ if __name__ == "__main__" and sys.argv[1:] == ["--wiki-data"]:
     print(json.dumps(installed(), separators=(",", ":")))
     sys.exit(0)
 
+if (
+    __name__ == "__main__"
+    and len(sys.argv) == 3
+    and sys.argv[1] == "--check-pricecheck-bundle"
+):
+    from bundle_check import verify
+
+    print(json.dumps(verify(sys.argv[2]), separators=(",", ":")))
+    sys.exit(0)
+
 import hud_drag
 import pricecheck as p
 from catalog import (
