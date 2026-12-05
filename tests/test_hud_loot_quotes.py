@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scanner"))
-from currency_quotes import exchange_rates
+from currency_quotes import exchange_rates, silver_price
 from hud_market import hud_market
 
 
@@ -19,6 +19,22 @@ class LootQuotes(unittest.TestCase):
         with_quote = exchange_rates([order, pack])["rivenstone"]
         self.assertEqual(with_quote["rate"], 300)
         self.assertEqual(with_quote["usage"], 1)
+
+    def test_reference_currency_counts_items_even_without_a_currency_pack(self):
+        orders = [
+            ("copper_ring", {"gloomsilver": 4}, "seller-a", 1),
+            ("dagger", {"gloomsilver": 8, "gold": 10}, "seller-a", 2),
+            ("boots", {"rivenstone": 1}, "seller-b", 1),
+        ]
+        book = exchange_rates(orders)
+        self.assertEqual(book["gloomsilver"], {"usage": 2})
+        self.assertEqual(silver_price({"gloomsilver": 8}, 2, book), 4)
+        self.assertEqual(hud_market([], book, {})["lootQuotes"]["coins"], {})
+        self.assertEqual(exchange_rates([]), {})
+        orders.append(("matpack_gloomsilver", {"rivenstone": 1}, "seller-b", 100))
+        with_pack = exchange_rates(orders)
+        self.assertEqual(with_pack["gloomsilver"], {"usage": 2, "rivenAsk": 0.01})
+        self.assertEqual(with_pack["rivenstone"]["sell"], 100)
 
     def test_loot_uses_market_exchange_for_wallet_currencies(self):
         book = {
