@@ -46,8 +46,10 @@ def sequence(value, max_length, read):
     return [read(item) for item in value]
 
 
-def ids(value, bound):
+def ids(value, bound, *, empty_slots=False):
     def read(item):
+        if empty_slots and item == "":
+            return item
         if not identifier(item):
             raise ValueError("Invalid build identifier")
         return item
@@ -100,7 +102,9 @@ def project_skill(row):
         raise ValueError("Missing skill identity")
     return {
         **scalars(row, ("skill", "conduit_link")),
-        "supports": ids(row.get("supports", []), 48),
+        # Empty strings mark unoccupied support sockets in the public profile.
+        # Keep them in the archived build without admitting empty IDs elsewhere.
+        "supports": ids(row.get("supports", []), 48, empty_slots=True),
     }
 
 
