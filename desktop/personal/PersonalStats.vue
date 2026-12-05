@@ -126,6 +126,12 @@ onUnmounted(() => {
   stopHudUpdates?.();
 });
 const settings = computed(() => data.value?.settings);
+const hideHudQuote = computed(
+  () =>
+    (settings.value?.showGraphs === false
+      ? settings.value.showMiniQuote
+      : settings.value?.showQuote) === false,
+);
 async function change(key, value) {
   await window.oath.setHud({ [key]: value });
   await refresh();
@@ -286,7 +292,7 @@ const fmt = (n) => n.toLocaleString(locale.value);
       :quotes="data.lootQuotes"
       :quote-date="data.quoteDate"
       :hide-graphs="settings.showGraphs === false"
-      :hide-quote="settings.showQuote === false"
+      :hide-quote="hideHudQuote"
       :coins="settings.coins"
       compact
       :sessions="selected"
@@ -505,7 +511,7 @@ const fmt = (n) => n.toLocaleString(locale.value);
               :book="data.exchange || {}"
               :coins="settings.coins"
               :hide-graphs="settings.showGraphs === false"
-              :hide-quote="settings.showQuote === false"
+              :hide-quote="hideHudQuote"
             />
           </aside>
           <label
@@ -567,17 +573,19 @@ const fmt = (n) => n.toLocaleString(locale.value);
             }}</label
           >
 
-          <label v-if="settings.showGraphs !== false"
+          <label
             ><input
               type="checkbox"
               :checked="settings.showQuote !== false"
               @change="change('showQuote', $event.target.checked)"
-            />{{
-              tr(
-                'Show Rivenstone purchase price on HUD',
-                'Показывать цену покупки Rivenstone в HUD',
-              )
-            }}</label
+            />{{ tr('Show Exchange on full HUD', 'Показывать курс обмена в полном HUD') }}</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              :checked="settings.showMiniQuote !== false"
+              @change="change('showMiniQuote', $event.target.checked)"
+            />{{ tr('Show Exchange on mini HUD', 'Показывать курс обмена в мини-HUD') }}</label
           >
           <div class="layout">
             <label
