@@ -4,6 +4,7 @@ import { computed, shallowRef, nextTick, onMounted } from 'vue';
 import { t } from '../locale';
 import { itemIcon } from '../marketArt';
 import AffixBadge from '../AffixBadge.vue';
+import { formatTooltipRolls } from './tooltipRolls.mjs';
 const payload = shallowRef(null);
 const subtitle = computed(() => {
   const item = payload.value;
@@ -47,10 +48,10 @@ onMounted(() => window.oath.lotReady());
       </div>
     </header>
     <div v-for="(line, index) in payload.implicits" :key="index" class="lot-implicit">
-      <AffixBadge kind="Implicit" /> {{ line }}
+      <AffixBadge kind="Implicit" /> {{ formatTooltipRolls(line) }}
     </div>
     <div v-for="(mod, n) in payload.card.mods" :key="n" class="lot-affix">
-      <span>{{ mod.text }}</span><span
+      <span>{{ formatTooltipRolls(mod.text) }}</span><span
         ><AffixBadge v-for="origin in mod.origins" :key="origin" :kind="origin" /><AffixBadge
           :kind="mod.kind" /></span
       ><b>{{ mod.rank }}</b>
