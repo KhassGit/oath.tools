@@ -361,6 +361,7 @@ Ctrl+D занят другим приложением.|Ctrl+D is in use by anoth
 Показать все лоты этого уника|Show all listings for this unique|显示此暗金物品的所有挂单|이 고유 아이템의 모든 매물 보기
 Для подходящих лотов указана другая валюта.|No matching listing quotes the selected currency.|没有匹配的挂单使用所选货币报价。|선택한 화폐로 표시된 매물이 없습니다.
 Фильтр цены исключил все подходящие лоты.|The price filter excludes all matching listings.|价格筛选排除了所有匹配挂单。|가격 필터로 인해 일치하는 매물이 모두 제외되었습니다.
+В снимке рынка нет предложений именно для этой Emberforged-версии.|No listings for this Emberforged variant in the market snapshot.|市场快照中没有此 Emberforged 变体的挂单。|시장 스냅샷에 이 Emberforged 변형 매물이 없습니다.
 В полученном снимке нет совпадений.|No matching listings in this snapshot.|当前快照没有匹配结果。|이 스냅샷에 일치하는 매물이 없습니다.
 API ограничил выдачу. На рынке могут быть другие лоты.|The API capped this snapshot. Other listings may exist.|接口限制了快照大小，市场可能还有其他挂单。|API 한도로 일부 매물이 빠질 수 있습니다.
 Нет распознанных строк для фильтрации. Можно выбрать мод вручную.|No modifiers recognized. Select a modifier manually.|未识别到词缀。可手动选择。|인식된 속성이 없습니다. 직접 선택할 수 있습니다.

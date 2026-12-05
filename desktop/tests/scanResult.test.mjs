@@ -77,13 +77,13 @@ test('Truesworn defaults select the good T1 on the Hallowed Helm, not incidental
   const rules = [
     { ...make('implicit', '', 'Implicit'), implicit: '10% increased Holy Damage' },
     make('defence_inc', 'T4', 'Prefix'),
-    make('skill_level', 'T1', 'Prefix', 2),
+    make('skill_level', '≈T1', 'Prefix', 2),
     make('life', 'T2', 'Prefix', 95),
     make('dex', 'T2'),
     make('es_recharge', 'T2'),
     make('light_res', 'T2'),
     make('life_regen', 'T1'),
-    make('life', '?T1/T2'),
+    make('life', '≈T1/T2'),
   ];
   selectInitialPriceCheckRules(rules, { rarity: 'Rare', baseGrade: 95 });
   assert.deepEqual(
@@ -110,7 +110,7 @@ test('premium defaults are limited to confirmed grade and keep T0 precedence', (
   const rareWithNoValuableT1 = [{ ...regen }];
   selectInitialPriceCheckRules(rareWithNoValuableT1, { rarity: 'Rare', baseGrade: 90 });
   assert.equal(rareWithNoValuableT1[0].disabled, true, 'base-only comps remain possible');
-  const riven = { ...regen, ids: ['riven95_life'], observedTier: ['T0'], disabled: false };
+  const riven = { ...regen, ids: ['riven95_life'], observedTier: ['≈T0'], disabled: false };
   const top = { ...regen, ids: ['skill_level'], observedTier: ['?T1'], disabled: false };
   selectInitialPriceCheckRules([riven, top], { rarity: 'Rare', baseGrade: 95 });
   assert.equal(riven.exactTier, true);

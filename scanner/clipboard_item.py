@@ -290,10 +290,11 @@ def parse_item(
                 re.IGNORECASE,
             ):
                 break
-            if not row.casefold().startswith(
+            if row.casefold().startswith(
                 ("vowbound:", "older roll:", "works with:", "core touched:")
-            ):
-                block.append(row)
+            ) or re.fullmatch(r"Changed in Patch \d+(?:\.\d+)*", row, re.IGNORECASE):
+                continue
+            block.append(row)
         if block:
             mod_blocks.append(block)
     # Unique exports may finish with a separate flavour-text paragraph.
