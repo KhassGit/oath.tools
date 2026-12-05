@@ -117,7 +117,8 @@ const shownSections = computed(() =>
 <template>
   <div class="patch-note-body">
     <p class="patch-intro">{{ msg(entry.summary) }}</p>
-    <p v-if="entry.provenance" class="patch-source">
+    <p v-if="entry.sourceLabel" class="patch-source">{{ msg(entry.sourceLabel) }}</p>
+    <p v-else-if="entry.provenance" class="patch-source">
       {{ msg('Guide version|Версия руководства|指南版本|가이드 버전') }}:
       {{ entry.provenance.build }}
     </p>
