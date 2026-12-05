@@ -199,6 +199,36 @@ class MarketSnapshots(unittest.TestCase):
         self.assertEqual(p.read_cache()[1], [])
         self.assertEqual(refresh_states, [True, False, True, False])
 
+    def test_growth_source_is_optional_and_never_rescales_the_market_roll(self):
+        offer = listing("grown-life")
+        offer.update(base="silk_helm_4", rarity="Rare", slot="Helm")
+        offer["item"] = {
+            "affixes": [
+                {
+                    "affixId": "riven95_life",
+                    "value": 307,
+                    "tier": 0,
+                    "rivenGrowNG": 2.5199999809265137,
+                }
+            ]
+        }
+        row = p.compact(offer)
+        self.assertEqual(row[3]["riven95_life"], [307, 0])
+        self.assertEqual(row[9][2][0], ["riven95_life", 307, 0, 0])
+        self.save([NEW, [row], False, LEAGUE, STARTED])
+        cached = p.read_cache()[1][0]
+        with patch.object(
+            service, "mod_text", side_effect=lambda _, mid, rolls: str(rolls[0])
+        ):
+            card = service.listing_card(cached)
+            legacy = service.listing_card(cached[:15])
+        self.assertEqual(card["mods"][0]["text"], "307")
+        self.assertEqual(card["mods"][0]["rank"], "T0")
+        self.assertEqual(card["mods"][0]["rivenGrowth"]["estimatedRt"], 76)
+        self.assertEqual(card["prices"], offer["price_resources"])
+        self.assertEqual(legacy["mods"][0]["text"], "307")
+        self.assertNotIn("rivenGrowth", legacy["mods"][0])
+
     def test_listing_time_survives_cache_and_both_lot_payloads(self):
         listed = "2026-12-05T00:45:50.085319+00:00"
         fresh = p.compact({**listing("with-time"), "listed_at": listed})
