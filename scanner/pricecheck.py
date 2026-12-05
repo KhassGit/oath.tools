@@ -11,6 +11,7 @@ import tempfile
 import unicodedata
 from bisect import bisect_right
 from ctypes import wintypes
+from datetime import datetime
 from functools import lru_cache
 from urllib.request import urlopen
 
@@ -128,6 +129,38 @@ def get(file):
         return json.load(response)
 
 
+def market_time(value):
+    if not isinstance(value, str):
+        return None
+    try:
+        time = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return time if time.utcoffset() is not None else None
+
+
+def valid_market_cache(cache, league):
+    return (
+        isinstance(cache, list)
+        and len(cache) >= 5
+        and cache[3] == league
+        and market_time(cache[0]) is not None
+        and isinstance(cache[1], list)
+        and all(
+            isinstance(row, list)
+            and len(row) >= 14
+            and all(isinstance(value, str) for value in row[:3])
+            and isinstance(row[3], dict)
+            and isinstance(row[4], dict)
+            and isinstance(row[9], list)
+            and bool(row[9])
+            and isinstance(row[11], list)
+            and isinstance(row[12], dict)
+            for row in cache[1]
+        )
+    )
+
+
 def download(cache):
     if MARKET_LEAGUE == "offline":
         return ["", [], False]
@@ -139,21 +172,45 @@ def download(cache):
     )
     directory = "market/" + league["id"] + "/"
     idx = get(directory + "index.json")
-    if idx["league"] != league["id"]:
-        raise ValueError("Unexpected market league")
-    if (
-        cache
-        and len(cache) > 3
-        and cache[3] == league["id"]
-        and cache[0] == idx["generated_at"]
-        and (not cache[1] or len(cache[1][0]) >= 14)
-    ):
+    generated = market_time(idx.get("generated_at"))
+    if idx.get("league") != league["id"] or generated is None:
+        raise ValueError("Invalid market index league or timestamp")
+    if valid_market_cache(cache, league["id"]) and market_time(cache[0]) >= generated:
         return cache
+
+    files = idx["files"]
+    if (
+        not isinstance(files, list)
+        or not all(
+            isinstance(file, str) and re.fullmatch(r"page-[1-9]\d*\.json", file)
+            for file in files
+        )
+        or len(set(files)) != len(files)
+    ):
+        raise ValueError("Invalid market index page list")
+
+    def read_page(file):
+        page = get(directory + file)
+        if (
+            page.get("league") != league["id"]
+            or market_time(page.get("generated_at")) != generated
+            or page.get("page") != int(file[5:-5])
+            or not isinstance(page.get("listings"), list)
+            or page.get("count") != len(page["listings"])
+        ):
+            raise ValueError("Market page does not match the current index")
+        return page["listings"]
+
     with concurrent.futures.ThreadPoolExecutor(6) as workers:
-        pages = workers.map(get, (directory + file for file in idx["files"]))
-        unique = {x["id"]: compact(x) for page in pages for x in page["listings"]}
+        unique = {}
+        for page in workers.map(read_page, files):
+            for listing in page:
+                key = listing["id"]
+                if key in unique:
+                    raise ValueError("Duplicate listing in market snapshot")
+                unique[key] = compact(listing)
     if len(unique) != idx["total"]:
-        raise ValueError("Выгрузка сменилась во время загрузки. Повтори позже.")
+        raise ValueError("Market snapshot listing count does not match the index")
     result = [
         idx["generated_at"],
         list(unique.values()),
@@ -169,9 +226,12 @@ def download(cache):
 
 
 def read_cache():
-    for path in [CACHE / CACHE_FILE]:
+    if MARKET_LEAGUE != "offline":
         try:
-            return json.loads(gzip.decompress(path.read_bytes()))
+            path = CACHE / CACHE_FILE
+            cache = json.loads(gzip.decompress(path.read_bytes()))
+            if valid_market_cache(cache, MARKET_LEAGUE):
+                return cache
         except (OSError, ValueError):
             pass
     return ["", [], False]

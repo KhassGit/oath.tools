@@ -293,9 +293,9 @@ const ordered = computed(() =>
   ),
 );
 const showUnquoted = ref(false);
-const exchangeCoins = computed(() => currencyList(Object.keys(catalog.value.exchange || {})));
+const exchangeCoins = computed(() => currencyList(Object.keys(currencyBook.value || {})));
 const hasQuote = (c) => {
-  const v = catalog.value.exchange?.[c];
+  const v = currencyBook.value?.[c];
   return v?.rate != null || v?.goldAsk != null;
 };
 const anyQuotes = computed(() => exchangeCoins.value.some(hasQuote));
@@ -395,10 +395,12 @@ watch(route, (next, previous) => {
   restoring = false;
 });
 const { current: selectedLeague, marketLeague } = window.oath.leagueState();
-const referenceMarket =
-  marketLeague?.id !== selectedLeague.id
-    ? marketLeague?.displayName || marketLeague?.name
-    : undefined;
+const marketName = marketLeague?.displayName || marketLeague?.name;
+const referenceMarket = marketLeague?.id !== selectedLeague.id ? marketName : undefined;
+const currencySnapshot = computed(() =>
+  selectMarketSnapshot(catalog.value, undefined, marketLeague?.id),
+);
+const currencyBook = computed(() => (currencySnapshot.value ? catalog.value.exchange : undefined));
 const fromFavorites = ref(false);
 function previousPage() {
   if (fromFavorites.value) {
@@ -450,10 +452,10 @@ const currencyHistory = computed(() => {
   const observations = new Map(
     dates.value.map((date) => [Date.parse(date), data.value[date].exchange || {}]),
   );
-  const live = Date.parse(catalog.value.date);
-  if (Number.isFinite(live) && catalog.value.exchange) {
+  const live = Date.parse(currencySnapshot.value?.time);
+  if (Number.isFinite(live) && currencyBook.value) {
     const rates = { ...observations.get(live) };
-    for (const [coin, quote] of Object.entries(catalog.value.exchange)) {
+    for (const [coin, quote] of Object.entries(currencyBook.value)) {
       if (Number.isFinite(quote?.rate) && quote.rate > 0) rates[coin] = quote.rate;
     }
     observations.set(live, rates);
@@ -910,12 +912,15 @@ onMounted(() => {
         ><h1>{{ t('Валюты') }}</h1>
         <p>
           {{ t('Цена за единицу в Gloomsilver') }} ·
-          {{ localTime(catalog.date, locale) }}
+          <template v-if="referenceMarket">{{ t('Справочные цены публичной лиги') }} · </template>
+          <span v-if="marketName">{{ marketName }} · </span>
+          <span v-if="currencySnapshot">{{ localTime(currencySnapshot.time, locale) }}</span>
+          <span v-else>{{ t('Снимок рынка ещё не получен') }}</span>
         </p>
-        <p v-if="catalog.exchange?.rivenstone?.rate">
-          1 Rivenstone ≈ {{ fmt(catalog.exchange.rivenstone.rate) }} Gloomsilver
+        <p v-if="currencyBook?.rivenstone?.rate">
+          1 Rivenstone ≈ {{ fmt(currencyBook.rivenstone.rate) }} Gloomsilver
         </p>
-        <p v-else-if="catalog.date && catalog.exchange && !anyQuotes" role="status">
+        <p v-else-if="currencySnapshot && currencyBook && !anyQuotes" role="status">
           {{ t('В этом снимке рынка нет котировок обмена.') }}
           {{ t('Счётчик показывает объявления с ценой в этой валюте, а не обменные предложения.') }}
         </p>
@@ -944,25 +949,25 @@ onMounted(() => {
               <td>
                 <CurrencyHelp :coin="c" @read="openCurrencyRecipe" /><small
                   >{{ t('Лотов с ценой в валюте') }} ·
-                  {{ catalog.exchange?.[c]?.usage || 0 }}</small
+                  {{ currencyBook ? (currencyBook[c]?.usage ?? 0) : '–' }}</small
                 >
               </td>
               <td v-for="side in ['buy', 'sell']" :key="side">
-                <template v-if="catalog.exchange?.[c]?.[side] != null"
-                  >{{ fmt(catalog.exchange[c][side]) }}
+                <template v-if="currencyBook?.[c]?.[side] != null"
+                  >{{ fmt(currencyBook[c][side]) }}
                   <img
                     :title="coinName('gloomsilver')"
                     :src="coinIcon('gloomsilver')"
                     alt="Gloomsilver"
                   /><small
-                    >{{ t('Лотов') }} {{ catalog.exchange[c][side + 'N'] }} · {{ t('Продавцов') }}
-                    {{ catalog.exchange[c][side + 'Sellers'] }}</small
+                    >{{ t('Лотов') }} {{ currencyBook[c][side + 'N'] }} · {{ t('Продавцов') }}
+                    {{ currencyBook[c][side + 'Sellers'] }}</small
                   ></template
                 ><span v-else>—</span>
               </td>
               <td>
-                <template v-if="catalog.exchange?.[c]?.rate"
-                  >≈ {{ fmt(catalog.exchange[c].rate) }}
+                <template v-if="currencyBook?.[c]?.rate"
+                  >≈ {{ fmt(currencyBook[c].rate) }}
                   <img
                     :title="coinName('gloomsilver')"
                     :src="coinIcon('gloomsilver')"
@@ -974,14 +979,14 @@ onMounted(() => {
                         spread: 'Двусторонний обмен',
                         buy: 'Купить за',
                         sell: 'Продать за',
-                      }[catalog.exchange[c].source],
+                      }[currencyBook[c].source],
                     )
                   }}</small></template
                 ><span v-else>—</span>
               </td>
               <td>
-                <template v-if="catalog.exchange?.[c]?.goldAsk != null"
-                  >{{ fmt(catalog.exchange[c].goldAsk) }}
+                <template v-if="currencyBook?.[c]?.goldAsk != null"
+                  >{{ fmt(currencyBook[c].goldAsk) }}
                   <img :src="coinIcon('gold')" alt="Gold" /></template
                 ><span v-else>—</span>
               </td>
@@ -1136,7 +1141,11 @@ onMounted(() => {
         <p>
           <template v-if="referenceMarket"
             >{{ t('Справочные цены публичной лиги') }} · {{ referenceMarket }} · </template
-          >{{ t('Цены выставления') }} · {{ localTime(quoteSnapshot?.time, locale) }} ·
+          ><template v-else-if="marketName">{{ marketName }} · </template>
+          <template v-if="quoteSnapshot?.source === 'archive'"
+            >{{ t('Архивный снимок') }} ·
+          </template>
+          {{ t('Цены выставления') }} · {{ localTime(quoteSnapshot?.time, locale) }} ·
           {{ t('Снимков за период') }}: {{ period.length }}
           <span v-if="archived && last">
             · {{ locale === 'ru' ? 'Архив по' : 'Archive through' }}
