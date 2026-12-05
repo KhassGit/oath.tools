@@ -45,3 +45,29 @@ test('chooses by actual timestamp, keeps newer snapshots, and prefers live at eq
     source: 'scanner',
   });
 });
+
+test('saved scanner rows keep their own origin and win only by snapshot time', () => {
+  const cached = {
+    ...live,
+    snapshotOrigin: 'cached',
+    marketRows: [['ring', '', 'Magic', 'Ring', 'gloomsilver', 5, 5, 1]],
+  };
+  assert.deepEqual(selectMarketSnapshot(cached, saved, leagueId), {
+    time: liveAt,
+    rows: cached.marketRows,
+    capped: false,
+    source: 'scanner-cache',
+  });
+  assert.equal(
+    selectMarketSnapshot({ ...cached, snapshotOrigin: 'live' }, saved, leagueId).source,
+    'scanner',
+  );
+  assert.deepEqual(
+    selectMarketSnapshot({ ...cached, date: '2026-12-05T05:30:00Z' }, saved, leagueId),
+    saved,
+  );
+  assert.deepEqual(
+    selectMarketSnapshot({ ...cached, lootQuotes: { league: 'am1-sc-trade' } }, saved, leagueId),
+    saved,
+  );
+});

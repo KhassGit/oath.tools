@@ -48,6 +48,7 @@ from zoom_ocr import enlarged_tooltip_lines
 queue_in = queue.Queue()
 stop = threading.Event()
 market = p.read_cache()
+market_origin = "cached" if len(market) >= 5 else None
 last_check = 0
 current = None
 last_capture = None
@@ -349,6 +350,7 @@ def load_catalog():
         uniques={k: v[:2] for k, v in p.UNIQUE.items()},
         primalUniques=sorted(p.PRIMAL_UNIQUES),
         date=market[0],
+        snapshotOrigin=market_origin,
         count=len(market[1]),
         capped=market[2],
     )
@@ -869,7 +871,7 @@ def refresh():
         queue_in.put(("market", p.download(market)))
     except Exception as exc:
         logging.getLogger(__name__).debug("Market refresh failed", exc_info=True)
-        queue_in.put(("status", "Ошибка обновления рынка: " + str(exc)))
+        queue_in.put(("market-refresh-failed", "Ошибка обновления рынка: " + str(exc)))
 
 
 def read_commands():
@@ -883,7 +885,7 @@ def read_commands():
 
 
 def main():
-    global market, last_check
+    global market, market_origin, last_check
     ctypes.windll.shcore.SetProcessDpiAwareness(2)
     threading.Thread(target=p.hotkeys, args=(queue_in, stop), daemon=True).start()
     threading.Thread(target=read_commands, daemon=True).start()
@@ -965,13 +967,20 @@ def main():
                     emit("scan-evidence")
             if k == "market":
                 refreshing = False
-                market = v
-                load_catalog()
-                if current:
-                    item(*current, background=True)
+                next_market, next_origin = v
+                changed = next_market is not market
+                if changed or next_origin != market_origin:
+                    market, market_origin = next_market, next_origin
+                    load_catalog()
+                    if changed and current:
+                        item(*current, background=True)
+            if k == "market-refresh-failed":
+                refreshing = False
+                if market_origin == "live":
+                    market_origin = "cached"
+                    load_catalog()
+                emit("status", message=v)
             if k == "status":
-                if v.startswith("Ошибка обновления"):
-                    refreshing = False
                 emit("status", message=v)
             if k == "command" and v.get("type") == "game-search":
                 from game_search import apply

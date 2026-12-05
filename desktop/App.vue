@@ -688,8 +688,11 @@ onMounted(() => {
       </div>
       <footer>
         <span v-if="catalog.date">
-          <b aria-hidden="true">●</b> {{ t('Лотов в снимке рынка') }} ·
-          {{ catalog.count?.toLocaleString(locale) ?? '—' }} ·
+          <b aria-hidden="true">●</b>
+          <template v-if="catalog.snapshotOrigin === 'cached'"
+            >{{ t('Сохранённый снимок') }} ·
+          </template>
+          {{ t('Лотов в снимке рынка') }} · {{ catalog.count?.toLocaleString(locale) ?? '—' }} ·
           <time :datetime="catalog.date">{{ localTime(catalog.date, locale) }}</time><span
             v-if="catalog.capped"
           >

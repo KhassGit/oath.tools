@@ -319,6 +319,7 @@ Ctrl+D занят другим приложением.|Ctrl+D is in use by anoth
 Минимальная цена|Lowest ask|最低挂单价|최저 판매가
 Архив|Archive|归档|보관함
 Архивный снимок|Archived snapshot|历史快照|보관된 스냅샷
+Сохранённый снимок|Saved snapshot|已保存的快照|저장된 스냅샷
 Умения и поддержки|Skills and supports|技能与辅助|스킬 및 보조
 Экипировка отсутствует в снимке.|No equipment recorded in this snapshot.|此快照未记录装备。|이 스냅샷에 기록된 장비가 없습니다.
 В снимке нет данных об умениях.|No skills recorded in this snapshot.|此快照未记录技能。|이 스냅샷에 기록된 스킬이 없습니다.
