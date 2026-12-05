@@ -7,6 +7,7 @@ permissions:
   contents: write
 concurrency:
   group: market-history
+  queue: max
   cancel-in-progress: false
 jobs:
   leagues:
