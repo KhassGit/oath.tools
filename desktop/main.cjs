@@ -13,6 +13,7 @@ const { spawn } = require('node:child_process');
 const readline = require('node:readline');
 const path = require('node:path');
 const gameArt = require('./local-game-art.cjs');
+const { createLoginStartup } = require('./personal/loginStartup.cjs');
 const { hasBuildLink, shouldRunStartupUpdate } = require('./personal/startupLaunch.cjs');
 protocol.registerSchemesAsPrivileged([
   { scheme: gameArt.scheme, privileges: { standard: true, secure: true } },
@@ -375,6 +376,11 @@ else {
     } catch (error) {
       if (error.code !== 'ENOENT') console.error('Cannot read main window setting', error);
     }
+    const loginStartup = createLoginStartup(app, { testMode });
+    ipcMain.handle('login-startup', (event, enabled) => {
+      if (event.sender !== win.webContents && event.sender !== marketWindow?.webContents) return;
+      return loginStartup(enabled);
+    });
     ipcMain.handle('main-window-on-top', (event, enabled) => {
       if (event.sender !== win.webContents && event.sender !== marketWindow?.webContents) return;
       if (typeof enabled === 'boolean' && enabled !== pinMain) {
