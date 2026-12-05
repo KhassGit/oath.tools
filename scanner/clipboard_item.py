@@ -83,7 +83,58 @@ def observed_base_grade(text):
     return grades.pop() if len(grades) == 1 else None
 
 
-def parse_item(text, bases, uniques, intrinsic, slots, primal_ids=(), flavours=None):
+def decorated_base(title, slot, bases, slots, base_types):
+    """Match a catalog base inside a single-line non-unique item title."""
+    category = " ".join(re.sub(r"\s+\d+\s*[x×]\s*\d+$", "", slot).casefold().split())
+    if not category:
+        return []
+    title = " ".join(title.casefold().split())
+    matches = [
+        (key, match.span())
+        for key, name in bases.items()
+        if key in slots and name.casefold() in title
+        for match in re.finditer(
+            r"(?<!\w)" + re.escape(name.casefold()) + r"(?!\w)", title
+        )
+    ]
+    # A shorter name inside a variant is never a fallback for that variant.
+    matches = [
+        (key, (start, end))
+        for key, (start, end) in matches
+        if not any(
+            low <= start and end <= high and (low, high) != (start, end)
+            for _, (low, high) in matches
+        )
+    ]
+    candidates = set()
+    for key, (start, _) in matches:
+        declared = {slots[key][0].casefold(), base_types.get(key, "").casefold()}
+        compatible = (
+            category in declared
+            or (
+                "idol" in declared
+                and (category == "idol" or category.endswith(" idol"))
+            )
+            or ("dwarvenrune" in declared and category == "dwarven rune")
+        )
+        if compatible and not re.search(
+            r"\b(?:core touched|ashen)$", title[:start].rstrip()
+        ):
+            candidates.add(key)
+    return list(candidates)
+
+
+def parse_item(
+    text,
+    bases,
+    uniques,
+    intrinsic,
+    slots,
+    primal_ids=(),
+    flavours=None,
+    *,
+    base_types=None,
+):
     if not text or len(text) > 32768 or "\0" in text:
         return
     lines = [
@@ -130,16 +181,15 @@ def parse_item(text, bases, uniques, intrinsic, slots, primal_ids=(), flavours=N
             return
         rarity, slot = rarity_line.groups()
         name = title if body_start == 2 else lines[1]
-        if body_start == 2 and slot and slot.casefold().startswith("idol "):
-            padded = " " + title.casefold() + " "
-            names = {
-                value
-                for key, value in bases.items()
-                if key.startswith("idol_") and " " + value.casefold() + " " in padded
-            }
-            if len(names) == 1:
-                name = names.pop()
     candidates = [key for key, v in bases.items() if identity(v) == identity(name)]
+    if (
+        not candidates
+        and not header
+        and body_start == 2
+        and slot
+        and rarity.lower() != "unique"
+    ):
+        candidates = decorated_base(title, slot, bases, slots, base_types or {})
     if len(candidates) > 1 and slot:
         candidates = [
             k for k in candidates if slots.get(k, [""])[0].casefold() == slot.casefold()
@@ -241,7 +291,7 @@ def parse_item(text, bases, uniques, intrinsic, slots, primal_ids=(), flavours=N
             ):
                 break
             if not row.casefold().startswith(
-                ("vowbound:", "older roll:", "works with:")
+                ("vowbound:", "older roll:", "works with:", "core touched:")
             ):
                 block.append(row)
         if block:

@@ -36,6 +36,69 @@ class GameExports(unittest.TestCase):
                 self.assertEqual(result[:2], (base, uid))
                 self.assertEqual((len(result[4]), len(result[5])), (explicit, implicit))
 
+    def test_core_touched_magic_ring_report(self):
+        sample = (
+            Path(__file__).parent / "fixtures" / "core-prismatic-ring.txt"
+        ).read_text(encoding="utf-8")
+        result = parse_item(sample, bases, uniques, implicit_lines, slots)
+        self.assertEqual(result[:3], ("ct_poison_prismatic_ring", "", "Magic"))
+        self.assertEqual(result[4], ["+41 to Strength"])
+        self.assertEqual(
+            result[5],
+            [
+                "+9% to all Elemental Resistances",
+                "+1 to Level of all Poison Skill Gems",
+            ],
+        )
+        self.assertIsNone(
+            parse_item(
+                sample,
+                {"prismatic_ring": bases["prismatic_ring"]},
+                uniques,
+                implicit_lines,
+                slots,
+            )
+        )
+        self.assertIsNone(
+            parse_item(
+                sample.replace("  Ring", "  Belt"),
+                bases,
+                uniques,
+                implicit_lines,
+                slots,
+            )
+        )
+
+    def test_magic_variant_titles(self):
+        for row in data["bases"]:
+            if not set(row["tags"]).intersection(
+                ("CoreTouched", "GnomeMade", "DwarvenRune")
+            ):
+                continue
+            key, name, slot = row["id"], row["name"], row["slot"]
+            if slot == "DwarvenRune":
+                slot = "Dwarven Rune"
+            with self.subTest(base=key):
+                result = parse_item(
+                    f"Runed {name} of the Giant\nRarity: Magic \u00b7 {slot}",
+                    bases,
+                    uniques,
+                    implicit_lines,
+                    slots,
+                )
+                self.assertEqual(result[:3], (key, "", "Magic"))
+
+    def test_ambiguous_named_bases_are_not_guessed(self):
+        self.assertIsNone(
+            parse_item(
+                "Prismatic Ring and Cogwheel Ring\nRarity: Magic \u00b7 Ring",
+                bases,
+                uniques,
+                implicit_lines,
+                slots,
+            )
+        )
+
     def test_quiet_ward_display_range(self):
         item = next(u for u in data["uniques"] if u["id"] == "crown_of_the_quiet_ward")
         (line,) = [mod for mod in item["lines"] if mod["key"][0] == "EnergyShieldMore"]

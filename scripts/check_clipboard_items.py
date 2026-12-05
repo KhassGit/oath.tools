@@ -8,13 +8,19 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scanner"))
 import pricecheck as p
-from catalog import BASE_FILTERS, BASE_IMPLICITS, item_dir
+from catalog import BASE_FILTERS, BASE_IMPLICITS, BASE_TAGS, BASE_TYPES, item_dir
 from clipboard_item import parse_item, roll_bonus
 
 
 def parse(text):
     return parse_item(
-        text, p.BASE, p.UNIQUE, BASE_IMPLICITS, BASE_FILTERS, p.PRIMAL_UNIQUES
+        text,
+        p.BASE,
+        p.UNIQUE,
+        BASE_IMPLICITS,
+        BASE_FILTERS,
+        p.PRIMAL_UNIQUES,
+        base_types=BASE_TYPES,
     )
 
 
@@ -150,6 +156,48 @@ Forge Potential 41 / 41"""
         self.assertEqual(result[5], ["+8% to all Elemental Resistances"])
         self.assertIn("+96 to maximum Energy Shield (this item only)", result[4])
         self.assertIsNone(result[7])
+
+    def test_special_base_pricecheck_entry_point(self):
+        from unittest.mock import patch
+
+        import service
+
+        sample = (
+            Path(__file__).parent / "fixtures" / "core-prismatic-ring.txt"
+        ).read_text(encoding="utf-8")
+        expected = "ct_poison_prismatic_ring"
+        rows = [
+            [base, "", "Magic", {}, {"gloomsilver": 1}, "", 70, 1, None]
+            for base in ("prismatic_ring", expected)
+        ]
+        with (
+            patch.object(p, "foreground_game", return_value=True),
+            patch("clipboard_item.fresh_text", return_value=sample),
+            patch.object(service, "market", (None, rows)),
+            patch.object(service, "emit") as send,
+        ):
+            service.capture()
+        self.assertEqual(send.call_args.args, ("item",))
+        item = send.call_args.kwargs
+        self.assertEqual(item["base"], expected)
+        self.assertEqual([row[0] for row in item["rows"]], [expected])
+        self.assertEqual(item["rolls"]["+X to Strength"], ["41"])
+        self.assertEqual(len(item["implicit"]), 2)
+
+    def test_decorated_special_bases_with_game_type_names(self):
+        for key, name in p.BASE.items():
+            if not BASE_TAGS.get(key, set()).intersection(
+                ("CoreTouched", "GnomeMade", "DwarvenRune")
+            ):
+                continue
+            category = BASE_TYPES[key]
+            if category == "DwarvenRune":
+                category = "Dwarven Rune"
+            with self.subTest(key=key):
+                result = parse(
+                    f"Runed {name} of the Giant\nRarity: Magic \u00b7 {category}"
+                )
+                self.assertEqual(result[:3], (key, "", "Magic"))
 
     def test_pricecheck_entry_point(self):
         from unittest.mock import patch
