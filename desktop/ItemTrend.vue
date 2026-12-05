@@ -4,6 +4,7 @@ import { computed, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { locale, t } from './locale';
 import { coinIcon, coinName } from './marketArt';
 import MarketSparkline from './MarketSparkline.vue';
+import { dailyMarketChart, dailyMarketPeriod, marketDay } from './marketDailyChart.mjs';
 import { historyPeriod, loadHistory } from './history';
 import { selectTrendUnit } from './pricecheck/trendSeries.mjs';
 const p = defineProps({
@@ -66,20 +67,28 @@ onUnmounted(() => {
   clearInterval(polling);
   document.removeEventListener('visibilitychange', refresh);
 });
-const periodDates = computed(() =>
-  historyPeriod(
+const archived = computed(
+  () => Date.parse(window.oath.leagueState().marketLeague?.end) <= now.value,
+);
+const daily = computed(() => days.value > 1);
+const observationDates = computed(() =>
+  (daily.value ? dailyMarketPeriod : historyPeriod)(
     dates.value,
     days.value,
     now.value,
-    Date.parse(window.oath.leagueState().marketLeague?.end) <= now.value,
+    archived.value,
   ),
 );
 const metric = ref('ask');
 const priceColumn = computed(() => (metric.value === 'ask' ? 6 : 5));
 function quoteFor(date, currency) {
-  return data.value[date].rows.find(
-    (row) => row[4] === currency && matchesItem(row) && Number.isFinite(row[priceColumn.value]),
+  const match = (row) => row[4] === currency && matchesItem(row);
+  const { rows, unusable } = data.value[date];
+  const valid = rows.find(
+    (row) =>
+      match(row) && Number.isFinite(row[priceColumn.value]) && (!daily.value || row[7] !== 0),
   );
+  return valid || (daily.value ? rows.find(match) || unusable.find(match) : undefined);
 }
 const pickedUnit = ref('');
 watch(
@@ -89,19 +98,45 @@ watch(
 const availableUnits = computed(() =>
   p.coin === 'rivenstone' ? ['rivenstone', 'gloomsilver'] : [p.coin || 'gloomsilver'],
 );
-const series = computed(() =>
+const allSeries = computed(() =>
   Object.fromEntries(
     availableUnits.value.map((currency) => [
       currency,
-      periodDates.value.flatMap((date) => {
+      observationDates.value.flatMap((date) => {
         const row = quoteFor(date, currency);
-        return row ? [{ date, price: row[priceColumn.value], rarity: row[2] }] : [];
+        return row
+          ? [{ date, price: row[priceColumn.value], rarity: row[2], count: row[7], median: row[5] }]
+          : [];
       }),
+    ]),
+  ),
+);
+const series = computed(() =>
+  Object.fromEntries(
+    Object.entries(allSeries.value).map(([currency, points]) => [
+      currency,
+      points.filter((point) => Number.isFinite(point.price) && (!daily.value || point.count !== 0)),
     ]),
   ),
 );
 const unit = computed(() => selectTrendUnit(p.coin, pickedUnit.value, series.value));
 const points = computed(() => series.value[unit.value] || []);
+const chartPoints = computed(() => {
+  const history = daily.value ? (allSeries.value[unit.value] ?? []) : points.value;
+  const samples = history.map((v) => [
+    marketDay(v.date),
+    v.price,
+    undefined,
+    v.count,
+    { median: v.median },
+  ]);
+  return daily.value
+    ? dailyMarketChart(observationDates.value, samples, (date) => ({
+        sourceTime: data.value[date].sourceTime,
+        capped: data.value[date].capped,
+      }))
+    : samples;
+});
 const currencyOptions = computed(() =>
   availableUnits.value.filter((currency) => series.value[currency]?.length),
 );
@@ -109,7 +144,7 @@ const extent = computed(() => {
   const prices = points.value.map((p) => p.price);
   return prices.length ? [Math.max(...prices), Math.min(...prices)] : [];
 });
-const stamp = (date) => localTime(date, locale.value);
+const stamp = (date) => (daily.value ? date.slice(0, 10) + ' UTC' : localTime(date, locale.value));
 const movement = computed(() => {
   const rows = points.value;
   if (rows.length < 2) return t('Один снимок');
@@ -192,7 +227,9 @@ function open() {
           >
           <MarketSparkline
             smooth
-            :points="points.map((v) => [Date.parse(v.date) / 86400000, v.price])"
+            :points="chartPoints"
+            :daily="daily"
+            :minimum-price="metric === 'ask'"
             :currency="coinName(unit)"
             :locale="locale"
         /></span>

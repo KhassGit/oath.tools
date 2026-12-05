@@ -2,12 +2,15 @@
 import { localTime } from './localTime.mjs';
 import { t } from './locale';
 import { computed, ref, useId, watchPostEffect } from 'vue';
+import { dailyCarryPath, dayBucket, marketCurve } from './marketDailyChart.mjs';
 import { chartTooltipPosition } from './chartTooltipPosition.mjs';
 const props = defineProps({
   points: { type: Array, default: undefined },
   currency: { type: String, default: undefined },
   locale: { type: String, default: undefined },
   smooth: Boolean,
+  daily: Boolean,
+  minimumPrice: Boolean,
   large: Boolean,
 });
 const selected = ref(null);
@@ -20,10 +23,12 @@ const observations = computed(() =>
     (p) =>
       Array.isArray(p) &&
       Number.isFinite(p[0]) &&
-      (Number.isFinite(p[1]) || (props.large && Number.isFinite(p[2]))),
+      (Number.isFinite(p[1]) ||
+        (props.large && Number.isFinite(p[2])) ||
+        ['empty', 'invalid'].includes(p[4]?.state)),
   ),
 );
-const prices = computed(() => observations.value.map(([, price]) => price));
+const prices = computed(() => observations.value.map(([, price]) => price).filter(Number.isFinite));
 const scaleValues = computed(() => [
   ...prices.value.filter(Number.isFinite),
   ...(props.large ? observations.value.map((p) => p[2]).filter(Number.isFinite) : []),
@@ -31,20 +36,22 @@ const scaleValues = computed(() => [
 const low = computed(() => Math.min(...scaleValues.value));
 const high = computed(() => Math.max(...scaleValues.value));
 const chart = computed(() => {
-  const start = observations.value[0]?.[0],
-    span = observations.value.at(-1)?.[0] - start;
+  const position = (day) => (props.daily ? dayBucket(day) : day);
+  const start = position(observations.value[0]?.[0]),
+    span = position(observations.value.at(-1)?.[0]) - start;
   const pad = props.large ? 10 : 4;
   const y = (value) =>
     high.value === low.value
       ? height.value / 2
       : pad + ((height.value - 2 * pad) * (high.value - value)) / (high.value - low.value);
-  return observations.value.map(([day, price, minimum, count]) => ({
+  return observations.value.map(([day, price, minimum, count, metadata]) => ({
+    ...metadata,
     minimum,
     count,
     minY: props.large && Number.isFinite(minimum) ? y(minimum) : null,
     day,
     price,
-    x: span ? pad + ((width.value - 2 * pad) * (day - start)) / span : width.value / 2,
+    x: span ? pad + ((width.value - 2 * pad) * (position(day) - start)) / span : width.value / 2,
     y: Number.isFinite(price) ? y(price) : null,
   }));
 });
@@ -53,12 +60,17 @@ function groupsFor(axis) {
   const groups = [];
   let gap = false;
   for (const p of chart.value) {
-    if (p[axis] == null) {
+    if (p[axis] == null || p.state === 'carried') {
       gap = true;
       continue;
     }
     const previous = groups.at(-1)?.at(-1);
-    if (gap || !previous || p.day - previous.day >= 2) groups.push([]);
+    if (
+      gap ||
+      !previous ||
+      (props.daily ? dayBucket(p.day) - dayBucket(previous.day) > 1 : p.day - previous.day >= 2)
+    )
+      groups.push([]);
     gap = false;
     groups.at(-1).push(p);
   }
@@ -68,45 +80,17 @@ const segments = computed(() => groupsFor('y'));
 const minimumSegments = computed(() => groupsFor('minY'));
 const markers = computed(() =>
   segments.value.flatMap((group) => {
-    if (group.length === 1) return group;
+    if (props.daily || group.length === 1) return group;
     if (props.smooth) return [];
     if (props.large || chart.value.length < 12) return group;
     return group.at(-1) === chart.value.at(-1) ? group.slice(-1) : [];
   }),
 );
-function curve(points, axis) {
-  return points
-    .map((p, i) => {
-      if (!i) return 'M' + p.x + ' ' + p[axis];
-      if (props.smooth) {
-        const prev = points[i - 1];
-        const slope = (a, b) => (b.x === a.x ? 0 : (b[axis] - a[axis]) / (b.x - a.x));
-        const tangent = (a, b) => (a * b <= 0 ? 0 : (2 * a * b) / (a + b));
-        const m = slope(prev, p);
-        const left = i > 1 ? tangent(slope(points[i - 2], prev), m) : m;
-        const right = i + 1 < points.length ? tangent(m, slope(p, points[i + 1])) : m;
-        const step = (p.x - prev.x) / 3;
-        return `C${prev.x + step} ${prev[axis] + step * left} ${p.x - step} ${p[axis] - step * right} ${p.x} ${p[axis]}`;
-      }
-      const prev = points[i - 1],
-        dx = (p.x - prev.x) * 0.35;
-      return (
-        'C' +
-        (prev.x + dx) +
-        ' ' +
-        prev[axis] +
-        ' ' +
-        (p.x - dx) +
-        ' ' +
-        p[axis] +
-        ' ' +
-        p.x +
-        ' ' +
-        p[axis]
-      );
-    })
-    .join(' ');
-}
+const curve = (points, axis) => marketCurve(points, axis, props.daily || props.smooth);
+const carry = computed(() => (props.daily ? dailyCarryPath(chart.value) : ''));
+const carryMarkers = computed(() =>
+  chart.value.filter((p) => p.state === 'carried' && p.y != null),
+);
 const path = (axis) =>
   (axis === 'minY' ? minimumSegments.value : segments.value)
     .map((group) => curve(group, axis))
@@ -138,11 +122,19 @@ const stroke = computed(() =>
       : '#9aafbf',
 );
 function timestamp(day) {
+  if (props.daily) return timestampIso(day)?.slice(0, 10) + ' UTC';
   return localTime(Math.round(day * 86400000), props.locale);
 }
 function timestampIso(day) {
   const date = new Date(Math.round(day * 86400000));
   return Number.isFinite(date.getTime()) ? date.toISOString() : undefined;
+}
+function readoutTime(point) {
+  if (!props.daily) return timestamp(point.day);
+  if (point.state === 'carried') return timestamp(point.day);
+  // Preserve the API's subsecond precision rather than reformatting through Date.
+  const source = typeof point.sourceTime === 'string' ? point.sourceTime : timestampIso(point.day);
+  return source?.replace('T', ' ').replace(/(?:Z|\+00:00)$/, ' UTC');
 }
 function price(value) {
   return value.toLocaleString(props.locale, { maximumFractionDigits: 4 });
@@ -215,21 +207,48 @@ watchPostEffect((onCleanup) => {
         />
       </g>
       <path
+        class="market-price-path"
         :d="path('y')"
         fill="none"
         :stroke="large ? '#80d8ba' : stroke"
-        :stroke-width="smooth ? 1.6 : 2"
+        :stroke-width="smooth || daily ? 1.6 : 2"
         stroke-linecap="round"
         vector-effect="non-scaling-stroke"
         stroke-linejoin="round"
       />
+      <path
+        v-if="carry"
+        class="market-price-carry"
+        :d="carry"
+        fill="none"
+        :stroke="large ? '#80d8ba' : stroke"
+        stroke-dasharray="4 4"
+        vector-effect="non-scaling-stroke"
+        stroke-width="1.25"
+        opacity=".75"
+      />
+      <circle
+        v-for="p in carryMarkers"
+        :key="p.day"
+        class="market-price-carried-dot"
+        :cx="p.x"
+        :cy="p.y"
+        :r="large ? 3.2 : 2"
+        fill="#172130"
+        :stroke="large ? '#80d8ba' : stroke"
+        vector-effect="non-scaling-stroke"
+      />
       <circle
         v-for="p in markers"
         :key="p.day"
+        class="market-price-dot"
         :cx="p.x"
         :cy="p.y"
-        :r="p === chart.at(-1) ? 2.8 : 1.5"
+        :r="daily ? (large ? 3.2 : 2) : p === chart.at(-1) ? 2.8 : 1.5"
         :fill="large ? '#80d8ba' : stroke"
+        :stroke="daily ? (large ? '#80d8ba' : stroke) : undefined"
+        :stroke-width="daily ? 1 : undefined"
+        vector-effect="non-scaling-stroke"
       />
       <template v-if="large">
         <path
@@ -258,7 +277,7 @@ watchPostEffect((onCleanup) => {
         stroke="#adc2d1"
         stroke-dasharray="2 4"
       />
-      <g v-if="active?.y != null && !smooth">
+      <g v-if="active?.y != null && !active.state && (!smooth || daily)">
         <circle :cx="active.x" :cy="active.y" r="5.5" fill="#c6ffeb" opacity=".22" />
         <circle :cx="active.x" :cy="active.y" r="2.8" fill="#ecfff9" stroke="#233f39" />
       </g>
@@ -268,23 +287,45 @@ watchPostEffect((onCleanup) => {
         timestamp(chart.at(-1).day)
       }}</span>
     </div>
+    <div v-if="large && daily" class="market-chart-key">
+      <small><i class="recorded" aria-hidden="true"></i>{{ t('Наблюдаемая медиана') }}</small>
+      <small v-if="minimumSegments.length">
+        <i class="minimum" aria-hidden="true"></i>{{ t('Мин.') }}
+      </small>
+      <small v-if="carry">
+        <i class="carried" aria-hidden="true"></i>{{ t('Нет нового наблюдения цены') }}
+      </small>
+    </div>
     <Teleport to="body">
       <div v-if="active" ref="readout" class="readout" role="tooltip">
-        <time :datetime="timestampIso(active.day)">
-          {{ timestamp(active.day) }}
+        <time :datetime="active.sourceTime || timestampIso(active.day)">
+          {{ readoutTime(active) }}
         </time>
-        <div class="readout-values">
-          <span v-if="active.y != null">
-            <template v-if="large">{{ t('Медиана') }} </template>
-            <strong>{{ price(active.price) }} {{ currency }}</strong>
-          </span>
-          <span v-if="large && active.minY != null">
-            {{ t('Мин.') }} <strong>{{ price(active.minimum) }} {{ currency }}</strong>
-          </span>
-          <span v-if="large && active.count != null">
-            {{ t('Лотов') }} <strong>{{ active.count }}</strong>
-          </span>
+        <div v-if="active.state === 'carried'">{{ t('Нет нового наблюдения цены') }}</div>
+        <div v-else-if="active.state === 'empty'">
+          {{ t(active.capped ? 'Нет предложений в выборке' : 'Нет предложений в снимке') }}
         </div>
+        <div v-else-if="active.state === 'invalid'">{{ t('Нет пригодной цены в снимке') }}</div>
+        <template v-else>
+          <small v-if="daily">{{ t('Цены выставления') }}</small>
+          <div class="readout-values">
+            <span v-if="active.y != null">
+              <template v-if="large || daily"
+                >{{ t(minimumPrice ? 'Мин.' : 'Медиана') + ' ' }}
+              </template>
+              <strong>{{ price(active.price) }} {{ currency }}</strong>
+            </span>
+            <span v-if="large && active.minY != null">
+              {{ t('Мин.') }} <strong>{{ price(active.minimum) }} {{ currency }}</strong>
+            </span>
+            <span v-if="daily && minimumPrice && Number.isFinite(active.median)">
+              {{ t('Медиана') }} <strong>{{ price(active.median) }} {{ currency }}</strong>
+            </span>
+            <span v-if="(large || daily) && active.count != null">
+              {{ t('Лотов') }} <strong>{{ active.count }}</strong>
+            </span>
+          </div>
+        </template>
       </div>
     </Teleport>
   </div>
@@ -330,6 +371,52 @@ svg {
 .dates {
   grid-column: 2;
   padding-top: 4px;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.market-chart-key {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  color: #aab8c7;
+  margin-top: 7px;
+}
+.market-chart-key small {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+}
+.market-chart-key i {
+  display: inline-block;
+  flex: none;
+}
+.market-chart-key .recorded {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #80d8ba;
+}
+.market-chart-key .minimum,
+.market-chart-key .carried {
+  width: 13px;
+  border-top: 1px dashed #f4bd75;
+}
+.market-chart-key .carried {
+  border-color: #80d8ba;
+  position: relative;
+}
+.market-chart-key .carried::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 3px;
+  width: 6px;
+  height: 6px;
+  border: 1px solid #80d8ba;
+  border-radius: 50%;
+  background: #172130;
 }
 .readout {
   position: fixed;

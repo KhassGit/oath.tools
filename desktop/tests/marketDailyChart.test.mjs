@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  dailyCarryPath,
+  dailyMarketChart,
+  dailyMarketDates,
+  dailyMarketPeriod,
+  marketCurve,
+  marketDay,
+} from '../marketDailyChart.mjs';
+
+const utc = (day, time = '16:00:00') => `2026-12-${String(day).padStart(2, '0')}T${time}Z`;
+const row = (day, price, count = 6) => [marketDay(utc(day)), price, price - 1, count];
+
+test('choose the latest league snapshot on each UTC day; earlier quotes do not replace it', () => {
+  const earlier = utc(3, '09:00:00');
+  const latest = utc(3);
+  assert.deepEqual(dailyMarketDates([latest, earlier, utc(2)]), [utc(2), latest]);
+  const points = [row(2, 15), [marketDay(earlier), 20, 13, 9]];
+  const chart = dailyMarketChart([utc(2), latest, earlier], points);
+  assert.deepEqual(chart.at(-1), [
+    Math.floor(marketDay(latest)),
+    15,
+    14,
+    null,
+    { state: 'carried' },
+  ]);
+});
+
+test('seven UTC days preserve the oldest date even before the anchor hour', () => {
+  const samples = [utc(1), utc(2, '03:00:00'), utc(8, '05:00:00'), utc(8, '23:00:00')];
+  assert.deepEqual(
+    dailyMarketPeriod(samples, 7, Date.parse(utc(8, '18:00:00')), false),
+    samples.slice(1, 3),
+  );
+  assert.deepEqual(dailyMarketPeriod(samples, 7, Date.parse(utc(15)), true), [
+    samples[1],
+    samples[3],
+  ]);
+});
+
+test('missing dates carry only after an actual quote and stop at an observed empty day', () => {
+  const dates = [utc(1), utc(3), utc(5), utc(7), utc(8), utc(10)];
+  const chart = dailyMarketChart(dates, [
+    row(3, 92),
+    [marketDay(utc(5)), null, null, 2],
+    row(7, 85),
+    row(8, 24, 0),
+    row(10, 78),
+  ]);
+  assert.deepEqual(
+    chart.map((p) => Math.floor(p[0]) - Math.floor(marketDay(utc(1))) + 1),
+    [3, 4, 5, 7, 8, 10],
+  );
+  assert.deepEqual(chart[1], [Math.floor(marketDay(utc(4))), 92, 91, null, { state: 'carried' }]);
+  assert.deepEqual(chart[2], [
+    marketDay(utc(5)),
+    null,
+    null,
+    null,
+    { state: 'invalid', sourceTime: utc(5) },
+  ]);
+  assert.equal(chart[4][4].state, 'empty');
+  assert.equal(chart[5][4].sourceTime, utc(10));
+});
+
+test('a dashed gap is horizontal with a step only on the next observed date', () => {
+  const p = (day, y, state) => ({ x: day * 10, y, day, state });
+  assert.equal(dailyCarryPath([p(1, 15), p(2, 15, 'carried'), p(3, 30)]), 'M10 15 H20 H30 V30');
+  assert.equal(
+    dailyCarryPath([p(1, 15), p(2, 15, 'carried'), p(3, null, 'empty'), p(4, 30)]),
+    'M10 15 H20',
+  );
+});
+
+test('the smooth Bezier controls never exceed or double back between adjacent prices', () => {
+  const pts = [3, 18, 19, 1, 1, 61, 58].map((y, x) => ({ x: x * 10, y }));
+  const curves = marketCurve(pts, 'y', true).split(' C').slice(1);
+  assert.equal(curves.length, pts.length - 1);
+  curves.forEach((s, i) => {
+    const [, y1, , y2, , y3] = s.split(' ').map(Number);
+    const y0 = pts[i].y;
+    assert.equal(y3, pts[i + 1].y);
+    if (y3 >= y0) assert.ok(y0 <= y1 && y1 <= y2 && y2 <= y3);
+    else assert.ok(y0 >= y1 && y1 >= y2 && y2 >= y3);
+  });
+});

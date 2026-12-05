@@ -135,3 +135,120 @@ export function exactArchivedTree(tree, profile) {
   const ids = new Set(tree.nodes.map((node) => node?.Id));
   return profile.build.passive_nodes.every((id) => ids.has(id)) ? tree : null;
 }
+
+const coreEquipment = new Set([
+  'MainHand',
+  'OffHand',
+  'Helm',
+  'Chest',
+  'Gloves',
+  'Boots',
+  'Belt',
+  'Amulet',
+  'Ring1',
+  'Ring2',
+]);
+const otherEquipment = new Set(['Idol', 'DwarvenRune', 'Other']);
+export const earlierLadderLookback = 4;
+const sparseCoreSlots = 2;
+const dressedCoreSlots = 5;
+
+function equipKey(base, unique, rarity) {
+  return typeof base === 'string' &&
+    base.length &&
+    typeof unique === 'string' &&
+    typeof rarity === 'string' &&
+    rarity.length
+    ? JSON.stringify([base.toLowerCase(), unique.toLowerCase(), rarity])
+    : null;
+}
+
+// A keys-only row, an incomplete item array, or an unknown slot is not proof
+// the hero was unequipped. These two lists are emitted from the same exact build.
+export function confirmedEquipmentSlots(profile, row) {
+  const items = profile?.build?.items;
+  if (
+    !Array.isArray(items) ||
+    !Array.isArray(row?.gear_keys) ||
+    items.length !== row.gear_keys.length
+  )
+    return null;
+  const keys = row.gear_keys.map((key) =>
+    Array.isArray(key) && key.length === 3 ? equipKey(...key) : null,
+  );
+  const projected = [];
+  const slots = new Set();
+  for (const item of items) {
+    if (!item || !(coreEquipment.has(item.slot) || otherEquipment.has(item.slot))) return null;
+    projected.push(equipKey(item.base, item.unique ?? '', item.rarity));
+    if (coreEquipment.has(item.slot)) {
+      if (slots.has(item.slot)) return null;
+      slots.add(item.slot);
+    }
+  }
+  if (keys.includes(null) || projected.includes(null)) return null;
+  projected.sort();
+  return keys.sort().every((key, index) => key === projected[index]) ? slots.size : null;
+}
+
+export async function findEarlierEquippedLadderBuild({
+  league,
+  selected,
+  snapshots,
+  row,
+  profile,
+  readSnapshot,
+  readProfile,
+  active = () => true,
+}) {
+  if (
+    !selected ||
+    !row?.hero ||
+    profile?.schema !== 1 ||
+    !isExactLadderProfile(profile, row, league)
+  )
+    return null;
+
+  const originalSlots = confirmedEquipmentSlots(profile, row);
+  if (originalSlots == null || originalSlots > sparseCoreSlots) return null;
+  const start = Date.parse(selected.time);
+  if (!Number.isFinite(start)) return null;
+  const candidates = snapshots
+    .filter((entry) => entry.day < selected.day && Date.parse(entry.time) < start)
+    .sort((a, b) => Date.parse(b.time) - Date.parse(a.time))
+    .slice(0, earlierLadderLookback);
+
+  for (const source of candidates) {
+    if (!active()) return null;
+    try {
+      const earlier = validateLadderSnapshot(
+        await readSnapshot(league, source),
+        source,
+      ).heroes.filter((entry) => entry?.hero === row.hero);
+      if (!active()) return null;
+      if (earlier.length !== 1) continue;
+      const [hero] = earlier;
+      if (
+        !hero.profile_archive ||
+        !Array.isArray(hero.gear_keys) ||
+        hero.gear_keys.length < dressedCoreSlots
+      )
+        continue;
+      const candidate = await readProfile(league, source, hero);
+      if (!active()) return null;
+      if (
+        candidate?.schema !== 1 ||
+        !isExactLadderProfile(candidate, hero, league) ||
+        !Array.isArray(candidate.build.skills) ||
+        !Array.isArray(candidate.build.passive_nodes)
+      )
+        continue;
+      const equipped = confirmedEquipmentSlots(candidate, hero);
+      if (equipped != null && equipped >= dressedCoreSlots && equipped >= originalSlots + 3)
+        return { source, hero, profile: candidate, originalSlots, equipped };
+    } catch {
+      // A broken candidate never substitutes for the selected date's actual build.
+    }
+  }
+  return null;
+}

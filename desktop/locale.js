@@ -312,6 +312,9 @@ Ctrl+D занят другим приложением.|Ctrl+D is in use by anoth
 Лотов|Listings|挂单数|매물 수
 Цена от|From|起价|최저가
 Цены выставления|Asking prices|挂单价格|등록 가격
+Нет нового наблюдения цены|No new price observation|没有新的价格观测|새 가격 관측 없음
+Наблюдаемая медиана|Observed median|观测中位数|관측 중앙값
+Нет пригодной цены в снимке|No usable asking price in snapshot|快照中没有可用的挂单价格|스냅샷에 사용할 수 있는 등록 가격 없음
 Снимков за период|Observations in period|周期内快照数|기간 내 관측 수
 Лимит API|API cap|接口数量上限|API 한도
 Загрузка…|Loading…|加载中…|불러오는 중…

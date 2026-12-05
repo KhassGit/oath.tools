@@ -96,3 +96,136 @@ test('the open UTC day is served only by Latest, not by daily Wayback', async ()
     old,
   ]);
 });
+
+const armor = ['Helm', 'Chest', 'Gloves', 'Boots', 'Belt', 'Amulet'].map((slot) => ({
+  base: slot.toLowerCase(),
+  unique: '',
+  rarity: 'Rare',
+  slot,
+}));
+const sampleDate = (d) => ({
+  day: '2026-12-' + String(d).padStart(2, '0'),
+  time: '2026-12-' + String(d).padStart(2, '0') + 'T12:00:00Z',
+  revision: d.toString(16).padStart(40, 'b'),
+});
+const captured = (date, items, hero = 'stable') => {
+  const row = {
+    hero,
+    name: 'Same Name',
+    updated_at: date.time,
+    profile_archive: 'a'.repeat(64),
+    gear_keys: items.map((item) => [item.base, item.unique, item.rarity]),
+  };
+  return {
+    row,
+    profile: {
+      schema: 1,
+      hero,
+      league,
+      updated_at: row.updated_at,
+      build: { items, skills: [], passive_nodes: [] },
+    },
+  };
+};
+
+test('picks the nearest genuinely more equipped archived build of the same ID only', async () => {
+  const { findEarlierEquippedLadderBuild } = await import('../ladderWayback.mjs');
+  const selected = sampleDate(10);
+  const original = captured(selected, armor.slice(0, 2));
+  const history = [sampleDate(7), sampleDate(11), sampleDate(9), sampleDate(8), selected];
+  const byDay = new Map([
+    [history[2].time, captured(history[2], armor, 'different-id')],
+    [history[3].time, captured(history[3], armor.slice(0, 5))],
+    [history[0].time, captured(history[0], armor)],
+  ]);
+  const visited = [];
+  const input = {
+    league,
+    selected,
+    snapshots: history,
+    ...original,
+    readSnapshot: async (id, source) => {
+      assert.equal(id, league);
+      visited.push(source.time);
+      return { time: source.time, heroes: [byDay.get(source.time).row] };
+    },
+    readProfile: async (id, source) => {
+      assert.equal(id, league);
+      return byDay.get(source.time).profile;
+    },
+  };
+  const alternative = await findEarlierEquippedLadderBuild(input);
+  assert.equal(alternative.source, history[3]);
+  assert.equal(alternative.equipped, 5);
+  assert.equal(alternative.originalSlots, 2);
+  assert.deepEqual(visited, [history[2].time, history[3].time]);
+  assert.equal(original.profile.build.items.length, 2);
+});
+
+test('missing, clipped, mismatched, or already dressed sources do not trigger the fallback', async () => {
+  const { findEarlierEquippedLadderBuild } = await import('../ladderWayback.mjs');
+  const selected = sampleDate(10);
+  const original = captured(selected, armor.slice(0, 2));
+  const input = {
+    league,
+    selected,
+    snapshots: [sampleDate(9)],
+    ...original,
+    readSnapshot: () => {
+      assert.fail('history must not be fetched');
+    },
+  };
+  assert.equal(await findEarlierEquippedLadderBuild({ ...input, profile: null }), null);
+  assert.equal(
+    await findEarlierEquippedLadderBuild({
+      ...input,
+      row: { ...original.row, gear_keys: undefined },
+    }),
+    null,
+  );
+  assert.equal(
+    await findEarlierEquippedLadderBuild({
+      ...input,
+      row: { ...original.row, gear_keys: original.row.gear_keys.slice(1) },
+    }),
+    null,
+  );
+  assert.equal(
+    await findEarlierEquippedLadderBuild({ ...input, ...captured(selected, armor.slice(0, 3)) }),
+    null,
+  );
+  assert.equal(
+    await findEarlierEquippedLadderBuild({
+      ...input,
+      ...captured(selected, [{ ...armor[0], slot: 'Unknown' }]),
+    }),
+    null,
+  );
+});
+
+test('fallback scans at most four prior daily snapshots and refuses a different league', async () => {
+  const { findEarlierEquippedLadderBuild } = await import('../ladderWayback.mjs');
+  const selected = sampleDate(10);
+  const snapshots = [9, 8, 7, 6, 5, 4].map(sampleDate);
+  const original = captured(selected, []);
+  const visited = [];
+  const result = await findEarlierEquippedLadderBuild({
+    league,
+    selected,
+    snapshots,
+    ...original,
+    readSnapshot: async (_, source) => {
+      visited.push(source.time);
+      return { time: source.time, heroes: [captured(source, armor).row] };
+    },
+    readProfile: async (_, source) => ({
+      ...captured(source, armor).profile,
+      league: 'am2-hc-trade',
+    }),
+  });
+  assert.equal(result, null);
+  assert.deepEqual(
+    visited,
+    snapshots.slice(0, 4).map((source) => source.time),
+  );
+});

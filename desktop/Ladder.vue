@@ -19,6 +19,7 @@ import { isArchivedLeague, useArchivedLadder } from './ladderArchive.mjs';
 import {
   closedLadderDates,
   exactArchivedTree,
+  findEarlierEquippedLadderBuild,
   formatLadderSnapshotTime,
   isExactLadderProfile,
   readLadderObject,
@@ -86,7 +87,7 @@ async function loadSnapshotDates() {
 }
 function selectSnapshot(event) {
   snapshotRevision.value = event.target.value;
-  index.value = hero.value = build.value = null;
+  index.value = hero.value = selectedBuild.value = null;
   reset();
   page.value = 0;
   load();
@@ -102,21 +103,48 @@ function switchLadder(event) {
   snapshotDates.value = [];
   snapshotRevision.value = '';
   loadSnapshotDates();
-  index.value = hero.value = build.value = null;
+  index.value = hero.value = selectedBuild.value = null;
   reset();
   page.value = 0;
   load();
 }
 const index = ref(null),
   hero = ref(null),
-  build = ref(null),
-  profileSavedOnBuild = ref(null),
-  profileArchiveTree = ref(null),
+  selectedBuild = ref(null),
+  selectedSavedOnBuild = ref(null),
+  selectedArchiveTree = ref(null),
+  earlierBuild = ref(null),
+  earlierArchiveTree = ref(null),
+  showEarlierBuild = ref(false),
   indexError = ref(false),
   buildError = ref(false),
   missingSnapshot = ref(false),
   query = ref(''),
   page = ref(0);
+const buildFallback = computed(() => (showEarlierBuild.value ? earlierBuild.value : null));
+const build = computed(() => buildFallback.value?.profile.build ?? selectedBuild.value);
+const buildHero = computed(() => buildFallback.value?.hero ?? hero.value);
+const profileSavedOnBuild = computed(() =>
+  buildFallback.value
+    ? treeVersion(buildFallback.value.profile.saved_on_build)
+    : selectedSavedOnBuild.value,
+);
+const profileArchiveTree = computed(() =>
+  buildFallback.value ? earlierArchiveTree.value : selectedArchiveTree.value,
+);
+const shownProfileUpdated = computed(
+  () => buildFallback.value?.profile.updated_at ?? profileUpdated.value,
+);
+const buildMainSkill = computed(() => build.value?.main_skill || buildHero.value?.main_skill);
+const treeViewKey = computed(
+  () => hero.value?.hero + ':' + (buildFallback.value?.source.revision || 'selected'),
+);
+function toggleEarlierBuild() {
+  gearHover.value?.close();
+  gearTip.value?.close();
+  showEarlierBuild.value = !showEarlierBuild.value;
+}
+
 const wikiPages = new Map(
   gameEntries.map((entry) => [
     (entry.category === 'bases' ? 'base' : entry.group) + '/' + entry.id,
@@ -350,9 +378,12 @@ async function open(h) {
   shareFeedback.value = '';
   hero.value = h;
   byPrice.value = false;
-  build.value = null;
-  profileSavedOnBuild.value = null;
-  profileArchiveTree.value = null;
+  selectedBuild.value = null;
+  selectedSavedOnBuild.value = null;
+  selectedArchiveTree.value = null;
+  earlierBuild.value = null;
+  earlierArchiveTree.value = null;
+  showEarlierBuild.value = false;
   profileUpdated.value = null;
   measured.value = null;
   buildError.value = false;
@@ -365,7 +396,8 @@ async function open(h) {
     version === profileRequestVersion &&
     league === ladderLeague.value &&
     hero.value?.hero === h.hero &&
-    archived === viewingArchive.value;
+    archived === viewingArchive.value &&
+    saved?.revision === selectedSnapshot.value?.revision;
   try {
     let result;
     if (saved && h.profile_archive) {
@@ -377,16 +409,11 @@ async function open(h) {
     missingSnapshot.value = !result.build;
     profileUpdated.value = result.updated_at;
     measured.value = archived ? null : result.measured;
-    profileSavedOnBuild.value = treeVersion(result.saved_on_build);
-    build.value = result.build;
-    if (saved && result.tree_archive) {
-      const tree = await readLadderObject(
-        league.id,
-        saved.revision,
-        result.tree_archive,
-        800 * 1024,
-      );
-      if (nowOpen()) profileArchiveTree.value = exactArchivedTree(tree, result);
+    selectedSavedOnBuild.value = treeVersion(result.saved_on_build);
+    selectedBuild.value = result.build;
+    if (saved && h.profile_archive) {
+      void loadArchivedTree(league.id, saved, result, selectedArchiveTree, nowOpen);
+      void offerEarlierBuild(league.id, saved, h, result, nowOpen);
     }
     price();
   } catch (error) {
@@ -395,6 +422,42 @@ async function open(h) {
       else buildError.value = true;
     }
   }
+}
+async function loadArchivedTree(league, source, profile, target, active) {
+  if (!profile.tree_archive || !active()) return;
+  try {
+    const tree = await readLadderObject(league, source.revision, profile.tree_archive, 800 * 1024);
+    if (active()) target.value = exactArchivedTree(tree, profile);
+  } catch {
+    // The exact allocations remain visible without the matching topology.
+  }
+}
+async function offerEarlierBuild(league, selected, row, profile, active) {
+  const deadline = Date.now() + 12000;
+  const withinBudget = () => active() && Date.now() < deadline;
+  const alternative = await findEarlierEquippedLadderBuild({
+    league,
+    selected,
+    row,
+    profile,
+    snapshots: snapshotDates.value,
+    active: withinBudget,
+    readSnapshot: (id, source) => leagueFile(ladderSnapshotUrl(id, source.revision), 86400000),
+    readProfile: (id, source, hero) =>
+      readLadderObject(id, source.revision, hero.profile_archive, 192 * 1024),
+  });
+  if (!alternative || !withinBudget()) return;
+  gearHover.value?.close();
+  gearTip.value?.close();
+  earlierBuild.value = alternative;
+  showEarlierBuild.value = true;
+  void loadArchivedTree(
+    league,
+    alternative.source,
+    alternative.profile,
+    earlierArchiveTree,
+    active,
+  );
 }
 const shareFeedback = ref('');
 let feedbackTimer;
@@ -420,7 +483,7 @@ watch(
     if (found) open(found);
     else {
       hero.value = null;
-      build.value = null;
+      selectedBuild.value = null;
     }
     emit('sharedOpened');
   },
@@ -549,7 +612,7 @@ const skillRows = computed(() =>
     .filter((s) => s.skill && s.skill !== 'hidden')
     .sort(
       (a, b) =>
-        Number(b.skill === hero.value?.main_skill) - Number(a.skill === hero.value?.main_skill) ||
+        Number(b.skill === buildMainSkill.value) - Number(a.skill === buildMainSkill.value) ||
         (b.supports?.filter((x) => x && x !== 'hidden' && x !== 'None').length || 0) -
           (a.supports?.filter((x) => x && x !== 'hidden' && x !== 'None').length || 0),
     ),
@@ -826,7 +889,7 @@ watch(
   () => props.worn,
   () => {
     hero.value = null;
-    build.value = null;
+    selectedBuild.value = null;
     page.value = 0;
     query.value = '';
   },
@@ -857,6 +920,7 @@ onMounted(() => {
   document.addEventListener('visibilitychange', refreshVisible);
 });
 onUnmounted(() => {
+  profileRequestVersion++;
   clearTimeout(feedbackTimer);
   clearInterval(refreshTimer);
   document.removeEventListener('visibilitychange', refreshVisible);
@@ -864,7 +928,7 @@ onUnmounted(() => {
 function stepBack() {
   if (!hero.value) return false;
   hero.value = null;
-  build.value = null;
+  selectedBuild.value = null;
   return true;
 }
 const bookmark = computed(
@@ -1226,7 +1290,7 @@ function shortStamp(value) {
       ><button
         @click="
           hero = null;
-          build = null;
+          selectedBuild = null;
           buildError = false;
         "
       >
@@ -1295,7 +1359,7 @@ function shortStamp(value) {
             </div>
           </section>
         </div>
-        <div class="headline-stats">
+        <div v-if="!buildFallback" class="headline-stats">
           <span
             >Guardian DPS
             <b>{{
@@ -1307,7 +1371,10 @@ function shortStamp(value) {
           >
         </div>
 
-        <p v-if="hero.sim_dps != null || hero.ehp != null" class="snapshot-note">
+        <p
+          v-if="!buildFallback && (hero.sim_dps != null || hero.ehp != null)"
+          class="snapshot-note"
+        >
           {{ simNote(hero, build ? profileUpdated : undefined) }}
         </p>
         <button v-if="!viewingArchive" class="share-build" @click="copyBuildLink">
@@ -1320,6 +1387,48 @@ function shortStamp(value) {
       <p v-if="viewingArchive" class="snapshot-note">
         {{ t('Архивный снимок') }} · {{ formatLadderSnapshotTime(index.time) }}
       </p>
+      <section v-if="earlierBuild" class="earlier-build-note">
+        <div class="earlier-build-copy" aria-live="polite">
+          <div class="earlier-build-meta">
+            <span class="earlier-build-tag" :class="{ original: !buildFallback }">
+              {{
+                buildFallback
+                  ? locale === 'ru'
+                    ? 'Более ранний билд'
+                    : 'Earlier build'
+                  : locale === 'ru'
+                    ? 'Оригинал'
+                    : 'Original capture'
+              }}
+            </span>
+            <time :datetime="buildFallback ? earlierBuild.source.time : index.time">
+              {{ formatLadderSnapshotTime(buildFallback ? earlierBuild.source.time : index.time) }}
+            </time>
+          </div>
+          <p>
+            {{
+              buildFallback
+                ? locale === 'ru'
+                  ? 'В выбранном снимке почти нет экипировки. Место в рейтинге осталось прежним.'
+                  : 'The selected capture has almost no gear. Its rank is unchanged.'
+                : locale === 'ru'
+                  ? 'Билд в том виде, в каком он сохранён на выбранную дату.'
+                  : 'Build as recorded on the selected date.'
+            }}
+          </p>
+        </div>
+        <button type="button" class="earlier-build-toggle" @click="toggleEarlierBuild">
+          {{
+            showEarlierBuild
+              ? locale === 'ru'
+                ? 'Показать оригинал'
+                : 'Show original capture'
+              : locale === 'ru'
+                ? 'Показать более ранний билд'
+                : 'Show earlier build'
+          }}
+        </button>
+      </section>
       <section v-if="build && measured" class="battle-stats">
         <strong
           >{{ locale === 'ru' ? 'Бои со Стражем' : 'Guardian fights' }} · {{ measured.window_days }}
@@ -1484,26 +1593,32 @@ function shortStamp(value) {
             <h3>{{ t('Персонаж') }}</h3>
             <dl class="profile-numbers">
               <dt>{{ t('Уровень') }}</dt>
-              <dd>{{ hero.level ?? '—' }}</dd>
+              <dd>{{ buildHero.level ?? '—' }}</dd>
               <dt>Rupture</dt>
-              <dd>{{ hero.rupture_level ?? '—' }}</dd>
-              <dt>Guardian DPS</dt>
-              <dd>
-                {{ hero.guardian_dps_median == null ? '—' : shortDps(hero.guardian_dps_median) }}
-              </dd>
-              <dt>{{ locale === 'ru' ? 'DPS по боссу · симуляция' : 'Boss DPS · simulated' }}</dt>
-              <dd>
-                {{ hero.sim_dps == null ? '—' : shortDps(hero.sim_dps)
-                }}<small v-if="hero.sim_dps != null && hero.sim_skill">
-                  · {{ label(hero.sim_skill) }}</small
-                >
-              </dd>
+              <dd>{{ buildHero.rupture_level ?? '—' }}</dd>
+              <template v-if="!buildFallback">
+                <dt>Guardian DPS</dt>
+                <dd>
+                  {{ hero.guardian_dps_median == null ? '—' : shortDps(hero.guardian_dps_median) }}
+                </dd>
+                <dt>{{ locale === 'ru' ? 'DPS по боссу · симуляция' : 'Boss DPS · simulated' }}</dt>
+                <dd>
+                  {{ hero.sim_dps == null ? '—' : shortDps(hero.sim_dps)
+                  }}<small v-if="hero.sim_dps != null && hero.sim_skill">
+                    · {{ label(hero.sim_skill) }}</small
+                  >
+                </dd>
+              </template>
             </dl>
-            <dl v-if="hero.ehp != null" class="profile-numbers">
+            <dl v-if="!buildFallback && hero.ehp != null" class="profile-numbers">
               <dt>{{ detailSimContext ? 'EHP ≈ · ' + t('Снимок') : 'EHP ≈' }}</dt>
               <dd>{{ fmt(hero.ehp) }}</dd>
             </dl>
-            <details v-for="(rows, group) in hero.sim_stats" :key="group" class="sim-group">
+            <details
+              v-for="(rows, group) in buildFallback ? {} : hero.sim_stats"
+              :key="group"
+              class="sim-group"
+            >
               <summary>
                 {{ group }}<small v-if="group !== 'Defence'"> · {{ label(hero.sim_skill) }}</small>
               </summary>
@@ -1536,10 +1651,10 @@ function shortStamp(value) {
                     : 'Gear bonuses · explicit affixes'
                 }}
               </h3>
-              <small v-if="profileUpdated"
+              <small v-if="shownProfileUpdated"
                 >{{ locale === 'ru' ? 'Профиль обновлён' : 'Profile updated' }} ·
                 {{
-                  new Date(profileUpdated).toLocaleString(locale, {
+                  new Date(shownProfileUpdated).toLocaleString(locale, {
                     dateStyle: 'short',
                     timeStyle: 'short',
                   })
@@ -1584,9 +1699,9 @@ function shortStamp(value) {
             v-for="s in skillRows"
             :key="s.skill"
             class="skill-card"
-            :class="{ primary: s.skill === hero.main_skill }"
+            :class="{ primary: s.skill === buildMainSkill }"
           >
-            <small v-if="s.skill === hero.main_skill" class="main-label">{{
+            <small v-if="s.skill === buildMainSkill" class="main-label">{{
               locale === 'ru' ? 'Основное умение' : 'Main skill'
             }}</small>
             <div class="skill-heading">
@@ -1673,8 +1788,8 @@ function shortStamp(value) {
         </details>
         <CharacterTree
           v-if="build && (!viewingArchive || profileArchiveTree)"
-          :key="hero.hero"
-          :hero-class="hero.class"
+          :key="treeViewKey"
+          :hero-class="buildHero.class"
           :saved-on-build="profileSavedOnBuild"
           :archived-tree="profileArchiveTree"
           :icon="icon"
@@ -1695,6 +1810,59 @@ function shortStamp(value) {
   </article>
 </template>
 <style scoped>
+.earlier-build-note {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 14px;
+  min-width: 0;
+  padding: 8px 12px;
+  margin: 0 0 12px;
+  border: 1px solid #39515c;
+  border-radius: 8px;
+  background: #20313b;
+}
+.earlier-build-copy {
+  flex: 1 1 235px;
+  min-width: 0;
+}
+.earlier-build-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.earlier-build-tag {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #3a3225;
+  color: #e8c996;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+.earlier-build-tag.original {
+  background: #26443f;
+  color: #a6e2cb;
+}
+.earlier-build-meta time {
+  color: #d3e2e8;
+  font-size: 0.83rem;
+  font-variant-numeric: tabular-nums;
+}
+.earlier-build-copy p {
+  margin: 4px 0 0;
+  color: #b6c8cf;
+  font-size: 0.82rem;
+}
+.earlier-build-toggle {
+  max-width: 100%;
+  white-space: normal;
+}
+.earlier-build-toggle:focus-visible {
+  outline: 2px solid #a6e2cb;
+  outline-offset: 2px;
+}
 .lad-wayback {
   display: inline-flex;
   align-items: center;

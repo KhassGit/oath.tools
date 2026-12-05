@@ -56,3 +56,11 @@ up to 64 extra requests per league per run backfilling unchanged public builds.
 A missing game version or unresolvable node never falls back to a live tree.
 When the exact saved revision exists, its rendered tree data is preserved once
 as a content-addressed asset. Earlier days are not filled from modern builds.
+
+If a complete archived build had at most two occupied primary gear slots, the
+Ladder may show the whole closest earlier archived build of the same hero instead.
+It looks at up to four previous daily captures in that same league. The earlier
+build must have at least five occupied primary slots. The selected date's rank
+does not change. The card identifies the earlier build's UTC capture time and
+can switch back to the original. Missing profiles or incomplete gear lists are
+not treated as unequipped builds.
