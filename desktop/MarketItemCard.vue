@@ -4,11 +4,13 @@ import { computed } from 'vue';
 import { coinIcon, coinName, itemIcon } from './marketArt';
 import { locale, t } from './locale';
 import MarketSparkline from './MarketSparkline.vue';
+import { localTime } from './localTime.mjs';
 const props = defineProps({
   row: { type: Array, default: undefined },
   name: { type: String, default: undefined },
   base: { type: String, default: undefined },
   points: { type: Array, default: undefined },
+  quote: { type: Object, default: null },
   historyLoading: Boolean,
   historyError: Boolean,
   referenceMarket: { type: [String, Boolean], default: undefined },
@@ -16,6 +18,11 @@ const props = defineProps({
 defineEmits(['retry-history']);
 const days = defineModel('days', { type: Number });
 const art = computed(() => itemIcon(props.row[0], props.row[1]));
+const quoteLabel = computed(
+  () =>
+    ({ archive: 'Архивный снимок', 'scanner-cache': 'Сохранённый снимок' })[props.quote?.source] ||
+    'Цены выставления',
+);
 const latest = computed(() =>
   props.points?.findLast(
     (p) =>
@@ -40,16 +47,24 @@ const latest = computed(() =>
       <small v-if="referenceMarket"
         >{{ t('Справочные цены публичной лиги') }} · {{ referenceMarket }}</small
       >
+      <div v-if="quote" class="quote-source">
+        {{ t(quoteLabel) }} · {{ localTime(quote.time, locale) }}
+      </div>
       <header>
         <div>
-          <span v-if="Number.isFinite(latest?.[1])" class="median">{{ t('Медиана') }}</span>
-          <b v-if="Number.isFinite(latest?.[1])"
-            >{{ latest[1].toLocaleString(locale) }}
+          <span v-if="Number.isFinite(quote?.median)" class="median">{{ t('Медиана') }}</span>
+          <b v-if="Number.isFinite(quote?.median)"
+            >{{ quote.median.toLocaleString(locale) }}
             <img v-if="coinIcon(row[4])" :src="coinIcon(row[4])" alt="" /> {{ coinName(row[4]) }}</b
           >
-          <span v-if="Number.isFinite(latest?.[2])" class="minimum"
-            >{{ t('Мин.') }} {{ latest[2].toLocaleString(locale) }} {{ coinName(row[4]) }}</span
+          <span v-if="Number.isFinite(quote?.minimum)" class="minimum"
+            >{{ t('Мин.') }} {{ quote.minimum.toLocaleString(locale) }} {{ coinName(row[4]) }}</span
           >
+          <span v-if="!quote">{{ t('Данные о предложениях недоступны') }}</span>
+          <span v-else-if="quote.median === null && quote.minimum === null">
+            {{ coinName(row[4]) }} ·
+            {{ t(quote.capped ? 'Нет предложений в выборке' : 'Нет предложений в снимке') }}
+          </span>
         </div>
         <div class="period">
           <button v-for="n in [1, 7, 30]" :key="n" :aria-pressed="days === n" @click="days = n">
@@ -57,6 +72,9 @@ const latest = computed(() =>
           </button>
         </div>
       </header>
+      <p v-if="latest" class="chart-observed">
+        {{ t('История цены') }} · {{ localTime(Math.round(latest[0] * 86400000), locale) }}
+      </p>
       <MarketSparkline
         v-if="latest"
         large
@@ -83,9 +101,13 @@ const latest = computed(() =>
   column-gap: 0.45em;
   row-gap: 4px;
 }
-.market-unavailable {
-  margin: 0;
+.quote-source,
+.chart-observed {
+  font-size: 0.82em;
   color: #b4c3d1;
+}
+.chart-observed {
+  margin: 3px 0;
 }
 .median {
   color: #80d8ba;

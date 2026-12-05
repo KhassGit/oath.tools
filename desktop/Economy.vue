@@ -22,7 +22,7 @@ import { uniquePages } from './guides/craftingDatabase.js';
 import MarketDropInfo from './MarketDropInfo.vue';
 import MarketItemCard from './MarketItemCard.vue';
 import { exactNoOfferMatch, offerAbsence } from './marketCatalogMatch.mjs';
-import { selectMarketSnapshot } from './marketSnapshot.mjs';
+import { marketItemQuote, selectMarketSnapshot } from './marketSnapshot.mjs';
 import MarketSparkline from './MarketSparkline.vue';
 import PriceEquivalent from './PriceEquivalent.vue';
 import {
@@ -431,6 +431,7 @@ const quoteSnapshot = computed(() =>
   selectMarketSnapshot(catalog.value, data.value[last.value], marketLeague?.id),
 );
 const current = computed(() => quoteSnapshot.value?.rows ?? []);
+const detailQuote = computed(() => marketItemQuote(quoteSnapshot.value, detail.value));
 const dayNumber = (k) => Date.parse(k) / 86400000;
 const refreshTime = ref(Date.now());
 const archived = computed(() => Date.parse(marketLeague?.end) <= refreshTime.value);
@@ -732,6 +733,7 @@ onMounted(() => {
     if (
       d.kind === 'market-lots' &&
       detail.value &&
+      d.identity?.length === 3 &&
       d.identity.every((v, i) => v === detail.value[i])
     ) {
       if (hover.value?.lot && lots.value?.date !== d.date) hover.value = null;
@@ -1025,6 +1027,7 @@ onMounted(() => {
           :row="detail"
           :name="name(detail)"
           :base="catalog.bases[detail[0]] || basesById.get(detail[0])?.name"
+          :quote="detailQuote"
           :history-loading="loading"
           :history-error="error"
           :points="history.get(key(detail)) || []"
@@ -1064,10 +1067,14 @@ onMounted(() => {
           <template v-if="lots?.ready">· {{ ordered.length }}</template> · {{ t('Все валюты') }}
           <span v-if="referenceMarket">· {{ referenceMarket }}</span>
           <span v-if="lots?.date">· {{ localTime(lots.date, locale) }}</span>
+          <span v-if="lots?.snapshotOrigin === 'cached'"> · {{ t('Сохранённый снимок') }}</span>
+          <span v-if="lots?.capped"> · {{ t('Лимит API') }}</span>
         </p>
         <PageLoading v-if="!lots || (!lots.ready && lots.date)" />
         <p v-else-if="!lots.ready">{{ t('Снимок рынка ещё не получен') }}</p>
-        <p v-else-if="!ordered.length">{{ t('Нет совпадений') }}</p>
+        <p v-else-if="!ordered.length">
+          {{ t(lots.capped ? 'Нет предложений в выборке' : 'Нет предложений в снимке') }}
+        </p>
         <table v-else-if="ordered.length" class="lotlist">
           <thead>
             <tr>

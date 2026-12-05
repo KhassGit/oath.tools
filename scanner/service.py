@@ -137,7 +137,11 @@ def listing_details(selection):
     identity = [selection[k] for k in ("base", "uid", "rarity")]
     listings = []
     for row in market[1]:
-        if row[:3] != identity or len(row) < 10:
+        if (
+            row[:2] != identity[:2]
+            or (identity[2] and row[2] != identity[2])
+            or len(row) < 10
+        ):
             continue
         listings.append(listing_card(row))
     emit(
@@ -145,6 +149,8 @@ def listing_details(selection):
         identity=identity,
         listings=listings,
         date=market[0],
+        capped=market[2],
+        snapshotOrigin=market_origin,
         ready=bool(market[0]) and all(len(row) >= 10 for row in market[1]),
     )
 

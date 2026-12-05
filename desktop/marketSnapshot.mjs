@@ -17,3 +17,19 @@ export function selectMarketSnapshot(catalog, saved, leagueId) {
   }
   return stored;
 }
+
+export function marketItemQuote(snapshot, identity) {
+  if (!snapshot || !identity) return null;
+  const [base, unique, rarity, , currency] = identity;
+  // Do not mix medians for different rarities or currencies.
+  const row = snapshot.rows.find(
+    (row) => row[0] === base && row[1] === unique && row[2] === rarity && row[4] === currency,
+  );
+  return {
+    time: snapshot.time,
+    source: snapshot.source,
+    capped: snapshot.capped,
+    median: Number.isFinite(row?.[5]) ? row[5] : null,
+    minimum: Number.isFinite(row?.[6]) ? row[6] : null,
+  };
+}

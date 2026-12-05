@@ -195,6 +195,31 @@ class MarketSnapshots(unittest.TestCase):
         self.assertEqual(p.read_cache()[1], [])
         self.assertEqual(refresh_states, [True, False, True, False])
 
+    def test_base_without_rarity_gets_offers_across_rarities_and_currencies(self):
+        magic = p.compact(listing("magic"))
+        rare_item = {
+            **listing("rare"),
+            "rarity": "Rare",
+            "price_resources": {"rivenstone": 2},
+        }
+        rare = p.compact(rare_item)
+        other = p.compact({**listing("other"), "base": "onyx_amulet"})
+        with (
+            patch.object(
+                service, "market", [NEW, [magic, rare, other], True, LEAGUE, STARTED]
+            ),
+            patch.object(service, "market_origin", "cached"),
+            patch.object(service, "listing_card", side_effect=lambda row: row[9][0]),
+            patch.object(service, "emit") as emit,
+        ):
+            for rarity, ids in (("", ["magic", "rare"]), ("Rare", ["rare"])):
+                service.listing_details(
+                    {"base": "prismatic_ring", "uid": "", "rarity": rarity}
+                )
+                self.assertEqual(emit.call_args.kwargs["listings"], ids)
+                self.assertTrue(emit.call_args.kwargs["capped"])
+                self.assertEqual(emit.call_args.kwargs["snapshotOrigin"], "cached")
+
     def test_wrong_league_corrupt_and_legacy_caches_do_not_supply_offers(self):
         row = p.compact(listing("old"))
         for bad in (
