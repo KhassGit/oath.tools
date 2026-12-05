@@ -86,6 +86,9 @@ def game_signal(version, index, baseline):
         return None
     stamp = updated.strftime("%Y%m%dT%H%M%SZ")
     return {
+        "price_check_builds": [baseline["game_build"], build]
+        if build > baseline["game_build"]
+        else [],
         "title": f"Broken Oath data revision: build {build}, {stamp}",
         "body": (
             f"Public game-data index now reports Patch {patch}, build {build}, "
@@ -93,6 +96,8 @@ def game_signal(version, index, baseline):
             f"[Official game-data index]({GAME}game-data/index.json) · "
             "[API documentation](https://playbrokenoath.com/api)\n\n"
             "Review changed public records before advancing the Wiki snapshot. "
+            "For Price Check, replay real clipboard exports and confirm exact-variant market matches. "
+            "A same-build hotfix requires the previously recorded table hashes; do not use an older build as a substitute. "
             "This is not an official patch note or formula verification."
         ),
     }

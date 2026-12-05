@@ -119,6 +119,7 @@ function updateApp() {
 const {
   searchBase,
   wideRows,
+  previousOffers,
   slotFilter,
   defenceFilter,
   slotLabels,
@@ -667,6 +668,7 @@ onMounted(() => {
           ref="offersSection"
           v-model:currency="currency"
           :display="display"
+          :previous-offers="previousOffers"
           :empty-price-reason="emptyPriceReason"
           :selected-count="selectedCount"
           :emberforged-only="Boolean(exactUnique && /^Emberforged /i.test(item.title))"

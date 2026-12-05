@@ -91,13 +91,19 @@ def capture_provenance(page, responses):
     return {"script": script, "game_data": data}
 
 
-def record_estimates(ladder, estimates, build_versions, provenance):
+def record_estimates(ladder, estimates, build_versions, provenance, profile_times=None):
     ladder["sim_provenance"] = provenance
     for hero in ladder["heroes"]:
         uid = hero["hero"]
         hero["sim_dps"], hero["sim_skill"], hero["ehp"], hero["sim_stats"] = (
             estimates.get(uid, (None, None, None, {}))
         )
+        hero.pop("sim_context", None)
+        if hero["sim_dps"] is not None or hero["ehp"] is not None:
+            hero["sim_context"] = {
+                "profile_updated_at": (profile_times or {}).get(uid),
+                "rupture_level": hero.get("rupture_level"),
+            }
         if hero["sim_dps"] is not None:
             hero["sim_profile_saved_on_build"] = build_versions.get(uid)
         else:
@@ -124,11 +130,15 @@ def simulate(folder):
                 return None
             raise
         return dict(
-            hero, build=data["build"], profile_saved_on_build=data.get("saved_on_build")
+            hero,
+            build=data["build"],
+            profile_saved_on_build=data.get("saved_on_build"),
+            profile_updated_at=data.get("updated_at"),
         )
 
     estimates = {}
     build_versions = {}
+    profile_times = {}
     with sync_playwright() as pw, concurrent.futures.ThreadPoolExecutor(10) as pool:
         browser = pw.chromium.launch(
             executable_path=os.environ.get("LADDER_CHROMIUM") or None
@@ -164,6 +174,7 @@ def simulate(folder):
         for hero in profiles:
             if hero:
                 build_versions[hero["hero"]] = hero.pop("profile_saved_on_build")
+                profile_times[hero["hero"]] = hero.pop("profile_updated_at")
                 batch.append(hero)
             if len(batch) == 20:
                 for uid, *result in page.evaluate(SIMULATE, batch):
@@ -174,7 +185,7 @@ def simulate(folder):
                 estimates[uid] = result
     if not any(result[0] for result in estimates.values()):
         raise RuntimeError("Builder returned no valid DPS estimates")
-    record_estimates(ladder, estimates, build_versions, provenance)
+    record_estimates(ladder, estimates, build_versions, provenance, profile_times)
     path.write_text(json.dumps(ladder, separators=(",", ":")))
     print(
         f"Sim DPS available for {sum(result[0] is not None for result in estimates.values())}/{len(heroes)} heroes"

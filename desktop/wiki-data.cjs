@@ -3,9 +3,63 @@ const path = require('node:path');
 const { promisify } = require('node:util');
 const exec = promisify(execFile);
 
+const revisionSchema = 'file-metadata-v1';
+async function installedRevision(root) {
+  const fs = require('node:fs/promises');
+  const { createHash } = require('node:crypto');
+  const names = [
+    '../Binaries/Win64/BrokenOath-Win64-Shipping.exe',
+    '../Content/Paks/BrokenOath-Windows.pak',
+  ];
+  async function walk(relative) {
+    const entries = await fs
+      .readdir(path.join(root, relative), { withFileTypes: true })
+      .catch((error) => {
+        if (error.code === 'ENOENT') return [];
+        throw error;
+      });
+    for (const entry of entries) {
+      const file = relative + '/' + entry.name;
+      if (entry.isDirectory()) await walk(file);
+      else if (entry.name.toLowerCase().endsWith('.json')) names.push(file);
+    }
+  }
+  for (const area of ['Catalog', 'Gameplay', 'Items', 'Rifts', 'Zones', 'UI']) await walk(area);
+  const keys = names.map((name) => Buffer.from(name)).sort(Buffer.compare);
+  const digest = createHash('sha256');
+  const inspect = (key) =>
+    fs.stat(path.join(root, key.toString()), { bigint: true }).catch((error) => {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    });
+  for (let offset = 0; offset < keys.length; offset += 32) {
+    const batch = keys.slice(offset, offset + 32);
+    const stats = await Promise.all(batch.map(inspect));
+    for (const [index, stat] of stats.entries()) {
+      if (stat?.isFile()) digest.update(batch[index]).update(`\0${stat.size}\0${stat.mtimeNs}\0`);
+    }
+  }
+  return digest.digest('hex');
+}
+exports.installedRevision = installedRevision;
+
+function runInstalled() {
+  return exec(path.join(process.resourcesPath, 'scanner', 'scanner.exe'), ['--wiki-data'], {
+    windowsHide: true,
+    timeout: 30000,
+    maxBuffer: 32 * 1024 * 1024,
+    encoding: 'utf8',
+  });
+}
+
 // A single import serves windows opened together. Each subsequent Wiki opening
 // checks the installation again, including Steam libraries moved since launch.
-exports.registerWikiData = (ipcMain, userData, fetcher, { channelOrigin } = {}) => {
+exports.registerWikiData = (
+  ipcMain,
+  userData,
+  fetcher,
+  { channelOrigin, readInstalled = runInstalled } = {},
+) => {
   const publicPassives = createPublicWikiPassives(
     path.join(userData, 'wiki-public-passives-v1.json'),
     fetcher,
@@ -40,46 +94,32 @@ exports.registerWikiData = (ipcMain, userData, fetcher, { channelOrigin } = {}) 
     };
   });
   let pending, patchFile, marker;
-  const stamp = async () => {
-    const fs = require('node:fs/promises');
-    const files = [
-      '../Binaries/Win64/BrokenOath-Win64-Shipping.exe',
-      '../Content/Paks/BrokenOath-Windows.pak',
-    ];
-    for (const dir of ['Gameplay', 'Rifts', 'Items', 'Catalog', 'Zones', 'UI']) {
-      for (const file of await fs.readdir(path.join(patchFile, dir), { recursive: true }))
-        if (file.endsWith('.json')) files.push(path.join(dir, file));
-    }
-    return (
-      await Promise.all(
-        files.sort().map(async (file) => {
-          const st = await fs.stat(path.join(patchFile, file)).catch(() => null);
-          return [file, st?.size, st?.mtimeMs].join(':');
-        }),
-      )
-    ).join('\n');
-  };
   ipcMain.handle('wiki-patch-changed', async () => {
-    if (!patchFile) return false;
+    if (!patchFile || !marker) return false;
     try {
-      return (await stamp()) !== marker;
+      return (await installedRevision(patchFile)) !== marker;
     } catch {
       return false;
     }
   });
   ipcMain.handle('installed-wiki-data', () => {
-    pending ??= exec(path.join(process.resourcesPath, 'scanner', 'scanner.exe'), ['--wiki-data'], {
-      windowsHide: true,
-      timeout: 30000,
-      maxBuffer: 32 * 1024 * 1024,
-      encoding: 'utf8',
-    })
+    pending ??= readInstalled()
       .then(async ({ stdout }) => {
         const data = JSON.parse(stdout);
         if (!data) return null;
-        patchFile = data.root;
-        marker = await stamp().catch(() => null);
+        // The scanner already checked this metadata before and after projection.
+        // Old scanner payloads still get a local baseline, not a bypass.
+        const root = data.root;
+        const baseline =
+          data.revisionSchema === revisionSchema &&
+          typeof data.revision === 'string' &&
+          /^[a-f0-9]{64}$/.test(data.revision)
+            ? data.revision
+            : await installedRevision(root).catch(() => null);
+        patchFile = root;
+        marker = baseline;
         delete data.root;
+        delete data.revisionSchema;
         return data;
       })
       .catch(() => null)
@@ -118,6 +158,7 @@ function selectPassiveIndex(index) {
     index?.schema !== 2 ||
     !Number.isSafeInteger(index.game_build) ||
     index.game_build < 1 ||
+    index.build_pending === true ||
     !Number.isSafeInteger(index.hotfix) ||
     index.hotfix < 0 ||
     !Number.isFinite(Date.parse(index.game_data_updated_at)) ||
@@ -125,7 +166,12 @@ function selectPassiveIndex(index) {
     !index.files.includes('passive_tree.json')
   )
     throw new Error('Unknown public Wiki schema');
-  return { build: index.game_build, hotfix: index.hotfix, updated: index.game_data_updated_at };
+  return {
+    build: index.game_build,
+    hotfix: index.hotfix,
+    updated: index.game_data_updated_at,
+    dataHash: typeof index.data_hash === 'string' ? index.data_hash : undefined,
+  };
 }
 
 function projectPublicPassives(tree) {
@@ -214,6 +260,30 @@ function projectPassiveWikiNodes(tree) {
   return nodes;
 }
 
+function projectPassiveLayout(tree) {
+  const seen = new Set();
+  return tree.nodes.flatMap((node) => {
+    if (
+      !/^[\w-]{1,120}$/.test(node?.Id ?? '') ||
+      seen.has(node.Id) ||
+      !Number.isFinite(node.X) ||
+      !Number.isFinite(node.Y)
+    )
+      return [];
+    seen.add(node.Id);
+    return [
+      [
+        node.Id,
+        node.X,
+        node.Y,
+        Array.isArray(node.Links)
+          ? node.Links.filter((id) => typeof id === 'string' && /^[\w-]{1,120}$/.test(id))
+          : [],
+      ],
+    ];
+  });
+}
+
 function comparePassiveVersion(a, b) {
   return a.build - b.build || a.hotfix - b.hotfix || Date.parse(a.updated) - Date.parse(b.updated);
 }
@@ -233,7 +303,7 @@ function createPublicWikiPassives(cacheFile, fetcher = globalThis.fetch, now = D
           if ((await fs.stat(cacheFile)).size > maxTree) throw new Error('Wiki cache too large');
           const saved = JSON.parse(await fs.readFile(cacheFile, 'utf8'));
           if (
-            [1, 2].includes(saved.schema) &&
+            [1, 2, 3].includes(saved.schema) &&
             Number.isSafeInteger(saved.build) &&
             Number.isSafeInteger(saved.hotfix) &&
             Number.isFinite(Date.parse(saved.updated))
@@ -244,7 +314,12 @@ function createPublicWikiPassives(cacheFile, fetcher = globalThis.fetch, now = D
               hotfix: saved.hotfix,
               updated: saved.updated,
               passives: projectPublicPassives(saved.tree),
-              nodes: saved.schema === 2 ? projectPassiveWikiNodes(saved.tree) : [],
+              dataHash: saved.dataHash,
+              nodes: saved.schema >= 2 ? projectPassiveWikiNodes(saved.tree) : [],
+              ...(saved.schema === 3 && {
+                layout: projectPassiveLayout(saved.tree),
+                layoutVersion: saved.tree.version,
+              }),
               tree: saved.tree,
             };
         } catch {
@@ -253,8 +328,16 @@ function createPublicWikiPassives(cacheFile, fetcher = globalThis.fetch, now = D
       }
       const show = (cached) => {
         if (!snapshot) return null;
-        const { build, hotfix, updated, passives, nodes } = snapshot;
-        return { build, hotfix, updated, passives, nodes, cached };
+        const { build, hotfix, updated, passives, nodes, layout, layoutVersion } = snapshot;
+        return {
+          build,
+          hotfix,
+          updated,
+          passives,
+          nodes,
+          ...(layout?.length && { layout, layoutVersion }),
+          cached,
+        };
       };
       try {
         const signal = AbortSignal.timeout(2800);
@@ -267,10 +350,12 @@ function createPublicWikiPassives(cacheFile, fetcher = globalThis.fetch, now = D
         const first = await readIndex();
         const comparison = snapshot ? comparePassiveVersion(first, snapshot) : 1;
         if (comparison < 0) return (result = show(true));
-        if (comparison === 0 && snapshot.schema === 2) return (result = show(false));
+        if (comparison === 0 && snapshot.schema === 3 && snapshot.dataHash === first.dataHash)
+          return (result = show(false));
         const raw = await get('passive_tree.json', maxTree);
-        // Keep only the public fields required to build the passive rows.
+        // Keep the public article fields and the geometry from these exact same bytes.
         const tree = {
+          version: raw.Version,
           nodes: raw.nodes.map((node) => ({
             Id: node.Id,
             Name: node.Name,
@@ -278,6 +363,9 @@ function createPublicWikiPassives(cacheFile, fetcher = globalThis.fetch, now = D
             Kind: node.Kind,
             Text: node.Text,
             Price: node.Price,
+            X: node.X,
+            Y: node.Y,
+            Links: node.Links,
             Mods: node.Mods?.map((mod) => ({
               Stat: mod.Stat,
               Mode: mod.Mode,
@@ -288,11 +376,21 @@ function createPublicWikiPassives(cacheFile, fetcher = globalThis.fetch, now = D
         };
         const passives = projectPublicPassives(tree);
         const nodes = projectPassiveWikiNodes(tree);
-        if (comparePassiveVersion(await readIndex(), first) !== 0)
+        const layout = projectPassiveLayout(tree);
+        const confirmed = await readIndex();
+        if (comparePassiveVersion(confirmed, first) !== 0 || confirmed.dataHash !== first.dataHash)
           throw new Error('Public Wiki data changed during refresh');
-        snapshot = { schema: 2, ...first, tree, passives, nodes };
+        snapshot = {
+          schema: 3,
+          ...first,
+          tree,
+          passives,
+          nodes,
+          layout,
+          layoutVersion: tree.version,
+        };
         try {
-          await fs.writeFile(cacheFile + '.tmp', JSON.stringify({ schema: 2, ...first, tree }));
+          await fs.writeFile(cacheFile + '.tmp', JSON.stringify({ schema: 3, ...first, tree }));
           await fs.rename(cacheFile + '.tmp', cacheFile);
         } catch {
           /* A read-only profile can still run with live data. */

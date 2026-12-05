@@ -112,8 +112,15 @@ async function start() {
                 (slice.hotfix === bundledPassives.hotfix &&
                   Date.parse(slice.updated) >= Date.parse(bundledPassives.updated)))))
         ) {
-          const { nodes, build, hotfix, updated } = slice;
-          wikiStatus.publicPassiveNodes = { nodes, build, hotfix, updated };
+          const { nodes, build, hotfix, updated, layout } = slice;
+          wikiStatus.publicPassiveNodes = {
+            nodes,
+            build,
+            hotfix,
+            updated,
+            layout,
+            publicSource: true,
+          };
         }
         if (
           slice?.build >= passiveBuild &&

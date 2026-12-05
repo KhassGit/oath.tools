@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { selectMarketSnapshot } from '../marketSnapshot.mjs';
+import { marketItemQuote, selectMarketSnapshot } from '../marketSnapshot.mjs';
 
 const leagueId = 'am2-sc-trade';
 const liveAt = '2026-12-05T05:42:00Z';
@@ -70,4 +70,24 @@ test('saved scanner rows keep their own origin and win only by snapshot time', (
     selectMarketSnapshot({ ...cached, lootQuotes: { league: 'am1-sc-trade' } }, saved, leagueId),
     saved,
   );
+});
+
+test('market card quotes come from the selected snapshot, never the older chart', () => {
+  const identity = saved.rows[0];
+  const newest = selectMarketSnapshot(
+    { ...live, marketRows: [[...identity.slice(0, 5), 14, 11, 3]] },
+    saved,
+    leagueId,
+  );
+  assert.deepEqual(marketItemQuote(newest, identity), {
+    time: liveAt,
+    source: 'scanner',
+    capped: false,
+    median: 14,
+    minimum: 11,
+  });
+  assert.equal(marketItemQuote(selectMarketSnapshot(live, saved, leagueId), identity).median, null);
+  assert.equal(marketItemQuote(newest, [...identity.slice(0, 4), 'gloomsilver']).minimum, null);
+  assert.equal(marketItemQuote(null, identity), null);
+  assert.equal(marketItemQuote(saved, identity).source, 'archive');
 });

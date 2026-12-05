@@ -66,6 +66,15 @@ import {
 } from 'vue';
 import { locale, t } from './locale';
 import PatchHistory from './guides/PatchHistory.vue';
+import PatchArchiveComparison from './guides/PatchArchiveComparison.vue';
+import {
+  createPatchArchiveFeed,
+  archiveAppliesToArticle,
+  parsePatchArchive,
+} from './guides/patchArchiveFeed.mjs';
+import bundledArchiveJson from './guides/patch-archive-102-103.json';
+import { patchDataWithoutNotes } from './guides/patchDataStatus.mjs';
+import { createOfficialPatchStatus } from './guides/officialPatchClient.mjs';
 import PatchNote from './guides/PatchNote.vue';
 import { patchNotes, sortPatchHistory } from './guides/patchNotes.mjs';
 import {
@@ -108,7 +117,11 @@ const uniqueByName = new Map(
 import StatSourceTable from './guides/StatSourceTable.vue';
 import PassiveSourceLink from './guides/PassiveSourceLink.vue';
 import WikiPassiveMap from './guides/WikiPassiveMap.vue';
-import { passiveSourceTargets } from './guides/passiveWikiEntries.mjs';
+import {
+  findPassiveBookmark,
+  passiveBookmarkId,
+  passiveSourceTargets,
+} from './guides/passiveWikiEntries.mjs';
 const passiveTargets = passiveSourceTargets(database);
 const passiveLinks = (rows, row) =>
   passiveTargets(rows?.get(row), row[0], row[1] === '—' ? '' : row[1]);
@@ -276,8 +289,32 @@ const patchFeed = createPatchFeed({
   },
 });
 feedSnapshot.value = patchFeed.snapshot();
+const bundledArchive = parsePatchArchive(bundledArchiveJson);
+const archivedFeedSnapshot = shallowRef(null);
+const archiveComparison = computed(() => {
+  const snapshot = archivedFeedSnapshot.value;
+  return snapshot?.to.build >= bundledArchive.to.build ? snapshot : bundledArchive;
+});
+const patchArchiveFeed = createPatchArchiveFeed({
+  storage: localPatchStorage(),
+  onChange: (snapshot) => {
+    archivedFeedSnapshot.value = snapshot;
+  },
+});
+archivedFeedSnapshot.value = patchArchiveFeed.snapshot();
 const patchArticles = computed(() => mergePatchFeed(patchNotes, feedSnapshot.value));
 const latestPatchNoteId = computed(() => sortPatchHistory(patchArticles.value)[0]?.id || '');
+const officialPatchSnapshot = shallowRef(null);
+const officialPatch = createOfficialPatchStatus({
+  storage: localPatchStorage(),
+  onChange: (snapshot) => {
+    officialPatchSnapshot.value = snapshot;
+  },
+});
+officialPatchSnapshot.value = officialPatch.snapshot();
+const unseenPatchData = computed(() =>
+  patchDataWithoutNotes(officialPatchSnapshot.value, patchArticles.value),
+);
 const wikiDatabase = computed(() =>
   feedSnapshot.value?.patches.length
     ? [...patchArticles.value, ...database.filter((entry) => entry.category !== 'patchNotes')]
@@ -449,14 +486,19 @@ const patchVisible = computed(
 );
 let wikiActive = false;
 function syncPatchFeed() {
-  if (wikiActive && patchVisible.value && !document.hidden) patchFeed.activate();
-  else patchFeed.deactivate();
+  for (const feed of [patchFeed, officialPatch, patchArchiveFeed]) {
+    if (wikiActive && patchVisible.value && !document.hidden) feed.activate();
+    else feed.deactivate();
+  }
 }
 function activateWiki() {
   wikiActive = true;
   syncPatchFeed();
 }
-const patchFeedOnline = () => patchFeed.networkOnline();
+const patchFeedOnline = () => {
+  patchFeed.networkOnline();
+  patchArchiveFeed.networkOnline();
+};
 onMounted(() => {
   document.addEventListener('visibilitychange', syncPatchFeed);
   window.addEventListener('online', patchFeedOnline);
@@ -465,12 +507,13 @@ onMounted(() => {
 onActivated(activateWiki);
 onDeactivated(() => {
   wikiActive = false;
-  patchFeed.deactivate();
+  syncPatchFeed();
 });
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', syncPatchFeed);
   window.removeEventListener('online', patchFeedOnline);
-  patchFeed.deactivate();
+  wikiActive = false;
+  syncPatchFeed();
 });
 watch(patchVisible, syncPatchFeed);
 const results = computed(() => {
@@ -617,7 +660,7 @@ function stepBack() {
 }
 const entryId = (entry) => entry?.id || entry?.recipe || '';
 const atEntry = (entry) =>
-  entryId(article.value) === entryId(entry) &&
+  passiveBookmarkId(article.value) === passiveBookmarkId(entry) &&
   article.value?.category === entry.category &&
   article.value?.group === entry.group;
 const bookmark = computed(() => {
@@ -633,7 +676,7 @@ const bookmark = computed(() => {
               mode: mode.value,
               category: cat,
               group: grp,
-              id: entryId(article.value),
+              id: passiveBookmarkId(article.value),
               ...(!article.value && baseFamily.value
                 ? { family: baseFamily.value.split('|')[0] }
                 : {}),
@@ -711,7 +754,10 @@ watch(
         weaponGrip.value = grips.value.find((label) => label.split('|')[0] === mark.grip) || '';
     }
     const id = (mark.category === 'codex' && codexRedirects.get(mark.id)) || mark.id;
-    const entry = id && guides.value.find((g) => entryId(g) === id && g.category === mark.category);
+    const entry =
+      mark.category === 'passiveNodes'
+        ? findPassiveBookmark(guides.value, id)
+        : id && guides.value.find((g) => entryId(g) === id && g.category === mark.category);
     if (entry) article.value = entry;
   },
   { immediate: true },
@@ -1042,6 +1088,7 @@ function dismissNav(event) {
               :node-id="article.passiveNodeId"
               :name="msg(article.title)"
               :version="article.passiveVersion"
+              :layout="article.passiveLayout"
             />
             <dl v-if="article.uniqueId" class="wiki-item-facts">
               <div v-for="(line, index) in article.paragraphs" :key="article.headings[index]">
@@ -1406,6 +1453,12 @@ function dismissNav(event) {
               <h1 id="patch-note-title">{{ msg(article.title) }}</h1>
             </header>
             <PatchNote :entry="article" :catalog="wikiDatabase" @read="follow" />
+            <PatchArchiveComparison
+              v-if="archiveAppliesToArticle(archiveComparison, article)"
+              :snapshot="archiveComparison"
+              :catalog="wikiDatabase"
+              @read="follow"
+            />
           </article>
           <article v-else-if="article.category === 'codex'" class="record loot-record">
             <header class="record-title">
@@ -1545,6 +1598,36 @@ function dismissNav(event) {
             )
           }}
         </button>
+        <aside v-if="showPatchHistory && unseenPatchData" class="patch-data-status" role="status">
+          <strong>
+            {{ msg('Game data|Данные игры|游戏数据|게임 데이터') }}:
+            {{ msg('Patch|Патч|补丁|패치') }} {{ unseenPatchData.label
+            }}<template v-if="unseenPatchData.hotfix">
+              · {{ msg('Hotfix|Хотфикс|热修复|핫픽스') }} {{ unseenPatchData.hotfix }}</template
+            >
+            <small v-if="unseenPatchData.cached">
+              ({{ msg('saved copy|сохранённая копия|已保存的副本|저장된 사본') }})
+            </small>
+          </strong>
+          <p v-if="unseenPatchData.patch != null">
+            {{
+              msg(
+                'The Broken Oath public API has published data for this version. Verified notes for it are not yet available in the Wiki.|Публичный API Broken Oath опубликовал данные этой версии. Проверенного патчноута для неё пока нет в Вики.|Broken Oath 公共 API 已发布此版本的数据。维基暂未收录该版本的已核实补丁说明。|Broken Oath 공개 API에 이 버전의 데이터가 게시되었습니다. 위키에는 검증된 패치 노트가 아직 없습니다.',
+              )
+            }}
+          </p>
+        </aside>
+        <PatchArchiveComparison
+          v-if="
+            showPatchHistory &&
+            archiveComparison &&
+            !patchArticles.some((note) => archiveAppliesToArticle(archiveComparison, note))
+          "
+          :snapshot="archiveComparison"
+          :catalog="wikiDatabase"
+          :notes-pending="!unseenPatchData"
+          @read="follow"
+        />
         <PatchHistory
           v-if="showPatchHistory && results.length"
           :entries="results.slice(0, limit)"
@@ -1638,6 +1721,21 @@ function dismissNav(event) {
   min-width: 0;
 }
 
+.patch-data-status {
+  max-width: 860px;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  background: var(--wiki-surface);
+  border: 1px solid var(--wiki-border);
+  border-left: 3px solid #a6ddc9;
+  border-radius: 6px;
+}
+.patch-data-status strong {
+  color: #a6ddc9;
+}
+.patch-data-status p {
+  margin: 4px 0 0;
+}
 .result-count {
   margin-inline-start: 0.55em;
   font-variant-numeric: tabular-nums;

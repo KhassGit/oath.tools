@@ -6,6 +6,7 @@ export function createScanHandler({
   showPicker,
   status,
   wideRows,
+  widePreviousRows,
   catalog,
   searchBase,
   requestRows,
@@ -26,11 +27,13 @@ export function createScanHandler({
     }
     if (data.kind === 'search-rows') {
       wideRows.value = data.rows;
+      if (widePreviousRows) widePreviousRows.value = data.previousRows || [];
       return;
     }
     if (data.kind === 'catalog') {
       catalog.value = data;
       wideRows.value = null;
+      if (widePreviousRows) widePreviousRows.value = [];
       if (item.value && searchBase.value !== item.value.base) requestRows();
       return;
     }

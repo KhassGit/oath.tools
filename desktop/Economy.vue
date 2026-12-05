@@ -22,7 +22,10 @@ import { uniquePages } from './guides/craftingDatabase.js';
 import MarketDropInfo from './MarketDropInfo.vue';
 import MarketItemCard from './MarketItemCard.vue';
 import { exactNoOfferMatch, offerAbsence } from './marketCatalogMatch.mjs';
-import { selectMarketSnapshot } from './marketSnapshot.mjs';
+import { useListingAge } from './useListingAge.js';
+import RecentMarketOffers from './RecentMarketOffers.vue';
+import { marketItemQuote, selectMarketSnapshot } from './marketSnapshot.mjs';
+import { detailTrendPoints } from './pricecheck/trendSeries.mjs';
 import MarketSparkline from './MarketSparkline.vue';
 import PriceEquivalent from './PriceEquivalent.vue';
 import {
@@ -37,7 +40,7 @@ import {
   watchEffect,
 } from 'vue';
 import { locale, t } from './locale';
-import { historyPeriod, loadHistory, medianChange } from './history';
+import { historyPeriod, loadHistory, marketArchiveState, medianChange } from './history';
 import CurrencyHelp from './CurrencyHelp.vue';
 import { database as wiki, dropSourcePages } from './guides/craftingDatabase.js';
 const wikiSections = {
@@ -70,6 +73,7 @@ import Ladder from './Ladder.vue';
 import LeagueUsage from './LeagueUsage.vue';
 import Settings from './Settings.vue';
 import { itemIcon, coinIcon, coinName, currencyList } from './marketArt';
+const listingAge = useListingAge();
 const updateState = ref({ message: 'Проверить GitHub', action: 'check' });
 
 const hover = ref(null),
@@ -88,11 +92,12 @@ watch(
 watch(tab, (section) => {
   if (section !== 'guides') profileArticle.value = null;
 });
-let closeTimer;
+let closeTimer, openPreviewTimer;
 function hold() {
   clearTimeout(closeTimer);
 }
 function leave() {
+  clearTimeout(openPreviewTimer);
   hold();
   closeTimer = setTimeout(() => (hover.value = null), 260);
 }
@@ -150,8 +155,19 @@ function goLadder(uid = '') {
 }
 
 function preview(row, e, lot = null) {
+  clearTimeout(openPreviewTimer);
+  showPreview(row, e.currentTarget, lot);
+}
+function hoverIdentity(row, event) {
+  clearTimeout(openPreviewTimer);
+  const target = event.currentTarget;
+  openPreviewTimer = setTimeout(() => {
+    if (target.isConnected) showPreview(row, target);
+  }, 180);
+}
+function showPreview(row, target, lot = null) {
   hold();
-  const rect = e.currentTarget.getBoundingClientRect();
+  const rect = target.getBoundingClientRect();
   hover.value = {
     row,
     lot,
@@ -271,6 +287,7 @@ function restoreList() {
   });
 }
 function openLots(row) {
+  clearTimeout(openPreviewTimer);
   listOrigin = null;
   detail.value = row;
   lots.value = null;
@@ -431,9 +448,13 @@ const quoteSnapshot = computed(() =>
   selectMarketSnapshot(catalog.value, data.value[last.value], marketLeague?.id),
 );
 const current = computed(() => quoteSnapshot.value?.rows ?? []);
+const detailQuote = computed(() => marketItemQuote(quoteSnapshot.value, detail.value));
 const dayNumber = (k) => Date.parse(k) / 86400000;
 const refreshTime = ref(Date.now());
 const archived = computed(() => Date.parse(marketLeague?.end) <= refreshTime.value);
+const archiveState = computed(() =>
+  marketArchiveState(last.value, refreshTime.value, archived.value),
+);
 const period = computed(() =>
   historyPeriod(dates.value, days.value, refreshTime.value, archived.value),
 );
@@ -448,6 +469,7 @@ const history = computed(() => {
     }
   return result;
 });
+const detailPoints = computed(() => detailTrendPoints(history.value, detail.value));
 const currencyHistory = computed(() => {
   const observations = new Map(
     dates.value.map((date) => [Date.parse(date), data.value[date].exchange || {}]),
@@ -672,7 +694,11 @@ watch(
 const shown = computed(() => rows.value.slice(page.value * 50, page.value * 50 + 50));
 const fmt = (n) => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 2 }).format(n);
 let refreshTimer;
-onUnmounted(() => clearInterval(refreshTimer));
+onUnmounted(() => {
+  clearInterval(refreshTimer);
+  clearTimeout(closeTimer);
+  clearTimeout(openPreviewTimer);
+});
 async function load(background = false) {
   refreshTime.value = Date.now();
   if (!background) loading.value = true;
@@ -729,6 +755,7 @@ onMounted(() => {
     if (
       d.kind === 'market-lots' &&
       detail.value &&
+      d.identity?.length === 3 &&
       d.identity.every((v, i) => v === detail.value[i])
     ) {
       if (hover.value?.lot && lots.value?.date !== d.date) hover.value = null;
@@ -1022,9 +1049,10 @@ onMounted(() => {
           :row="detail"
           :name="name(detail)"
           :base="catalog.bases[detail[0]] || basesById.get(detail[0])?.name"
+          :quote="detailQuote"
           :history-loading="loading"
           :history-error="error"
-          :points="history.get(key(detail)) || []"
+          :points="detailPoints"
           @retry-history="load()"
         >
           <template #actions>
@@ -1061,10 +1089,14 @@ onMounted(() => {
           <template v-if="lots?.ready">· {{ ordered.length }}</template> · {{ t('Все валюты') }}
           <span v-if="referenceMarket">· {{ referenceMarket }}</span>
           <span v-if="lots?.date">· {{ localTime(lots.date, locale) }}</span>
+          <span v-if="lots?.snapshotOrigin === 'cached'"> · {{ t('Сохранённый снимок') }}</span>
+          <span v-if="lots?.capped"> · {{ t('Лимит API') }}</span>
         </p>
         <PageLoading v-if="!lots || (!lots.ready && lots.date)" />
         <p v-else-if="!lots.ready">{{ t('Снимок рынка ещё не получен') }}</p>
-        <p v-else-if="!ordered.length">{{ t('Нет совпадений') }}</p>
+        <p v-else-if="!ordered.length">
+          {{ t(lots.capped ? 'Нет предложений в выборке' : 'Нет предложений в снимке') }}
+        </p>
         <table v-else-if="ordered.length" class="lotlist">
           <thead>
             <tr>
@@ -1073,6 +1105,7 @@ onMounted(() => {
               <th>ilvl</th>
               <th>×</th>
               <th>{{ t('Цена за шт.') }}</th>
+              <th class="listing-age">{{ t('Выставлен') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -1108,6 +1141,13 @@ onMounted(() => {
                     :count="lot.count"
                 /></span>
               </td>
+              <td class="listing-age">
+                <time
+                  v-if="listingAge(lot.listedAt) !== '—'"
+                  :datetime="lot.listedAt"
+                  :title="localTime(lot.listedAt, locale)"
+                  >{{ listingAge(lot.listedAt) }}</time><span v-else>—</span>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -1119,7 +1159,8 @@ onMounted(() => {
           }}<button :disabled="(lotPage + 1) * 50 >= ordered.length" @click="lotPage++">
             {{ t('Следующая') }}
           </button>
-        </nav></template
+        </nav>
+        <RecentMarketOffers :offers="lots?.previous" /> </template
       ><template v-else
         ><div class="crumb">
           <button
@@ -1150,6 +1191,16 @@ onMounted(() => {
           </template>
           {{ t('Цены выставления') }} · {{ localTime(quoteSnapshot?.time, locale) }} ·
           {{ t('Снимков за период') }}: {{ period.length }}
+          <span v-if="!archived && marketLeague && !loading" role="status">
+            ·
+            <template v-if="archiveState === 'unavailable'">{{
+              t('Архив рынка недоступен')
+            }}</template><template v-else
+              >{{
+                t(archiveState === 'delayed' ? 'Архив рынка отстаёт' : 'Последний снимок архива')
+              }}: {{ localTime(last, locale) }}</template
+            >
+          </span>
           <span v-if="archived && last">
             · {{ locale === 'ru' ? 'Архив по' : 'Archive through' }}
             {{ localTime(last, locale) }}</span
@@ -1255,7 +1306,7 @@ onMounted(() => {
                   tabindex="0"
                   @keydown.enter.prevent="openListItem(r)"
                   @keydown.space.prevent="openListItem(r)"
-                  @mouseenter="preview(r, $event)"
+                  @mouseenter="hoverIdentity(r, $event)"
                   @focus="preview(r, $event)"
                   @mouseleave="leave"
                   @blur="leave"
@@ -1626,6 +1677,10 @@ h1 {
   align-items: center;
   gap: 9px;
 }
+.identity {
+  display: inline-flex;
+  max-width: 100%;
+}
 .money {
   justify-content: flex-end;
   font-variant-numeric: tabular-nums;
@@ -1828,6 +1883,10 @@ aside button {
 }
 .tipmods b {
   color: #e4bc76;
+}
+.lotlist .listing-age {
+  text-align: end;
+  overflow-wrap: anywhere;
 }
 .lotlist tr:focus {
   outline: 1px solid #73c8b3;

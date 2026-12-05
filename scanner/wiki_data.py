@@ -3,6 +3,8 @@
 import hashlib
 import json
 import os
+from pathlib import Path
+from stat import S_ISREG
 
 import catalog
 from boss_locations import boss_locations
@@ -302,23 +304,33 @@ def project(data):
     }
 
 
+REVISION_SCHEMA = "file-metadata-v1"
+
+
 def revision(data):
+    """Match desktop/wiki-data.cjs; this is not the formula input digest."""
+    files = {f"../{key}": data.parent / key for key in CODE_INPUTS}
+    for area in INPUT_AREAS:
+        for folder, directories, names in os.walk(data / area):
+            parent = Path(folder)
+            is_junction = getattr(parent, "is_junction", None)
+            if is_junction is not None:
+                directories[:] = [
+                    name for name in directories if not (parent / name).is_junction()
+                ]
+            for name in names:
+                if name.lower().endswith(".json"):
+                    path = parent / name
+                    files[path.relative_to(data).as_posix()] = path
 
     digest = hashlib.sha256()
-    for key in CODE_INPUTS:
-        path = data.parent / key
-        if path.is_file():
-            stat = path.stat()
-            digest.update(f"{key}:{stat.st_size}:{stat.st_mtime_ns}".encode())
-
-    for folder in INPUT_AREAS:
-        for path in sorted((data / folder).rglob("*.json")):
-            stat = path.stat()
-
-            digest.update(
-                f"{path.relative_to(data)}:{stat.st_size}:{stat.st_mtime_ns}\n".encode()
-            )
-
+    for key in sorted(files, key=lambda value: value.encode("utf-8")):
+        try:
+            info = files[key].stat()
+        except FileNotFoundError:
+            continue
+        if S_ISREG(info.st_mode):
+            digest.update(f"{key}\0{info.st_size}\0{info.st_mtime_ns}\0".encode())
     return digest.hexdigest()
 
 
@@ -351,4 +363,6 @@ def installed():
     if revision(data) != before:
         raise RuntimeError("Game data changed during import")
 
-    return dict(root=str(data), revision=before, **result)
+    return dict(
+        root=str(data), revision=before, revisionSchema=REVISION_SCHEMA, **result
+    )

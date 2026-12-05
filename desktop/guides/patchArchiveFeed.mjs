@@ -1,0 +1,122 @@
+import { createPatchFeed } from './patchFeedClient.mjs';
+
+export const PATCH_ARCHIVE_MAX_BYTES = 256 * 1024;
+const maximumRows = 250;
+const archiveOrigin = 'https://api.playbrokenoath.com';
+const feedOrigin = 'https://raw.githubusercontent.com';
+const feedUrl = feedOrigin + '/KhassGit/oath.tools/wiki-patch-data/patch-data-v1.json';
+const files = {
+  skills: ['skills.json', 'late2.json'],
+  supports: ['supports.json'],
+  passives: ['passive_tree.json'],
+  oath_masteries: ['oath_masteries.json'],
+};
+const integer = (n, min) => Number.isSafeInteger(n) && n >= min;
+const bounded = (v, max) => typeof v === 'string' && v.length <= max && !/[\p{Cc}\p{Cf}]/u.test(v);
+const scalar = (v) => typeof v === 'boolean' || Number.isFinite(v) || bounded(v, 600);
+const invalid = () => {
+  throw new TypeError('Invalid official game archive comparison');
+};
+function fields(value, required, optional = []) {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    Array.isArray(value) ||
+    !required.every((key) => Object.hasOwn(value, key)) ||
+    !Object.keys(value).every((key) => required.includes(key) || optional.includes(key))
+  )
+    invalid();
+}
+function version(value) {
+  fields(value, ['build', 'hotfix', 'url']);
+  if (
+    !integer(value.build, 1) ||
+    (value.hotfix !== null && !integer(value.hotfix, 0)) ||
+    value.url !== archiveOrigin + '/v1/static/b' + value.build + '/game_data/'
+  )
+    invalid();
+  return { build: value.build, hotfix: value.hotfix, url: value.url };
+}
+const ordering = (a, b) => a.build - b.build || (a.hotfix ?? -1) - (b.hotfix ?? -1);
+export function parsePatchArchive(input) {
+  if (typeof input === 'string' && input.length > PATCH_ARCHIVE_MAX_BYTES) invalid();
+  const data = typeof input === 'string' ? JSON.parse(input) : input;
+  fields(data, [
+    'schema',
+    'source',
+    'from',
+    'to',
+    'granularity',
+    'changes',
+    'totalChanges',
+    'truncated',
+  ]);
+  const { schema, source, granularity, totalChanges, truncated } = data;
+  if (
+    schema !== 'patch-data-v1' ||
+    source !== 'official-game-archive' ||
+    granularity !== 'archive-endpoints' ||
+    !integer(totalChanges, 0) ||
+    typeof truncated !== 'boolean' ||
+    !Array.isArray(data.changes) ||
+    data.changes.length > maximumRows ||
+    totalChanges < data.changes.length ||
+    truncated !== totalChanges > data.changes.length
+  )
+    invalid();
+  const from = version(data.from),
+    to = version(data.to);
+  if (ordering(from, to) >= 0) invalid();
+  const keys = new Set();
+  const changes = data.changes.map((row) => {
+    fields(row, ['table', 'file', 'id', 'field', 'before', 'after'], ['name']);
+    const { table, file, id, field, before, after, name } = row;
+    const key = JSON.stringify([table, file, id, field]);
+    if (
+      !Object.hasOwn(files, table) ||
+      !files[table].includes(file) ||
+      !bounded(id, 160) ||
+      !id.trim() ||
+      !bounded(field, 200) ||
+      !field.trim() ||
+      (name !== undefined && (!bounded(name, 240) || !name.trim())) ||
+      !scalar(before) ||
+      !scalar(after) ||
+      Object.is(before, after) ||
+      keys.has(key)
+    )
+      invalid();
+    keys.add(key);
+    return { table, file, id, field, before, after, ...(name === undefined ? {} : { name }) };
+  });
+  return { schema, source, from, to, granularity, changes, totalChanges, truncated };
+}
+
+export function createPatchArchiveFeed(options = {}) {
+  return createPatchFeed({
+    ...options,
+    config: { origin: feedOrigin, url: feedUrl },
+    protocol: {
+      storageKey: 'oath-wiki-patch-archive-v1',
+      maxBytes: PATCH_ARCHIVE_MAX_BYTES,
+      optional: true,
+      rawText: true,
+      parse: parsePatchArchive,
+      judge(next, prior) {
+        const delta = ordering(next.to, prior.to) || ordering(next.from, prior.from);
+        if (delta < 0) return 'reject';
+        return JSON.stringify(next) === JSON.stringify(prior) ? 'same' : 'replace';
+      },
+    },
+  });
+}
+
+export function archiveAppliesToArticle(snapshot, article) {
+  // A build archive with no declared hotfix is never attached to a hotfix note.
+  return Boolean(
+    snapshot &&
+    article &&
+    snapshot.to.build === article.patch &&
+    (snapshot.to.hotfix ?? 0) === article.hotfix,
+  );
+}

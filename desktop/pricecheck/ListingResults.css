@@ -173,3 +173,9 @@
 .listings td {
   overflow-wrap: anywhere;
 }
+
+.listings .listing-age {
+  text-align: end;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}

@@ -31,6 +31,9 @@ for (const line of `
 Самый глубокий разлом|Deepest Rupture|最深裂隙|가장 깊은 균열
 Лучший DPS по стражу|Top Guardian DPS|最高守卫 DPS|최고 수호자 DPS
 Лучший расчётный DPS|Highest estimated DPS|最高预估 DPS|최고 추정 DPS
+Снимок|Snapshot|快照|스냅샷
+Снимок другого билда или уровня разлома|Snapshot from a different build or Rupture level|不同构筑或裂隙等级的快照|다른 빌드 또는 균열 레벨의 스냅샷
+Версия билда для расчёта неизвестна|Build revision used for estimate is unknown|估算使用的构筑版本未知|추정에 사용된 빌드 버전 알 수 없음
 Версия расчёта неизвестна|Calculation version unknown|计算版本未知|계산 버전 알 수 없음
 Максимальный EHP|Highest estimated EHP|最高预估有效生命|최고 추정 유효 체력
 Игровая медиана|In-game median|游戏内中位数|게임 내 중앙값
@@ -327,6 +330,9 @@ Ctrl+D занят другим приложением.|Ctrl+D is in use by anoth
 Не удалось загрузить билд|Could not load build|无法加载角色构筑|빌드를 불러오지 못했습니다
 Не удалось загрузить рейтинг|Could not load rankings|无法加载排行榜|순위를 불러오지 못했습니다
 Не удалось загрузить историю|Could not load history|无法加载历史|기록을 불러오지 못했습니다
+Архив рынка недоступен|Market history unavailable|市场历史不可用|시장 기록을 불러올 수 없음
+Архив рынка отстаёт|Market history delayed|市场历史更新延迟|시장 기록 업데이트 지연
+Последний снимок архива|Latest history snapshot|最新历史快照|최신 기록 스냅샷
 Нет совпадений|No matches|没有结果|검색 결과 없음
 Проверка цены|Price check|估价|가격 확인
 Выбрать предмет|Choose item|选择物品|아이템 선택
@@ -355,6 +361,9 @@ Ctrl+D занят другим приложением.|Ctrl+D is in use by anoth
 Продавцов|Sellers|卖家数|판매자 수
 Цена за шт.|Unit price|单价|개당 가격
 Продавец|Seller|卖家|판매자
+Выставлен|Listed|上架时间|등록 시점
+Недавно исчезли с рынка|Recently missing from the market|近期不再显示的挂单|최근 시장에서 사라진 매물
+Этих лотов нет в последнем полном снимке. Продажа не подтверждена.|These offers are absent from the last complete snapshot. A sale is not confirmed.|这些挂单未出现在最新完整快照中，无法确认是否已售出。|최신 전체 스냅샷에 없는 매물입니다. 판매 여부는 확인되지 않았습니다.
 Показать ещё лоты|Show more listings|显示更多挂单|매물 더 보기
 Лотов в снимке рынка|Market snapshot listings|市场快照中的挂单数|시장 스냅샷 매물 수
 Снимок рынка ещё не получен|Market snapshot not received yet|尚未收到市场快照|아직 시장 데이터를 받지 못했습니다

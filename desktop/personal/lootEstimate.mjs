@@ -72,16 +72,41 @@ export function lootEstimate(
   };
 }
 
-export function visitEstimate(r, quotes, date, now = Date.now()) {
-  // A Rift exit stores the game's displayed clock in "at"; only reportAt
-  // has evidence for a UTC instant. Never compare wall time with a league boundary.
+function historicalRate(kind, id, row, quotes, fresh, now) {
+  if (kind === 'coins' && id === 'rivenstone') return 1;
+  const quote = quotes?.[kind]?.[id];
   const withinLeague =
     !quotes?.leagueStart ||
-    (Number.isSafeInteger(r.reportAt) &&
-      r.reportAt > 0 &&
-      r.reportAt <= now + 300000 &&
-      r.reportAt >= Date.parse(quotes.leagueStart));
-  const fresh = (quotes?.manual || quoteIsFresh(date, now)) && withinLeague;
+    (Number.isSafeInteger(row.reportAt) &&
+      row.reportAt > 0 &&
+      row.reportAt <= now + 300000 &&
+      row.reportAt >= Date.parse(quotes.leagueStart));
+  if (!quote?.manual && !(withinLeague && fresh)) return null;
+  return Number.isFinite(quote?.rate) && quote.rate > 0 ? quote.rate : null;
+}
+
+export function aggregateItemPickups(events, quotes, date, now = Date.now()) {
+  const rows = new Map();
+  const fresh = quotes?.manual || quoteIsFresh(date, now);
+  for (const event of events) {
+    if (event.type !== 'item' || !Number.isFinite(event.n) || event.n <= 0) continue;
+    const row = rows.get(event.id) || { quantity: 0, priced: 0, rate: null, value: null };
+    row.quantity += event.n;
+    const rate = historicalRate('items', event.id, event, quotes, fresh, now);
+    if (rate !== null) {
+      row.rate = rate;
+      row.priced += event.n;
+      row.value = (row.value ?? 0) + rate * event.n;
+    }
+    rows.set(event.id, row);
+  }
+  return [...rows];
+}
+
+export function visitEstimate(r, quotes, date, now = Date.now()) {
+  // A Rift exit stores the game's displayed clock in "at"; only reportAt
+  // has evidence for a UTC instant shared with the aggregate pickup report.
+  const fresh = quotes?.manual || quoteIsFresh(date, now);
   const lines = [];
   let value = 0,
     priced = 0,
@@ -91,12 +116,10 @@ export function visitEstimate(r, quotes, date, now = Date.now()) {
     ['items', r.pickups?.valuedItems],
   ]) {
     for (const [id, n] of Object.entries(amounts || {})) {
-      const quote = quotes?.[kind]?.[id];
-      const rate =
-        kind === 'coins' && id === 'rivenstone' ? 1 : fresh || quote?.manual ? quote?.rate : null;
+      const rate = historicalRate(kind, id, r, quotes, fresh, now);
       const quantity = kind === 'coins' ? n?.gain : n;
       if (!Number.isFinite(quantity) || quantity <= 0) continue;
-      const hasRate = Number.isFinite(rate) && rate > 0;
+      const hasRate = rate !== null;
       lines.push({ kind, id, quantity, value: hasRate ? rate * quantity : null });
       if (hasRate) {
         priced++;

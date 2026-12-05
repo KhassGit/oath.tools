@@ -39,8 +39,26 @@ export function passiveSourceTargets(entries) {
   };
 }
 
+export function passiveBookmarkId(entry) {
+  return entry?.category === 'passiveNodes' && entry.passiveNodeId
+    ? 'passive-' + entry.passiveNodeId
+    : entry?.id || entry?.recipe || '';
+}
+
+export function findPassiveBookmark(entries, id) {
+  if (!id?.startsWith('passive-')) return null;
+  const physicalId = id.slice('passive-'.length);
+  const entry = entries.find(
+    (guide) => guide.category === 'passiveNodes' && guide.passiveNodeIds?.includes(physicalId),
+  );
+  return entry && entry.passiveNodeId !== physicalId
+    ? { ...entry, passiveNodeId: physicalId }
+    : entry || null;
+}
+
 export function passiveWikiEntries(nodes, version) {
   const seen = new Map();
+  const { layout, ...provenance } = version;
   return [...nodes]
     .sort((a, b) => a.id.localeCompare(b.id))
     .flatMap((node) => {
@@ -74,7 +92,8 @@ export function passiveWikiEntries(nodes, version) {
         imageSrc: './currency/oathshard.png',
         headings,
         paragraphs,
-        passiveVersion: version,
+        passiveVersion: provenance,
+        ...(Array.isArray(layout) && { passiveLayout: layout }),
         passiveRegion: region,
         passiveNodeId: id,
         passiveNodeIds: [id],

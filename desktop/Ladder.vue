@@ -13,7 +13,8 @@ import { fossilCells, placeIdols } from './ladderIdols.mjs';
 import { compareRuptureProgress, formatRuptureProgress } from './ladderProgress.mjs';
 import { summarizeLadder } from './ladderSummary.mjs';
 import { classRank, compareClassRanks, publishedCharacterName } from './ladderIdentity.mjs';
-import { withSimSource } from './ladderSimSource.mjs';
+import { simContextState, withSimSource } from './ladderSimSource.mjs';
+import { treeVersion } from './ladderTreeSource.mjs';
 import { isArchivedLeague, useArchivedLadder } from './ladderArchive.mjs';
 import inventorySizes from './guides/inventorySizes.json';
 import SlotPrice from './SlotPrice.vue';
@@ -61,6 +62,7 @@ function switchLadder(event) {
 const index = ref(null),
   hero = ref(null),
   build = ref(null),
+  profileSavedOnBuild = ref(null),
   indexError = ref(false),
   buildError = ref(false),
   missingSnapshot = ref(false),
@@ -284,6 +286,8 @@ async function open(h) {
   shareFeedback.value = '';
   hero.value = h;
   build.value = null;
+  profileSavedOnBuild.value = null;
+  profileUpdated.value = null;
   buildError.value = false;
   missingSnapshot.value = !h.build;
   if (missingSnapshot.value) return;
@@ -299,6 +303,7 @@ async function open(h) {
     missingSnapshot.value = !result.build;
     profileUpdated.value = result.updated_at;
     measured.value = result.measured;
+    profileSavedOnBuild.value = treeVersion(result.saved_on_build);
     build.value = result.build;
     price();
   } catch (error) {
@@ -787,13 +792,33 @@ const summaryDate = computed(
       minute: '2-digit',
     }),
 );
-function simNote(row) {
+function simContextLabel(row, displayedProfileTime) {
+  const state = simContextState(row, displayedProfileTime);
+  if (state === 'different') return t('Снимок другого билда или уровня разлома');
+  if (state === 'unknown') return t('Версия билда для расчёта неизвестна');
+  return '';
+}
+function simNote(row, displayedProfileTime) {
   const warning = t('Оценка Builder, не замер в бою');
   const source = row.simSource;
-  return source
-    ? warning + ' · Builder ' + source.revision + ' · Patch ' + source.patch
-    : warning + ' · ' + t('Версия расчёта неизвестна');
+  const rl = row.sim_context?.rupture_level;
+  const profileTime = row.sim_context?.profile_updated_at;
+  return [
+    warning,
+    source
+      ? 'Builder ' + source.revision + ' · Patch ' + source.patch
+      : t('Версия расчёта неизвестна'),
+    row.sim_skill ? label(row.sim_skill) : '',
+    Number.isSafeInteger(rl) && rl > 0 ? 'RL ' + rl : '',
+    Number.isFinite(Date.parse(profileTime)) ? shortStamp(profileTime) : '',
+    simContextLabel(row, displayedProfileTime),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
+const detailSimContext = computed(() =>
+  hero.value ? simContextLabel(hero.value, build.value ? profileUpdated.value : undefined) : '',
+);
 const leagueSummary = computed(() => summarizeLadder(index.value?.heroes ?? []));
 const leagueSummaryMetrics = computed(() => [
   [t('Лучший DPS по стражу'), leagueSummary.value.guardianDps, t('Игровая медиана')],
@@ -1013,18 +1038,22 @@ function shortStamp(value) {
                 <td>{{ h.guardian_dps_median != null ? fmt(h.guardian_dps_median) : '—' }}</td>
                 <td
                   class="sim-cell"
-                  :title="
-                    h.sim_dps != null
-                      ? fmt(h.sim_dps) + ' · ' + label(h.sim_skill) + ' · ' + simNote(h)
-                      : ''
-                  "
+                  :title="h.sim_dps != null ? fmt(h.sim_dps) + ' · ' + simNote(h) : ''"
                 >
                   {{ h.sim_dps != null ? shortDps(h.sim_dps) : '—'
                   }}<small v-if="h.sim_skill && h.sim_skill !== h.main_skill">{{
                     label(h.sim_skill)
                   }}</small>
+                  <small v-if="h.sim_dps != null && simContextState(h) === 'different'">{{
+                    t('Снимок')
+                  }}</small>
                 </td>
-                <td>{{ h.ehp == null ? '—' : amount(h.ehp) }}</td>
+                <td class="sim-cell" :title="h.ehp != null ? simNote(h) : ''">
+                  {{ h.ehp == null ? '—' : amount(h.ehp) }}
+                  <small v-if="h.ehp != null && simContextState(h) === 'different'">{{
+                    t('Снимок')
+                  }}</small>
+                </td>
                 <td class="gear-estimate">
                   <template v-if="gearValues[h.hero]?.count">
                     <span class="gear-amount"
@@ -1131,12 +1160,13 @@ function shortStamp(value) {
               hero.guardian_dps_median != null ? shortDps(hero.guardian_dps_median) : '—'
             }}</b></span
           ><span
-            >Sim DPS <b>{{ hero.sim_dps != null ? shortDps(hero.sim_dps) : '—' }}</b></span
+            >{{ detailSimContext ? 'Sim DPS · ' + t('Снимок') : 'Sim DPS' }}
+            <b>{{ hero.sim_dps != null ? shortDps(hero.sim_dps) : '—' }}</b></span
           >
         </div>
 
-        <p v-if="hero.sim_dps != null" class="snapshot-note">
-          {{ simNote(hero) }}
+        <p v-if="hero.sim_dps != null || hero.ehp != null" class="snapshot-note">
+          {{ simNote(hero, build ? profileUpdated : undefined) }}
         </p>
         <button v-if="!ladderLeague.snapshot" class="share-build" @click="copyBuildLink">
           {{ shareFeedback || t('Ссылка на билд') }}
@@ -1322,7 +1352,7 @@ function shortStamp(value) {
               </dd>
             </dl>
             <dl v-if="hero.ehp != null" class="profile-numbers">
-              <dt>EHP ≈</dt>
+              <dt>{{ detailSimContext ? 'EHP ≈ · ' + t('Снимок') : 'EHP ≈' }}</dt>
               <dd>{{ fmt(hero.ehp) }}</dd>
             </dl>
             <details v-for="(rows, group) in hero.sim_stats" :key="group" class="sim-group">
@@ -1466,6 +1496,7 @@ function shortStamp(value) {
           v-if="build"
           :key="hero.hero"
           :hero-class="hero.class"
+          :saved-on-build="profileSavedOnBuild"
           :icon="icon"
           :build="build"
         /> </template

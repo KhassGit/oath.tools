@@ -5,8 +5,11 @@ on:
     paths:
       - '.github/workflows/game-data-watch.yml'
       - 'scripts/game_data_monitor.py'
+      - 'scripts/report_game_data_signals.sh'
+      - 'scripts/pricecheck_catalog_diff.py'
       - 'scripts/game-data-monitor-baseline.json'
       - 'tests/test_game_data_monitor.py'
+      - 'tests/test_game_data_signal_report.py'
       - 'scripts/wiki-passive-snapshot.cjs'
       - 'tests/wiki-passive-snapshot.test.cjs'
       - 'desktop/wiki-data.cjs'
@@ -34,6 +37,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -s tests -p test_game_data_monitor.py
+      - run: python3 -m unittest discover -s tests -p test_game_data_signal_report.py
       - run: node --test tests/wiki-passive-snapshot.test.cjs tests/wiki-passive-channel.test.cjs
       - id: scan
         run: |
@@ -56,25 +60,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      contents: read
       issues: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: public-game-signals
-      - name: Record new official signals once
-        shell: bash
-        run: |
-          set -euo pipefail
-          while IFS= read -r signal; do
-            title=$(jq -er '.title' <<< "$signal")
-            [[ "$title" =~ ^Broken\ Oath\ (data\ revision:\ build\ [0-9]+,\ [0-9]{8}T[0-9]{6}Z|developer\ announcement:\ [0-9]+)$ ]]
-            existing=$(gh issue list --state all --search "in:title \"$title\"" --json title --limit 30 | jq -r --arg title "$title" 'any(.[]; .title == $title)')
-            if [ "$existing" = true ]; then
-              echo "Already tracked: $title"
-            else
-              jq -er '.body' <<< "$signal" | gh issue create --title "$title" --body-file -
-            fi
-          done < <(jq -c '.[]' signals.json)
+      - name: Record official signals and retry incomplete audits
+        run: bash scripts/report_game_data_signals.sh signals.json

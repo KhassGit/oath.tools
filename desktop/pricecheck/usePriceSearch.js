@@ -7,9 +7,11 @@ import { filterListings, implicitKey, itemImplicitRows } from './listingFilters.
 import { buildBoardQuery } from './boardQuery.mjs';
 import { priceByIdentity, selectInitialPriceCheckRules } from './scanResult.mjs';
 import { createScanHandler } from './scanEvents';
+import { previousOfferFromRow } from '../recentMarketOffers.mjs';
 export function usePriceSearch() {
   const catalog = shallowRef({ bases: {}, uniques: {}, count: 0 }),
-    item = shallowRef(null);
+    item = shallowRef(null),
+    widePreviousRows = shallowRef([]);
   const status = ref(''),
     showPicker = ref(true),
     lookup = ref(''),
@@ -413,28 +415,38 @@ export function usePriceSearch() {
       }))
       .filter((group) => group.rules.length),
   );
+  const searchOptions = computed(() => ({
+    base: searchBase.value,
+    uniqueId: exactUnique.value ? item.value?.uid : '',
+    emberforged: exactUnique.value && /^Emberforged /i.test(item.value?.title),
+    legacyIdentityBase: exactUnique.value ? item.value?.legacyIdentityBase : undefined,
+    rarity: searchRarity.value,
+    sockets: sockets.value,
+    minLevel: levelMin.value,
+    maxLevel: levelMax.value,
+    modifiers: selected.value,
+    groups: activeGroups.value,
+    ranges: ranges.value,
+    baseFilters: catalog.value.baseFilters,
+    implicitBases: matchingImplicitBases.value,
+    implicits: catalog.value.implicits,
+    eligibleBase,
+  }));
+  const scoped = computed(() => searchBase.value === item.value?.base);
   const hits = computed(() =>
     filterListings(
-      searchBase.value === item.value?.base ? item.value?.rows || [] : wideRows.value || [],
-      {
-        base: searchBase.value,
-        uniqueId: exactUnique.value ? item.value?.uid : '',
-        emberforged: exactUnique.value && /^Emberforged /i.test(item.value?.title),
-        legacyIdentityBase: exactUnique.value ? item.value?.legacyIdentityBase : undefined,
-        rarity: searchRarity.value,
-        sockets: sockets.value,
-        minLevel: levelMin.value,
-        maxLevel: levelMax.value,
-        modifiers: selected.value,
-        groups: activeGroups.value,
-        ranges: ranges.value,
-        baseFilters: catalog.value.baseFilters,
-        implicitBases: matchingImplicitBases.value,
-        implicits: catalog.value.implicits,
-        eligibleBase,
-      },
+      scoped.value ? item.value?.rows || [] : wideRows.value || [],
+      searchOptions.value,
     ),
   );
+  const previousHits = computed(() =>
+    filterListings(
+      scoped.value ? item.value?.previousRows || [] : wideRows.value ? widePreviousRows.value : [],
+      searchOptions.value,
+    ),
+  );
+  const { display: pastDisplay } = useOfferPrices(previousHits, currency, catalog, buyout);
+  const previousOffers = computed(() => pastDisplay.value.map(previousOfferFromRow));
 
   const { coins, display, groups, countSeller, emptyPriceReason } = useOfferPrices(
     hits,
@@ -466,6 +478,7 @@ export function usePriceSearch() {
     showPicker,
     status,
     wideRows,
+    widePreviousRows,
     catalog,
     searchBase,
     requestRows,
@@ -483,6 +496,7 @@ export function usePriceSearch() {
     toggleSockets,
     searchBase,
     wideRows,
+    previousOffers,
     slotFilter,
     defenceFilter,
     slotLabels,

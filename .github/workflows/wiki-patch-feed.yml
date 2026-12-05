@@ -7,6 +7,8 @@ on:
       - 'desktop/guides/patchFeedContract.mjs'
       - 'scripts/build-wiki-patch-feed.mjs'
       - 'tests/wiki-patch-feed-publisher.test.mjs'
+      - 'scripts/wiki-content-triage.mjs'
+      - 'tests/wiki-content-triage.test.mjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node --test tests/wiki-patch-feed-publisher.test.mjs
+      - run: node --test tests/wiki-patch-feed-publisher.test.mjs tests/wiki-content-triage.test.mjs
       - name: Validate and stage only public assets
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

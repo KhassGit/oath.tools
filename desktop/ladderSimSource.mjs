@@ -7,6 +7,12 @@ export function withSimSource(provenance, shared, live) {
   const fromShared = shared?.sim_dps != null && !Object.hasOwn(live ?? {}, 'sim_dps');
   return {
     ...row,
+    sim_context:
+      (shared?.sim_dps != null || shared?.ehp != null) &&
+      !Object.hasOwn(live ?? {}, 'sim_dps') &&
+      !Object.hasOwn(live ?? {}, 'ehp')
+        ? (shared.sim_context ?? null)
+        : null,
     simSource:
       fromShared &&
       revision &&
@@ -17,4 +23,22 @@ export function withSimSource(provenance, shared, live) {
         ? { revision, patch: data.apiBuild }
         : null,
   };
+}
+
+// The simulator receives a separate profile payload. A standings timestamp or
+// the presence of a Builder revision never proves which equipment was used.
+export function simContextState(row, displayedProfileTime) {
+  const inputs = row?.sim_context;
+  if (!inputs) return 'unknown';
+  const recordedAt = Date.parse(inputs.profile_updated_at);
+  const hasLoadedProfile = displayedProfileTime !== undefined;
+  const displayedAt = Date.parse(hasLoadedProfile ? displayedProfileTime : row?.updated_at);
+  const bothLevelsKnown =
+    Number.isSafeInteger(inputs.rupture_level) && Number.isSafeInteger(row?.rupture_level);
+  if (bothLevelsKnown && inputs.rupture_level !== row.rupture_level) return 'different';
+  if (!Number.isFinite(recordedAt) || !Number.isFinite(displayedAt)) return 'unknown';
+  // A ranking row can be refreshed without an equipment export. A mismatch
+  // with the row timestamp alone cannot establish that the equipment changed.
+  if (recordedAt !== displayedAt) return hasLoadedProfile ? 'different' : 'unknown';
+  return bothLevelsKnown ? 'matches' : 'unknown';
 }

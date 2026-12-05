@@ -92,3 +92,66 @@ test('public snapshot needs no local game and survives offline, invalid and olde
   ms += 300000;
   assert.equal((await load()).hotfix, 2);
 });
+
+test('one accepted revision supplies the article and its map online and from the offline cache', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'public-wiki-layout-'));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'passives.json');
+  let ms = 0;
+  let calls = 0;
+  let online = true;
+  let inconsistent = false;
+  const target = 'ng_tree2_gravemend_s2';
+  const first = { ...index(103, 0), data_hash: '103a' };
+  const data = {
+    Version: 27,
+    nodes: [
+      { ...node('ignite', 'Damage', 9, ['Fire']), X: 0, Y: 0, Links: [target] },
+      {
+        ...node(target, 'MinionLife', 12),
+        Name: 'Stitched Flesh',
+        X: 732,
+        Y: -1190,
+        Links: ['ignite'],
+      },
+    ],
+  };
+  const fetcher = async (url) => {
+    if (!online) throw new Error('offline');
+    calls++;
+    if (url.endsWith('index.json'))
+      return Response.json({
+        ...first,
+        data_hash: inconsistent ? (calls === 5 ? '103b' : '103c') : '103a',
+      });
+    return Response.json(data);
+  };
+  const create = () => wiki.createPublicWikiPassives(file, fetcher, () => ms);
+  const load = create();
+  const live = await load();
+  const location = live.layout.find(([id]) => id === target);
+  assert.deepEqual(location, [target, 732, -1190, ['ignite']]);
+  assert.equal(live.nodes.find(({ id }) => id === target).name, 'Stitched Flesh');
+  assert.equal(live.layoutVersion, 27);
+  assert.equal((await load()).cached, false);
+  assert.equal(calls, 3);
+
+  inconsistent = true;
+  ms += 300000;
+  calls = 4;
+  data.nodes[1].X = 0;
+  const kept = await load();
+  assert.equal(kept.cached, true);
+  assert.deepEqual(
+    kept.layout.find(([id]) => id === target),
+    location,
+  );
+  online = false;
+  const offline = await create()();
+  assert.equal(offline.cached, true);
+  assert.deepEqual(
+    offline.layout.find(([id]) => id === target),
+    location,
+  );
+  assert.deepEqual(offline.nodes, live.nodes);
+});

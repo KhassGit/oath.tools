@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const { appRelaunchArgs } = require('./personal/startupLaunch.cjs');
 async function loadLeagueSettings(app, ipcMain, boundary) {
   const file = path.join(app.getPath('userData'), 'league-selection.json');
   let saved = {};
@@ -132,7 +133,7 @@ async function loadLeagueSettings(app, ipcMain, boundary) {
         periods: [...periods, period],
         manual: id !== softcore?.id,
       });
-      app.relaunch();
+      app.relaunch({ args: appRelaunchArgs(process.argv) });
       app.quit();
     }
   });

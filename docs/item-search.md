@@ -36,7 +36,11 @@ Type in a dropdown to filter its choices. Base names include class and required 
 
 ### Adding a modifier
 
-Type in **Find modifier**, select a stat and edit its minimum, maximum or tier. A required (AND) group is created on the first pick. Use **Stat group** for optional, excluded or weighted conditions. **Search in-game market (Beta)** previews the text for Settler Wagon → Market → Buy. It sends full native filter terms, such as `Life 60+, Level of all Skill Gems`, not abbreviated modifier names. Conditions that cannot be transferred are listed before you choose whether to continue without them. The action changes only the name and modifier text; it leaves the game's filter chips untouched. If the Buy form cannot be verified or Search cannot be located, copy the exact filter text or finish the search yourself.
+Type in **Find modifier**, select a stat and edit its minimum, maximum or tier. A required (AND) group is created on the first pick. Use **Stat group** for optional, excluded or weighted conditions.
+
+Open **Settler Wagon → Market → Buy** in Broken Oath, then click **Search in-game market (Beta)** in oath.tools. The button fills the name and modifier fields using native filter terms, such as `Life 60+, Level of all Skill Gems`. It leaves the game's filter chips untouched. If all active filters can be translated and the filled fields can be verified, it can submit the search automatically.
+
+If any conditions cannot be transferred, a warning appears below the button and the search is not submitted. Review the filled fields and submit in the game. If the Buy form cannot be verified or the Search button cannot be found, finish in the game or copy the exact filter text.
 
 ![Searching the modifier catalog in the packaged overlay](modifier-picker.png)
 

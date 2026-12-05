@@ -55,9 +55,18 @@ class LadderProvenance(unittest.TestCase):
         ladder = {
             "sim_provenance": "old",
             "heroes": [
-                {"hero": "known", "guardian_dps_median": 77},
+                {
+                    "hero": "known",
+                    "guardian_dps_median": 77,
+                    "rupture_level": 42,
+                    "updated_at": "different-from-input",
+                },
                 {"hero": "unknown"},
-                {"hero": "no-estimate", "sim_profile_saved_on_build": 90},
+                {
+                    "hero": "no-estimate",
+                    "sim_profile_saved_on_build": 90,
+                    "sim_context": {"profile_updated_at": "old"},
+                },
             ],
         }
         provenance = {"script": None, "game_data": {"apiBuild": 102}}
@@ -66,6 +75,7 @@ class LadderProvenance(unittest.TestCase):
             {"known": (120, "arc", 20, {}), "unknown": (95, "wave", None, {})},
             {"known": 99},
             provenance,
+            {"known": "2026-12-05T11:00:00Z"},
         )
         self.assertEqual(ladder["sim_provenance"], provenance)
         known, unknown, missing = ladder["heroes"]
@@ -73,3 +83,9 @@ class LadderProvenance(unittest.TestCase):
         self.assertEqual(known["guardian_dps_median"], 77)
         self.assertIsNone(unknown["sim_profile_saved_on_build"])
         self.assertNotIn("sim_profile_saved_on_build", missing)
+        self.assertEqual(
+            known["sim_context"],
+            {"profile_updated_at": "2026-12-05T11:00:00Z", "rupture_level": 42},
+        )
+        self.assertIsNone(unknown["sim_context"]["profile_updated_at"])
+        self.assertNotIn("sim_context", missing)

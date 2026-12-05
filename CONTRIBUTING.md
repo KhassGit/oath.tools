@@ -24,6 +24,24 @@ Choose the entry a player would search for. Update its existing record when a pa
 - **Show the evidence.** Cite the patch note, or give the game build, data file and record ID in the PR. A tooltip screenshot can establish its displayed bonus. For a drop-rate claim, give the roll conditions and denominator. Label player observations as observations.
 - **Check the entry.** Supply English, Russian, Chinese and Korean in the order used by its neighbours. Use the game icon where available. Frame map activity photos at 544 × 272 and keep the tooltip readable. Open the entry from its category and from search, then follow its links. Run the renderer checks below for changes to app data.
 
+### Triage new content at each game patch
+
+Keep a content queue for each patch and hotfix. Start reading the game tables when the data signal arrives. Record an official patch note or reviewed in-game Guide entry separately; do not treat a data signal or a third-party summary as the missing text. Review the matching patch note and table changes together before editing the affected pages.
+
+Use two matching official API archive folders documented in the review, or two complete game `Data` folders saved before and after the patch (add `--installed`). Pass the exact patch labels, including the hotfix where applicable. The command records file hashes; it does not authenticate folders or infer their build from their names. Use only folders with known build provenance.
+
+```sh
+node scripts/wiki-content-triage.mjs --before /path/to/old --after /path/to/new \
+  --from 102 --to 103 --notes data/wiki-patch-feed-v1.json > wiki-content-review.json
+```
+
+Passive tree entries use the stable node ID, not the displayed name. Review the node page, map position and links when its description, effects or connections change. Ignore changes to internal fingerprints that do not alter any of that information.
+
+- **Update** a page by its stable ID; add an entry if no page exists. Preserve links and note meaningful removals in history.
+- **Research** mechanics, skills, supports, encounters, bosses, locations and item types using exact linked records. For new bosses and zones, check access, encounter behavior, drops and proper icons; public tables may lack the necessary detail. The checklist also calls out note-only subjects and missing tables.
+- **Make a new section** only if the new category does not fit an existing one. Check index navigation and search, patch-note links and links to related terms, then review translations and evidence in a PR.
+- **Keep provenance separate.** A missing/mismatched note leaves a data-only queue, a missing baseline is not proof of an addition, and a change to a mechanic table is not proof of a combat formula. Do not copy raw installed files or unreviewed content into public artifacts.
+
 ### Version history
 
 Keep the article body accurate for the current game. When a patch changes a mechanic, include a **Version history** row in the article contribution and its source in the PR. Use the Broken Oath patch or build from the evidence. Keep spelling fixes, translations and changes to oath.tools in the Git diff.
@@ -121,6 +139,8 @@ Each component has a matching CSS file. App.vue connects the panels to the curre
 Use `--tooltip-file=<path>` for screenshot replay, or `--test-windows` for UI tests without replay. Both modes open compact, wide and market windows at the right edge of the rightmost monitor without taking keyboard focus. Use a separate `--user-data-dir` for each concurrent suite. Drive the test renderer through its automation port. Live game-input checks are a separate, explicitly interactive test.
 
 ### Reproduce a reported scan
+
+For a new official build, run `python scripts/pricecheck_catalog_diff.py OLD_BUILD NEW_BUILD` using the previous accepted official build and the newly published one, not the API's historical reference build. The watcher adds this catalog diff to its issue. It does not certify clipboard grammar. Replay real exports, confirm the exact base or variant, and verify that the same league's coherent market snapshot returns the expected offers (including a deliberate zero-offer case). A same-build hotfix must be checked against its previously saved table hashes.
 
 Clipboard reports identify the expected item or modifier, detected base and matched rolls. Reproduce parser issues with an item export and compare each modifier section against the emitted item.
 

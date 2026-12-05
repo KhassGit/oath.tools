@@ -1,6 +1,7 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { income, recentIncome } from './income.mjs';
+import { hudExchange } from './hudExchange.mjs';
 import { coinIcon, coinName } from '../marketArt';
 import { locale } from '../locale';
 import LootEstimate from './LootEstimate.vue';
@@ -17,6 +18,37 @@ const props = defineProps({
 });
 const minimal = computed(() => props.compact && props.hideGraphs);
 const ru = computed(() => locale.value === 'ru');
+const quoteClock = ref(Date.now());
+let quoteTick;
+onMounted(() => {
+  quoteTick = setInterval(() => {
+    quoteClock.value = Date.now();
+  }, 60000);
+});
+onUnmounted(() => clearInterval(quoteTick));
+const exchange = computed(() =>
+  hudExchange(props.book, props.quotes, props.quoteDate, Math.max(Date.now(), quoteClock.value)),
+);
+const exchangeLabel = computed(
+  () =>
+    ({
+      manual: ru.value ? 'Ручной курс' : 'Manual rate',
+      saved: ru.value ? 'Сохранённый курс' : 'Saved quote',
+      empty: ru.value ? 'Нет лотов' : 'No offers',
+      unavailable: ru.value ? 'Нет данных рынка' : 'No market data',
+    })[exchange.value.status],
+);
+const exchangeTitle = computed(() => {
+  const source = props.quotes?.referenceLeague;
+  const date = exchange.value.timestamp;
+  return [
+    exchangeLabel.value,
+    source,
+    date && new Date(date).toLocaleString(locale.value, { dateStyle: 'short', timeStyle: 'short' }),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+});
 function cardIncome(id) {
   const result = income(props.sessions, props.book, id);
   if (!props.coins || result.total === null) return result;
@@ -136,32 +168,22 @@ const fmt = (n, compactFrom = 100000) =>
       :date="quoteDate"
       :compact="compact"
     />
-    <div v-if="compact && !minimal && !hideQuote" class="hud-rate">
+    <div v-if="compact && !hideQuote" class="hud-rate" :title="exchangeTitle">
       <span>{{ ru ? 'Курс' : 'Exchange' }}</span>
       <b>1 <img :src="coinIcon('rivenstone')" alt="Rivenstone" /></b>
-      <template v-if="book.rivenstone?.buy > 0">
+      <template v-if="exchange.rate !== null">
         ≈
-        <b
-          >{{ fmt(book.rivenstone.buy) }}
-          <img :src="coinIcon('gloomsilver')" alt="Gloomsilver" /></b
-      ></template>
-      <small v-else>{{ ru ? 'Нет лотов' : 'No offers' }}</small>
+        <b>{{ fmt(exchange.rate) }} <img :src="coinIcon('gloomsilver')" alt="Gloomsilver" /></b>
+      </template>
+      <small v-if="exchangeLabel">{{ exchangeLabel }}</small>
     </div>
   </div>
   <template v-if="!compact">
-    <div v-if="!minimal && !hideQuote" class="quote exchange">
-      <img :src="coinIcon('rivenstone')" alt="" /><span class="exchange-label">{{
-        ru ? 'Покупка 1 Rivenstone' : 'Buy 1 Rivenstone'
-      }}</span
-      ><span>
-        {{
-          book.rivenstone?.buy > 0
-            ? fmt(book.rivenstone.buy) + ' Gloomsilver'
-            : ru
-              ? 'нет лотов за Gloomsilver'
-              : 'No Gloomsilver offers'
-        }}</span
-      >
+    <div v-if="!minimal && !hideQuote" class="quote exchange" :title="exchangeTitle">
+      <img :src="coinIcon('rivenstone')" alt="" />
+      <span class="exchange-label">{{ ru ? 'Покупка 1 Rivenstone' : 'Buy 1 Rivenstone' }}</span>
+      <span v-if="exchange.rate !== null">{{ fmt(exchange.rate) }} Gloomsilver</span>
+      <small v-if="exchangeLabel">{{ exchangeLabel }}</small>
     </div>
     <small v-if="!coins && !minimal && cards[0].missing.length" class="missing"
       >{{ ru ? 'Без курса, не учтены' : 'No rate, excluded' }} ·

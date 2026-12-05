@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 process.env.TZ = 'UTC';
 import reportClock from '../personal/reportClockEvidence.cjs';
-import { lootEstimate, visitEstimate } from '../personal/lootEstimate.mjs';
+import { aggregateItemPickups, lootEstimate, visitEstimate } from '../personal/lootEstimate.mjs';
 test('HUD values only recent pickups with fresh comparable prices', () => {
   const now = 1000 * 60000,
     date = new Date(now).toISOString();
@@ -101,4 +101,37 @@ test('native pickups and explicit manual rates survive unverified league boundar
   assert.equal(result.value, 2);
   assert.equal(result.unknown, 1);
   assert.equal(result.lines.find((line) => line.id === 'chase').value, null);
+});
+
+test('Unique and Chase quantities stay complete, but only eligible pickups add market value', () => {
+  const leagueStart = '2026-12-05T12:00:00Z';
+  const date = '2026-12-05T12:45:00Z';
+  const now = Date.parse('2026-12-05T13:00:00Z');
+  const quotes = { leagueStart, items: { chase: { rate: 3 } } };
+  const make = (n, reportAt, id = 'chase') => ({ type: 'item', id, n, reportAt });
+  const old = make(2, Date.parse('2026-12-05T11:30:00Z'));
+  const current = make(1, Date.parse(leagueStart));
+  const unknown = make(1, undefined, 'unknown');
+  const manual = make(2, undefined, 'manual');
+  const rows = new Map(
+    aggregateItemPickups(
+      [old, current, unknown, manual, make(1, now + 600000, 'chase')],
+      { ...quotes, items: { ...quotes.items, manual: { rate: 4, manual: true } } },
+      date,
+      now,
+    ),
+  );
+  assert.deepEqual(rows.get('chase'), { quantity: 4, priced: 1, rate: 3, value: 3 });
+  assert.deepEqual(rows.get('unknown'), { quantity: 1, priced: 0, rate: null, value: null });
+  assert.deepEqual(rows.get('manual'), { quantity: 2, priced: 2, rate: 4, value: 8 });
+  const visit = (event) => ({
+    reportAt: event.reportAt,
+    pickups: { valuedItems: { chase: event.n } },
+  });
+  assert.equal(visitEstimate(visit(old), quotes, date, now).value, null);
+  assert.equal(visitEstimate(visit(current), quotes, date, now).value, rows.get('chase').value);
+  assert.equal(
+    aggregateItemPickups([current], quotes, '2026-12-04T20:00:00Z', now)[0][1].value,
+    null,
+  );
 });
