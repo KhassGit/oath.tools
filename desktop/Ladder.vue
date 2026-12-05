@@ -1020,7 +1020,7 @@ function shortStamp(value) {
               aria-label="Ladder history (UTC)"
               @change="selectSnapshot"
             >
-              <option value="">{{ locale === 'ru' ? 'Текущий вид' : 'Current view' }}</option>
+              <option value="">{{ locale === 'ru' ? 'Последний' : 'Latest' }}</option>
               <option v-for="entry in snapshotDates" :key="entry.revision" :value="entry.revision">
                 {{ formatLadderSnapshotTime(entry.time) }}
               </option>
