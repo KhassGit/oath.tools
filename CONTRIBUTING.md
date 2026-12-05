@@ -115,6 +115,8 @@ Use `--tooltip-file=<path>` for screenshot replay, or `--test-windows` for UI te
 
 ### Reproduce a reported scan
 
+For a new official build, run `python scripts/pricecheck_catalog_diff.py OLD_BUILD NEW_BUILD` using the previous accepted official build and the newly published one, not the API's historical reference build. The watcher adds this catalog diff to its issue. It does not certify clipboard grammar. Replay real exports, confirm the exact base or variant, and verify that the same league's coherent market snapshot returns the expected offers (including a deliberate zero-offer case). A same-build hotfix must be checked against its previously saved table hashes.
+
 Clipboard reports identify the expected item or modifier, detected base and matched rolls. Reproduce parser issues with an item export and compare each modifier section against the emitted item.
 
 To replay the image on Windows, run the packaged application with `--tooltip-file="C:\path\to\tooltip.png"`. Add a regression to `scripts/check_comparison_cards.py` for the expected base, unique or modifier. If the crop omits the header or a second equipped card affected the result, ask for a wider crop before changing matching rules.

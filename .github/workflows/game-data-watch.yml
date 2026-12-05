@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/game-data-watch.yml'
       - 'scripts/game_data_monitor.py'
+      - 'scripts/pricecheck_catalog_diff.py'
       - 'scripts/game-data-monitor-baseline.json'
       - 'tests/test_game_data_monitor.py'
       - 'scripts/wiki-passive-snapshot.cjs'
@@ -56,11 +57,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      contents: read
       issues: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: public-game-signals
@@ -75,6 +80,17 @@ jobs:
             if [ "$existing" = true ]; then
               echo "Already tracked: $title"
             else
-              jq -er '.body' <<< "$signal" | gh issue create --title "$title" --body-file -
+              body=$(mktemp)
+              jq -er '.body' <<< "$signal" > "$body"
+              before=$(jq -r '.price_check_builds[0] // empty' <<< "$signal")
+              after=$(jq -r '.price_check_builds[1] // empty' <<< "$signal")
+              if [[ "$before" =~ ^[0-9]{1,6}$ && "$after" =~ ^[0-9]{1,6}$ ]]; then
+                printf '\n' >> "$body"
+                if ! audit=$(python3 scripts/pricecheck_catalog_diff.py "$before" "$after"); then
+                  audit='The exact build archives could not be compared. Review the catalog before accepting the new baseline.'
+                fi
+                printf '%s\n' "$audit" >> "$body"
+              fi
+              gh issue create --title "$title" --body-file "$body"
             fi
           done < <(jq -c '.[]' signals.json)
