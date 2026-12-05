@@ -99,7 +99,7 @@ function leave() {
 function navigate(id) {
   fromFavorites.value = false;
   hover.value = null;
-  if (id === 'home' || id === 'market') tab.value = id;
+  if (id === 'home' || (id === 'market' && category.value !== 'Дроп боссов')) tab.value = id;
   else fromDashboard(id);
 }
 const targetVisit = ref(null);
@@ -119,7 +119,10 @@ function fromDashboard(id, at) {
   if (id === 'game-patches')
     return openCurrencyRecipe({ bookmark: { mode: 'database', category: 'patchNotes' } });
   if (id === 'guides' || id === 'hud') {
-    guideEntry.value = null;
+    guideEntry.value =
+      id === 'guides' && activeSection.value === 'game-patches'
+        ? { bookmark: { mode: 'database' } }
+        : null;
     tab.value = id;
     return;
   }
@@ -333,6 +336,11 @@ function resetFilters() {
   descending.value = true;
   page.value = 0;
 }
+const activeSection = computed(() => {
+  if (tab.value === 'guides' && guidePanel.value?.patchVisible) return 'game-patches';
+  if (tab.value === 'market' && category.value === 'Дроп боссов') return 'bosses';
+  return tab.value;
+});
 const category = ref('Все предметы'),
   query = ref(''),
   currency = ref('gloomsilver'),
@@ -765,7 +773,7 @@ onMounted(() => {
           ←
         </button>
         <span class="brand"><img src="/tray.png" alt="" />oath.tools <LeaguePicker /></span>
-        <SectionNav :active="tab" @navigate="navigate" />
+        <SectionNav :active="activeSection" @navigate="navigate" />
         <button
           class="hub-favorites"
           :aria-label="t('Избранное')"
@@ -1907,6 +1915,11 @@ aside {
 }
 .close-window {
   -webkit-app-region: no-drag;
+}
+@media (min-width: 1001px) {
+  .hub-favorites {
+    display: none;
+  }
 }
 @media (max-width: 940px) {
   .economy {
