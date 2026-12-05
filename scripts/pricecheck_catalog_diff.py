@@ -91,6 +91,7 @@ def summary(before, after):
         lines.append(f"| {table} | {counts} |")
     lines += [
         "",
+        "Only the four named tables were compared. Separate Riven, Pen and Vow affixes, mythic lines, and runes were not checked.",
         "An unchanged table does not verify the clipboard format or the market schema.",
         "Check real exports for base/variant and rolled modifiers, then replay matching offers for the correct league.",
         "These are official build archives, not installed Steam build IDs or an exact comparison of live hotfix revisions.",
