@@ -14,7 +14,7 @@ Market and Price Check check the public feed when the scanner starts and then ev
 - **Inspect a snapshot.** Hover the chart to see its time, minimum, median and listing count. One point means only one observation is available.
 - **Read Change.** The app compares the current median with the earliest comparable snapshot in the selected period. A dash means insufficient history. A zero means the medians match.
 
-Market defaults to **24 hours**. The collector keeps one observation per API hour, with hourly detail for the last 48 hours and daily observations for longer periods. [Shared market history](https://github.com/KhassGit/oath.tools/tree/market-history)
+Market defaults to **24 hours**. The collector aims for one observation per hour, keeps hourly detail for the last 48 hours and uses daily observations for longer periods. Missing hours are left blank in the archive. Market shows the latest archive timestamp separately from current asks and marks it as delayed after two hours in an active trade league. [Shared market history](https://github.com/KhassGit/oath.tools/tree/market-history)
 
 ## Find a drop source
 

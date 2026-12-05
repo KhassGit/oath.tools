@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { historyPeriod, loadHistory, medianChange } from '../history.js';
+import { historyPeriod, loadHistory, marketArchiveState, medianChange } from '../history.js';
 import { historicalFloors } from '../personal/historicalFloors.mjs';
 
 test('partial history rows preserve available prices and usable loot floors', async (t) => {
@@ -73,4 +73,61 @@ test('median change compares distinct quotes within the window and skips missing
   assert.equal(medianChange(pts, 16, end - 86400000, end, 1), null);
   assert.equal(medianChange(pts, 16, end + 1, end, 1), null);
   assert.equal(medianChange([[pts[0][0], 0]], 16, end, end, 1), null);
+});
+
+test('each feed keeps its last good observations across failures and regressing reads', async (t) => {
+  let phase = 0;
+  let now = Date.parse('2026-12-05T13:00:00Z');
+  const dailyOld = '2026-12-04T22:00:00.000Z';
+  const dailyNew = '2026-12-05T05:30:00.000Z';
+  const hourOld = '2026-12-05T09:00:00.000Z';
+  const hourNew = '2026-12-05T12:00:00.000Z';
+  const hourEmpty = '2026-12-05T13:00:00.000Z';
+  const row = ['base', '', 'Normal', '', 'gold', 3, 2];
+  const feed = (time, rows = [row]) => ({ sample: { time, directQuotes: true, rows } });
+  let league = 'fixture-sc-trade';
+  globalThis.window = { oath: { leagueState: () => ({ marketLeague: { id: league } }) } };
+  t.after(() => {
+    delete globalThis.window;
+  });
+  t.mock.method(Date, 'now', () => now);
+  const fetcher = t.mock.method(globalThis, 'fetch', async (url) => {
+    const daily = url.endsWith('/history.json');
+    if (!url.includes('/fixture-sc-trade/')) return { status: 404 };
+    if (phase === 1 && daily) throw Error('Daily feed unavailable');
+    const json =
+      phase === 0
+        ? daily
+          ? feed(dailyNew)
+          : feed(hourNew)
+        : phase === 1
+          ? feed(hourOld)
+          : daily
+            ? feed(dailyOld)
+            : feed(hourEmpty, []);
+    return { ok: true, json: async () => json };
+  });
+  const first = await loadHistory();
+  assert.deepEqual(Object.keys(first).sort(), [dailyNew, hourNew]);
+  await loadHistory();
+  assert.equal(fetcher.mock.calls.length, 2, 'the five-minute cache avoids extra requests');
+  phase++;
+  now += 300000;
+  assert.deepEqual(await loadHistory(), first);
+  phase++;
+  now += 300000;
+  const recovered = await loadHistory();
+  assert.deepEqual(Object.keys(recovered).sort(), [dailyNew, hourEmpty]);
+  assert.deepEqual(recovered[hourEmpty].rows, [], 'a verified newer zero replaces old rows');
+  league = 'fixture-hc-trade';
+  assert.deepEqual(await loadHistory(), {}, 'no fallback to another league');
+});
+
+test('missing history and overdue active history have distinct states', () => {
+  const snapshot = '2026-12-05T10:00:00Z';
+  const late = Date.parse('2026-12-05T12:00:00Z');
+  assert.equal(marketArchiveState(null, late, false), 'unavailable');
+  assert.equal(marketArchiveState(snapshot, late - 1, false), 'available');
+  assert.equal(marketArchiveState(snapshot, late, false), 'delayed');
+  assert.equal(marketArchiveState(snapshot, late, true), 'available');
 });

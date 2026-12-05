@@ -27,41 +27,64 @@ export function medianChange(points, median, quoteTime, periodEnd, days) {
   });
   return baseline && baseline[1] > 0 ? 100 * (median / baseline[1] - 1) : null;
 }
+const newest = (records) =>
+  Object.keys(records ?? {})
+    .sort()
+    .at(-1);
+export function marketArchiveState(last, now, archived) {
+  if (!last || !Number.isFinite(Date.parse(last))) return 'unavailable';
+  if (!archived && now - Date.parse(last) >= 2 * 3600000) return 'delayed';
+  return 'available';
+}
+function parseSnapshots(body) {
+  const snapshots = {};
+  for (const day of Object.values(body ?? {})) {
+    if (!day?.directQuotes || !Array.isArray(day.rows)) continue;
+    const time = new Date(day.time ?? NaN);
+    if (!Number.isFinite(time.getTime())) continue;
+    const date = time.toISOString();
+    const rows = day.rows.filter(
+      (row) =>
+        Array.isArray(row) &&
+        typeof row[0] === 'string' &&
+        typeof row[4] === 'string' &&
+        (Number.isFinite(row[5]) || Number.isFinite(row[6])),
+    );
+    snapshots[date] = { ...day, time: date, rows };
+  }
+  return snapshots;
+}
 export function loadHistory() {
   const { marketLeague: league } = window.oath.leagueState();
   if (!league || !/^[a-z0-9]+-(sc|hc)-trade$/.test(league.id)) return Promise.resolve({});
   const prefix = league.id === 'bt1-sc-trade' ? '' : 'leagues/' + league.id + '/';
   const cached = feeds.get(prefix);
-  if (cached && Date.now() < cached.expires) return cached.request;
-  const request = Promise.allSettled([
+  if (cached?.request && Date.now() < cached.expires) return cached.request;
+  const entry = { sources: cached?.sources ?? [], expires: Date.now() + 300000 };
+  entry.request = Promise.allSettled([
     read(prefix + 'history.json'),
     read(prefix + 'recent-hours.json'),
   ])
     .then((results) => {
-      const snapshots = {};
-      const sources = results.filter((result) => result.status === 'fulfilled');
-      for (const day of sources.flatMap((source) => Object.values(source.value ?? {}))) {
-        if (!day?.directQuotes || !Array.isArray(day.rows)) continue;
-        const time = new Date(day.time ?? NaN);
-        if (!Number.isFinite(time.getTime())) continue;
-        const date = time.toISOString();
-        const rows = day.rows.filter(
-          (row) =>
-            Array.isArray(row) &&
-            typeof row[0] === 'string' &&
-            typeof row[4] === 'string' &&
-            (Number.isFinite(row[5]) || Number.isFinite(row[6])),
-        );
-        snapshots[date] = { ...day, time: date, rows };
-      }
+      entry.sources = results.map((result, index) => {
+        const previous = entry.sources[index];
+        if (result.status === 'rejected') return previous;
+        const fresh = parseSnapshots(result.value);
+        const previousTime = newest(previous);
+        const freshTime = newest(fresh);
+        // A failed endpoint or a stale edge response must not erase the last good
+        // observations from that source. A valid newer empty quote still has a time.
+        return previousTime && (!freshTime || freshTime < previousTime) ? previous : fresh;
+      });
+      const snapshots = Object.assign({}, ...entry.sources);
       const failure = results.find((result) => result.status === 'rejected');
       if (failure && !Object.keys(snapshots).length) throw failure.reason;
       return snapshots;
     })
     .catch((error) => {
-      if (feeds.get(prefix)?.request === request) feeds.delete(prefix);
+      if (feeds.get(prefix) === entry) feeds.delete(prefix);
       throw error;
     });
-  feeds.set(prefix, { request, expires: Date.now() + 300000 });
-  return request;
+  feeds.set(prefix, entry);
+  return entry.request;
 }

@@ -37,7 +37,7 @@ import {
   watchEffect,
 } from 'vue';
 import { locale, t } from './locale';
-import { historyPeriod, loadHistory, medianChange } from './history';
+import { historyPeriod, loadHistory, marketArchiveState, medianChange } from './history';
 import CurrencyHelp from './CurrencyHelp.vue';
 import { database as wiki, dropSourcePages } from './guides/craftingDatabase.js';
 const wikiSections = {
@@ -434,6 +434,9 @@ const current = computed(() => quoteSnapshot.value?.rows ?? []);
 const dayNumber = (k) => Date.parse(k) / 86400000;
 const refreshTime = ref(Date.now());
 const archived = computed(() => Date.parse(marketLeague?.end) <= refreshTime.value);
+const archiveState = computed(() =>
+  marketArchiveState(last.value, refreshTime.value, archived.value),
+);
 const period = computed(() =>
   historyPeriod(dates.value, days.value, refreshTime.value, archived.value),
 );
@@ -1150,6 +1153,16 @@ onMounted(() => {
           </template>
           {{ t('Цены выставления') }} · {{ localTime(quoteSnapshot?.time, locale) }} ·
           {{ t('Снимков за период') }}: {{ period.length }}
+          <span v-if="!archived && marketLeague && !loading" role="status">
+            ·
+            <template v-if="archiveState === 'unavailable'">{{
+              t('Архив рынка недоступен')
+            }}</template><template v-else
+              >{{
+                t(archiveState === 'delayed' ? 'Архив рынка отстаёт' : 'Последний снимок архива')
+              }}: {{ localTime(last, locale) }}</template
+            >
+          </span>
           <span v-if="archived && last">
             · {{ locale === 'ru' ? 'Архив по' : 'Archive through' }}
             {{ localTime(last, locale) }}</span

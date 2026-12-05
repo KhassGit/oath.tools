@@ -21,21 +21,26 @@ const data = shallowRef({}),
 const loadFailed = computed(() => status.value === 'Не удалось загрузить историю');
 watch(days, (n) => localStorage.setItem('trend-days', String(n)));
 let requestVersion = 0;
-async function load() {
+async function load(background = false) {
   const version = ++requestVersion;
-  data.value = {};
+  if (!background) data.value = {};
   try {
-    status.value = 'Загрузка…';
+    if (!background) status.value = 'Загрузка…';
     const history = await loadHistory();
     if (version !== requestVersion) return;
     data.value = history;
     status.value = '';
   } catch {
     if (version !== requestVersion) return;
-    status.value = 'Не удалось загрузить историю';
+    if (!background || !Object.keys(data.value).length)
+      status.value = 'Не удалось загрузить историю';
   }
 }
-watch(() => p.item, load, { immediate: true });
+watch(
+  () => p.item,
+  () => load(),
+  { immediate: true },
+);
 const dates = computed(() => Object.keys(data.value).sort());
 const tier = computed(() => (p.exact ? 'Unique' : p.rarity || p.item.rarity));
 function matchesItem(row) {
@@ -49,7 +54,17 @@ const now = ref(Date.now());
 const clock = setInterval(() => {
   now.value = Date.now();
 }, 60000);
-onUnmounted(() => clearInterval(clock));
+const refresh = () => {
+  if (!document.hidden && p.item) void load(true);
+};
+const polling = setInterval(refresh, 300000);
+document.addEventListener('visibilitychange', refresh);
+onUnmounted(() => {
+  requestVersion++;
+  clearInterval(clock);
+  clearInterval(polling);
+  document.removeEventListener('visibilitychange', refresh);
+});
 const periodDates = computed(() =>
   historyPeriod(
     dates.value,
@@ -129,7 +144,7 @@ function open() {
     </header>
     <div v-if="loadFailed" class="history-error" role="status">
       {{ t(status) }}
-      <button type="button" @click="load">{{ t('Повторить') }}</button>
+      <button type="button" @click="load()">{{ t('Повторить') }}</button>
     </div>
     <button
       v-if="points.length || !loadFailed"
