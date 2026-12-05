@@ -136,10 +136,10 @@ const fmt = (n, compactFrom = 100000) =>
       :date="quoteDate"
       :compact="compact"
     />
-    <div v-if="compact && !minimal && !hideQuote" class="hud-rate">
+    <div v-if="compact && !hideQuote" class="hud-rate">
       <span>{{ ru ? 'Курс' : 'Exchange' }}</span>
       <b>1 <img :src="coinIcon('rivenstone')" alt="Rivenstone" /></b>
-      <template v-if="book.rivenstone?.buy > 0">
+      <template v-if="book?.rivenstone?.buy > 0">
         ≈
         <b
           >{{ fmt(book.rivenstone.buy) }}
@@ -155,7 +155,7 @@ const fmt = (n, compactFrom = 100000) =>
       }}</span
       ><span>
         {{
-          book.rivenstone?.buy > 0
+          book?.rivenstone?.buy > 0
             ? fmt(book.rivenstone.buy) + ' Gloomsilver'
             : ru
               ? 'нет лотов за Gloomsilver'

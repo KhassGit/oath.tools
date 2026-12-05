@@ -14,6 +14,8 @@ const {
 } = require('./reportClockEvidence.cjs');
 const defaults = {
   enabled: false,
+  showQuote: true,
+  showMiniQuote: true,
   scale: 1,
   opacity: 0.72,
   corner: 'left-below-party',
@@ -537,6 +539,7 @@ async function startTracker(
         : 0.5,
       showGraphs: value.showGraphs !== false,
       showQuote: value.showQuote !== false,
+      showMiniQuote: value.showMiniQuote !== false,
       showRiftSummary: value.showRiftSummary === true,
       showMarketIncome: value.showMarketIncome === true,
       offerAlerts: value.offerAlerts !== false,
