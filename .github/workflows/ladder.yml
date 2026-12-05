@@ -19,6 +19,7 @@ jobs:
         with:
           ref: market-history
           path: market-data
+          fetch-depth: 192
       - run: pip install playwright==1.56.0
       - name: Build indexes for active trade leagues
         shell: bash
@@ -27,14 +28,35 @@ jobs:
           curl --fail --retry 3 -o "$RUNNER_TEMP/leagues.json" https://api.playbrokenoath.com/v1/leagues.json
           leagues=$(jq -r '.leagues[] | select(.trade and (.starts_at <= (now | todateiso8601)) and (.ends_at > (now | todateiso8601))) | .id' "$RUNNER_TEMP/leagues.json")
           [[ -n "$leagues" ]] || { echo "::error::No active trade leagues"; exit 1; }
+          # Record the best already-published snapshot on each UTC day. The
+          # index just built below becomes eligible on the next refresh.
+          archived=$(find market-data/ladders -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null || true)
+          printf '%s\n' bt1-sc-trade $archived $leagues | sort -u | while read -r league; do
+            [[ "$league" =~ ^[a-z0-9-]+$ ]] || exit 1
+            python3 scripts/ladder_history.py market-data "$league"
+            folder="market-data/ladders/$league"
+            if [[ "$league" == bt1-sc-trade ]]; then folder=market-data; fi
+            if [[ -f "$folder/ladder-history-v1.json" ]]; then
+              git -C "$folder" add -- ladder-history-v1.json
+            fi
+          done
           for league in $leagues; do
             [[ "$league" =~ ^[a-z0-9-]+$ ]] || exit 1
             folder="market-data/ladders/$league"
             if [[ "$league" == bt1-sc-trade ]]; then folder=market-data; fi
             staging=$(mktemp -d)
             if [[ -f "$folder/ladder.json" ]]; then cp "$folder/ladder.json" "$staging/"; fi
-            if python3 scripts/ladder_index.py "$staging" "$league" && python3 scripts/ladder_sim.py "$staging"; then
+            if python3 scripts/ladder_index.py "$staging" "$league"; then
+              # A separate Builder outage must not discard the ranked population.
+              if ! python3 scripts/ladder_sim.py "$staging"; then
+                echo "::warning::Could not refresh simulated rankings for $league"
+              fi
               mkdir -p "$folder"
+              if [[ -d "$staging/ladder-profiles" ]]; then
+                mkdir -p "$folder/ladder-profiles"
+                cp "$staging/ladder-profiles/"*.json "$folder/ladder-profiles/"
+                git -C "$folder" add -- ladder-profiles/
+              fi
               mv "$staging/ladder.json" "$folder/ladder.json"
               git -C "$folder" add -- ladder.json
             else

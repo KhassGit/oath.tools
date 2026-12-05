@@ -16,6 +16,17 @@ import { classRank, compareClassRanks, publishedCharacterName } from './ladderId
 import { simContextState, withSimSource } from './ladderSimSource.mjs';
 import { treeVersion } from './ladderTreeSource.mjs';
 import { isArchivedLeague, useArchivedLadder } from './ladderArchive.mjs';
+import {
+  closedLadderDates,
+  exactArchivedTree,
+  formatLadderSnapshotTime,
+  isExactLadderProfile,
+  readLadderObject,
+  ladderHistoryUrl,
+  ladderSnapshotUrl,
+  parseLadderHistory,
+  validateLadderSnapshot,
+} from './ladderWayback.mjs';
 import inventorySizes from './guides/inventorySizes.json';
 import SlotPrice from './SlotPrice.vue';
 import LadderPicks from './LadderPicks.vue';
@@ -46,6 +57,40 @@ const ladderLeague = ref(
     ? window.oath.leagueState().marketLeague || leagueOptions[0]
     : selectedLeague,
 );
+const snapshotDates = ref([]);
+const snapshotRevision = ref('');
+const selectedSnapshot = computed(() =>
+  snapshotDates.value.find((entry) => entry.revision === snapshotRevision.value),
+);
+const viewingArchive = computed(() =>
+  Boolean(ladderLeague.value?.snapshot || selectedSnapshot.value),
+);
+let historyRequestVersion = 0;
+async function loadSnapshotDates() {
+  const league = ladderLeague.value;
+  const version = ++historyRequestVersion;
+  try {
+    const payload = await leagueFile(ladderHistoryUrl(league.id), 300000);
+    const entries = closedLadderDates(parseLadderHistory(payload, league.id));
+    if (version === historyRequestVersion) {
+      // Keep browsing an already open date even if today's pointer advances.
+      const current = selectedSnapshot.value;
+      snapshotDates.value =
+        current && !entries.some((entry) => entry.day === current.day)
+          ? [current, ...entries].sort((a, b) => b.day.localeCompare(a.day))
+          : entries.map((entry) => (current && current.day === entry.day ? current : entry));
+    }
+  } catch {
+    // Older builds and missing catalogs still use the ordinary Ladder view.
+  }
+}
+function selectSnapshot(event) {
+  snapshotRevision.value = event.target.value;
+  index.value = hero.value = build.value = null;
+  reset();
+  page.value = 0;
+  load();
+}
 let requestVersion = 0;
 function switchLadder(event) {
   const league =
@@ -54,6 +99,9 @@ function switchLadder(event) {
       : leagueOptions.find((entry) => entry.id === event.target.value);
   if (!league) return;
   ladderLeague.value = league;
+  snapshotDates.value = [];
+  snapshotRevision.value = '';
+  loadSnapshotDates();
   index.value = hero.value = build.value = null;
   reset();
   page.value = 0;
@@ -63,6 +111,7 @@ const index = ref(null),
   hero = ref(null),
   build = ref(null),
   profileSavedOnBuild = ref(null),
+  profileArchiveTree = ref(null),
   indexError = ref(false),
   buildError = ref(false),
   missingSnapshot = ref(false),
@@ -113,9 +162,7 @@ const bodySlots = [
   'Boots',
   'Belt',
 ];
-const archiveSummary = computed(() =>
-  Boolean(ladderLeague.value?.snapshot && hero.value && !build.value),
-);
+const archiveSummary = computed(() => Boolean(viewingArchive.value && hero.value && !build.value));
 const baseSlots = new Map(gearCatalogue.bases.map((base) => [base.id, base.slot]));
 const indexedGear = computed(() => {
   if (!archiveSummary.value) return (build.value?.items || []).map((item, i) => ({ item, i }));
@@ -221,6 +268,16 @@ async function load() {
   if (!ladderLeague.value) return;
   indexError.value = false;
   try {
+    if (selectedSnapshot.value) {
+      const row = selectedSnapshot.value;
+      const snapshot = await leagueFile(
+        ladderSnapshotUrl(ladderLeague.value.id, row.revision),
+        86400000,
+      );
+      if (version === requestVersion)
+        index.value = sharedIndex(validateLadderSnapshot(snapshot, row));
+      return;
+    }
     if (ladderLeague.value.snapshot) {
       const snapshot = await leagueFile(ladderLeague.value.snapshot, 86400000);
       if (version === requestVersion) index.value = sharedIndex(snapshot);
@@ -267,7 +324,12 @@ async function load() {
   }
 }
 function price() {
-  if (ladderLeague.value.id === selectedLeague.id && build.value?.items?.length && hero.value)
+  if (
+    !viewingArchive.value &&
+    ladderLeague.value.id === selectedLeague.id &&
+    build.value?.items?.length &&
+    hero.value
+  )
     window.oath.appraise({
       hero: hero.value.hero,
       items: JSON.parse(JSON.stringify(build.value.items)),
@@ -281,33 +343,54 @@ async function loadBuild(h) {
     throw Error('profile path');
   return leagueFile(root + h.build, 3600000);
 }
+let profileRequestVersion = 0;
 async function open(h) {
+  const version = ++profileRequestVersion;
   missingSharedBuild.value = false;
   shareFeedback.value = '';
   hero.value = h;
+  byPrice.value = false;
   build.value = null;
   profileSavedOnBuild.value = null;
+  profileArchiveTree.value = null;
   profileUpdated.value = null;
+  measured.value = null;
   buildError.value = false;
-  missingSnapshot.value = !h.build;
+  missingSnapshot.value = !h.build && !h.profile_archive;
   if (missingSnapshot.value) return;
   const league = ladderLeague.value;
+  const archived = viewingArchive.value;
+  const saved = selectedSnapshot.value;
+  const nowOpen = () =>
+    version === profileRequestVersion &&
+    league === ladderLeague.value &&
+    hero.value?.hero === h.hero &&
+    archived === viewingArchive.value;
   try {
-    const result = await loadBuild(h);
-    if (league !== ladderLeague.value || hero.value?.hero !== h.hero) return;
-    if (
-      league.snapshot &&
-      (!h.updated_at || Date.parse(result.updated_at) !== Date.parse(h.updated_at))
-    )
-      return;
+    let result;
+    if (saved && h.profile_archive) {
+      result = await readLadderObject(league.id, saved.revision, h.profile_archive, 192 * 1024);
+      if (result.schema !== 1 || !isExactLadderProfile(result, h, league.id)) return;
+    } else result = await loadBuild(h);
+    if (!nowOpen()) return;
+    if (archived && !isExactLadderProfile(result, h, league.id)) return;
     missingSnapshot.value = !result.build;
     profileUpdated.value = result.updated_at;
-    measured.value = result.measured;
+    measured.value = archived ? null : result.measured;
     profileSavedOnBuild.value = treeVersion(result.saved_on_build);
     build.value = result.build;
+    if (saved && result.tree_archive) {
+      const tree = await readLadderObject(
+        league.id,
+        saved.revision,
+        result.tree_archive,
+        800 * 1024,
+      );
+      if (nowOpen()) profileArchiveTree.value = exactArchivedTree(tree, result);
+    }
     price();
   } catch (error) {
-    if (!league.snapshot && league === ladderLeague.value && hero.value?.hero === h.hero) {
+    if (!archived && nowOpen()) {
       if (isArchivedLeague(league) && /^40[04]$/.test(error?.message)) missingSnapshot.value = true;
       else buildError.value = true;
     }
@@ -328,6 +411,10 @@ watch(
   [() => props.link, index],
   ([link, rankings]) => {
     if (!link?.hero || !rankings) return;
+    if (selectedSnapshot.value) {
+      selectSnapshot({ target: { value: '' } });
+      return;
+    }
     const found = rankings.heroes.find((h) => h.hero === link.hero);
     missingSharedBuild.value = !found;
     if (found) open(found);
@@ -614,13 +701,16 @@ const visibleHeroes = computed(() => list.value.slice(page.value * 50, (page.val
 const gearValues = useLadderValues(
   heroes,
   computed(() =>
-    activeMinimums.value.some(([field]) => field === 'gear_value')
-      ? heroes.value
-      : order.value === 'gear_value'
-        ? filteredHeroes.value
-        : visibleHeroes.value,
+    viewingArchive.value
+      ? []
+      : activeMinimums.value.some(([field]) => field === 'gear_value')
+        ? heroes.value
+        : order.value === 'gear_value'
+          ? filteredHeroes.value
+          : visibleHeroes.value,
   ),
-  () => (ladderLeague.value.id === selectedLeague.id ? props.historyData : null),
+  () =>
+    !viewingArchive.value && ladderLeague.value.id === selectedLeague.id ? props.historyData : null,
   () => props.catalog.exchange,
   loadBuild,
 );
@@ -669,6 +759,7 @@ const historical = computed(() => {
 });
 const estimates = computed(() => {
   if (
+    viewingArchive.value ||
     ladderLeague.value.id !== selectedLeague.id ||
     !hero.value ||
     props.appraisal?.hero !== hero.value.hero
@@ -754,9 +845,13 @@ watch([query, index], ([text, rankings]) => {
 watch(() => props.catalog.date, price);
 let refreshTimer;
 function refreshVisible() {
-  if (!document.hidden) load();
+  if (!document.hidden) {
+    loadSnapshotDates();
+    if (!selectedSnapshot.value) load();
+  }
 }
 onMounted(() => {
+  loadSnapshotDates();
   load();
   refreshTimer = setInterval(refreshVisible, 300000);
   document.addEventListener('visibilitychange', refreshVisible);
@@ -850,16 +945,56 @@ function shortStamp(value) {
               <option value="archive">{{ archive.name }}</option>
             </optgroup>
           </select>
+          <label v-if="snapshotDates.length" class="lad-wayback">
+            <span>{{ locale === 'ru' ? 'История' : 'Wayback' }}</span>
+            <select
+              :value="snapshotRevision"
+              aria-label="Ladder history (UTC)"
+              @change="selectSnapshot"
+            >
+              <option value="">{{ locale === 'ru' ? 'Текущий вид' : 'Current view' }}</option>
+              <option v-for="entry in snapshotDates" :key="entry.revision" :value="entry.revision">
+                {{ formatLadderSnapshotTime(entry.time) }}
+              </option>
+            </select>
+          </label>
         </div>
         <dl v-if="index">
           <div>
             <dt>{{ t('Рейтинг') }}</dt>
-            <dd :title="localTime(index.time, locale)">{{ shortStamp(index.time) }}</dd>
+            <dd
+              :title="
+                viewingArchive
+                  ? formatLadderSnapshotTime(index.time)
+                  : localTime(index.time, locale)
+              "
+            >
+              {{ viewingArchive ? formatLadderSnapshotTime(index.time) : shortStamp(index.time) }}
+            </dd>
           </div>
           <div>
             <dt>{{ t('Индекс экипировки') }}</dt>
-            <dd :title="localTime(index.equipmentTime, locale)">
-              {{ index.equipmentTime ? shortStamp(index.equipmentTime) : t('Нет данных') }}
+            <dd
+              :title="
+                viewingArchive
+                  ? formatLadderSnapshotTime(index.equipmentTime)
+                  : localTime(index.equipmentTime, locale)
+              "
+            >
+              {{
+                index.equipmentTime
+                  ? viewingArchive
+                    ? formatLadderSnapshotTime(index.equipmentTime)
+                    : shortStamp(index.equipmentTime)
+                  : t('Нет данных')
+              }}
+            </dd>
+          </div>
+          <div v-if="selectedSnapshot && index.profile_archive_coverage">
+            <dt>{{ locale === 'ru' ? 'Полные билды' : 'Full builds' }}</dt>
+            <dd>
+              {{ fmt(index.profile_archive_coverage.saved) }} /
+              {{ fmt(index.profile_archive_coverage.public) }}
             </dd>
           </div>
           <div>
@@ -871,6 +1006,10 @@ function shortStamp(value) {
           </div>
         </dl>
       </header>
+      <p v-if="selectedSnapshot" class="snapshot-note">
+        {{ t('Архивный снимок') }} · {{ formatLadderSnapshotTime(selectedSnapshot.time) }} ·
+        {{ locale === 'ru' ? 'Текущие цены не применяются' : 'Live prices are not applied' }}
+      </p>
       <dl v-if="index" class="lad-league-summary">
         <div>
           <dt>{{ t('Лига') }}</dt>
@@ -1012,7 +1151,7 @@ function shortStamp(value) {
                 <td>
                   <button
                     class="character-label"
-                    :disabled="!ladderLeague.snapshot && (!h.has_build || !h.build)"
+                    :disabled="!viewingArchive && (!h.has_build || !h.build)"
                     @click="open(h)"
                   >
                     <i class="sprite" :style="icon('class', h.class)"></i
@@ -1108,11 +1247,14 @@ function shortStamp(value) {
             >
           </div>
         </div>
-        <div v-if="build && !priced.length && !approximated.length" class="valuation-empty">
+        <div
+          v-if="build && !viewingArchive && !priced.length && !approximated.length"
+          class="valuation-empty"
+        >
           <strong>{{ locale === 'ru' ? 'Стоимость экипировки' : 'Gear value' }}</strong>
           <span>{{ emptyValuation }}</span>
         </div>
-        <div v-else-if="build" class="valuations">
+        <div v-else-if="build && !viewingArchive" class="valuations">
           <section
             v-for="card in [
               { key: 'strict', title: 'По точным совпадениям', sum: total, count: priced.length },
@@ -1168,15 +1310,15 @@ function shortStamp(value) {
         <p v-if="hero.sim_dps != null || hero.ehp != null" class="snapshot-note">
           {{ simNote(hero, build ? profileUpdated : undefined) }}
         </p>
-        <button v-if="!ladderLeague.snapshot" class="share-build" @click="copyBuildLink">
+        <button v-if="!viewingArchive" class="share-build" @click="copyBuildLink">
           {{ shareFeedback || t('Ссылка на билд') }}
         </button>
-        <button v-if="build" class="openbuilder" @click="openBuilder">
+        <button v-if="build && !viewingArchive" class="openbuilder" @click="openBuilder">
           {{ t('Открыть в билдере') }} ↗
         </button>
       </header>
-      <p v-if="ladderLeague.snapshot" class="snapshot-note">
-        {{ t('Архивный снимок') }} · {{ localTime(index.time, locale) }}
+      <p v-if="viewingArchive" class="snapshot-note">
+        {{ t('Архивный снимок') }} · {{ formatLadderSnapshotTime(index.time) }}
       </p>
       <section v-if="build && measured" class="battle-stats">
         <strong
@@ -1207,7 +1349,7 @@ function shortStamp(value) {
       <template v-if="build || archiveSummary"
         ><div class="equipment-heading">
           <h2>{{ t('Экипировка') }}</h2>
-          <button v-if="!archiveSummary" :aria-pressed="byPrice" @click="byPrice = !byPrice">
+          <button v-if="!viewingArchive" :aria-pressed="byPrice" @click="byPrice = !byPrice">
             {{
               byPrice
                 ? locale === 'ru'
@@ -1219,8 +1361,14 @@ function shortStamp(value) {
             }}
           </button>
         </div>
-        <p v-if="archiveSummary && indexedGear.length" class="snapshot-note">
-          {{ t('В этом снимке нет данных о модификаторах предметов.') }}
+        <p v-if="archiveSummary" class="snapshot-note">
+          {{
+            hero.archive_state === 'unverified'
+              ? locale === 'ru'
+                ? 'Полная версия не совпала со снимком.'
+                : 'The public profile did not match this capture.'
+              : t('В этом снимке нет данных о модификаторах предметов.')
+          }}
         </p>
         <div class="loadout">
           <div class="equipment-column">
@@ -1492,11 +1640,43 @@ function shortStamp(value) {
             </div>
           </section>
         </div>
+        <section v-if="archiveSummary && hero.keys?.length" class="snapshot-note">
+          <h2>{{ locale === 'ru' ? 'Ключевые пассивки' : 'Keystones' }}</h2>
+          <ul>
+            <li v-for="id in hero.keys" :key="id">{{ pretty(id) }}</li>
+          </ul>
+        </section>
+        <details
+          v-if="viewingArchive && build && !profileArchiveTree && build.passive_nodes?.length"
+          class="sim-group"
+        >
+          <summary>
+            {{ locale === 'ru' ? 'Сохранённые пассивки' : 'Saved passive allocations' }} ·
+            {{ build.passive_nodes.length }}
+          </summary>
+          <p>
+            {{
+              locale === 'ru'
+                ? 'Точная схема дерева недоступна: показаны сохранённые узлы, а не современная карта.'
+                : 'Exact tree layout is unavailable. These are the saved nodes, not a current tree.'
+            }}
+          </p>
+          <ul>
+            <li v-for="id in build.passive_nodes" :key="id">{{ pretty(id) }}</li>
+          </ul>
+          <template v-if="build.ascendancy?.nodes?.length">
+            <h3>{{ locale === 'ru' ? 'Восхождение' : 'Ascendancy' }}</h3>
+            <ul>
+              <li v-for="id in build.ascendancy.nodes" :key="id">{{ pretty(id) }}</li>
+            </ul>
+          </template>
+        </details>
         <CharacterTree
-          v-if="build"
+          v-if="build && (!viewingArchive || profileArchiveTree)"
           :key="hero.hero"
           :hero-class="hero.class"
           :saved-on-build="profileSavedOnBuild"
+          :archived-tree="profileArchiveTree"
           :icon="icon"
           :build="build"
         /> </template
@@ -1506,15 +1686,22 @@ function shortStamp(value) {
       {{ t(hero ? 'Не удалось загрузить билд' : 'Не удалось загрузить рейтинг') }}
       <button @click="hero ? open(hero) : load()">{{ t('Повторить') }}</button>
     </p>
-    <p v-else-if="hero && missingSnapshot && !ladderLeague?.snapshot">
+    <p v-else-if="hero && missingSnapshot && !viewingArchive">
       {{ t('Снимок билда отсутствует') }}
     </p>
-    <PageLoading v-else-if="!index || (hero && !build && !ladderLeague?.snapshot)" />
+    <PageLoading v-else-if="!index || (hero && !build && !viewingArchive)" />
     <LadderTooltip ref="gearHover" hoverable />
     <LadderTooltip ref="gearTip" modal @market="emit('market', $event)" />
   </article>
 </template>
 <style scoped>
+.lad-wayback {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted, #adc0cb);
+  font-size: 0.8rem;
+}
 .lad-league-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
@@ -1848,6 +2035,13 @@ summary {
 </style>
 
 <style scoped>
+.lad-wayback {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted, #adc0cb);
+  font-size: 0.8rem;
+}
 .sim-group {
   border-top: 1px solid #344957;
   padding: 8px 0;
@@ -1979,6 +2173,13 @@ summary {
 </style>
 
 <style scoped>
+.lad-wayback {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted, #adc0cb);
+  font-size: 0.8rem;
+}
 .sim-group {
   border-top: 1px solid #344957;
   padding: 8px 0;
@@ -2122,6 +2323,13 @@ summary {
 </style>
 
 <style scoped>
+.lad-wayback {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted, #adc0cb);
+  font-size: 0.8rem;
+}
 .sim-group {
   border-top: 1px solid #344957;
   padding: 8px 0;
@@ -2262,6 +2470,13 @@ summary {
 </style>
 
 <style scoped>
+.lad-wayback {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted, #adc0cb);
+  font-size: 0.8rem;
+}
 .sim-group {
   border-top: 1px solid #344957;
   padding: 8px 0;

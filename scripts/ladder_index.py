@@ -4,8 +4,19 @@ import concurrent.futures
 import json
 import pathlib
 import sys
+import threading
 import time
 from urllib.request import urlopen
+
+from ladder_profile_archive import (
+    carry_capture,
+    equal_time,
+    matching_tree,
+    project,
+    retry_set,
+    tree_data,
+    write_object,
+)
 
 ROOT = (
     "https://clqwoilqnxutwsvdlrth.supabase.co/storage/v1/object/public/public-api/v1/"
@@ -29,31 +40,88 @@ def index(folder, league="bt1-sc-trade"):
     previous = json.loads(file.read_text()) if file.exists() else {}
     cached = {h["hero"]: h for h in previous.get("heroes", [])}
 
+    retry = retry_set(ladder["heroes"], cached)
+
     keystones = {k["id"] for k in read(f"meta/{league}.json")["keystones"]}
+
+    tree_cache = {}
+    tree_lock = threading.Lock()
+
+    def save_tree(snapshot):
+        version = snapshot.get("saved_on_build")
+        if type(version) is not int or not 1 <= version <= 1000000:
+            return None
+        with tree_lock:
+            if version not in tree_cache:
+                if len(tree_cache) >= 8:
+                    return None
+                try:
+                    data = tree_data(
+                        read(f"static/b{version}/passive_tree.json"), version
+                    )
+                    tree_cache[version] = (data, write_object(folder, data, 800 * 1024))
+                except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                    tree_cache[version] = (None, None)
+            data, checksum = tree_cache[version]
+        if data and matching_tree(data, snapshot):
+            return checksum
+        return None
 
     def equipment(hero):
         if not hero.get("has_build") or not hero.get("build"):
             return hero
         old = cached.get(hero["hero"], {})
-        if old.get("updated_at") == hero.get("updated_at") and "skill_links" in old:
-            return dict(
-                hero,
-                **{
-                    k: old[k]
-                    for k in (
-                        "worn",
-                        "bases",
-                        "gems",
-                        "keys",
-                        "gear_keys",
-                        "skill_links",
-                    )
-                },
+        unchanged = (
+            old.get("updated_at") == hero.get("updated_at") and "skill_links" in old
+        )
+
+        def previous_summary():
+            return (
+                dict(
+                    hero,
+                    **{
+                        key: old[key]
+                        for key in (
+                            "worn",
+                            "bases",
+                            "gems",
+                            "keys",
+                            "gear_keys",
+                            "skill_links",
+                        )
+                        if key in old
+                    },
+                )
+                if unchanged
+                else dict(hero)
             )
+
+        if unchanged and hero["hero"] not in retry:
+            return carry_capture(previous_summary(), old)
+        state = {"archive_attempt": ladder["generated_at"]}
         try:
-            build = read(hero["build"])["build"]
-        except OSError:
-            return hero
+            profile = read(hero["build"])
+            build = profile["build"]
+        except (OSError, KeyError, TypeError, ValueError):
+            return dict(previous_summary(), **state, archive_state="unavailable")
+        if (
+            not isinstance(build, dict)
+            or profile.get("hero") != hero["hero"]
+            or profile.get("league") != league
+            or not equal_time(profile.get("updated_at"), hero.get("updated_at"))
+        ):
+            return dict(previous_summary(), **state, archive_state="unverified")
+        try:
+            snapshot = project(profile, hero, league)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return dict(previous_summary(), **state, archive_state="unverified")
+        try:
+            snapshot["tree_archive"] = save_tree(snapshot)
+            state["profile_archive"] = write_object(folder, snapshot)
+            state["archive_state"] = "saved"
+        except ValueError:
+            state["archive_state"] = "unverified"
+        build = snapshot["build"]
         used = set(build.get("hotbar", [])) | {
             k for k, v in build.get("skill_damage", {}).items() if v > 0
         }
@@ -65,6 +133,7 @@ def index(folder, league="bt1-sc-trade"):
         }
         return dict(
             hero,
+            **state,
             skill_links={
                 skill: sorted(
                     {
@@ -103,10 +172,20 @@ def index(folder, league="bt1-sc-trade"):
         heroes = list(pool.map(equipment, ladder["heroes"]))
     covered = sum("worn" in h for h in heroes)
     if not covered and any(h.get("build") for h in heroes):
-        raise ValueError("No public equipment profiles available")
+        print("No matching public equipment profiles; preserving ranking rows")
     file.write_text(
         json.dumps(
-            {"time": ladder["generated_at"], "heroes": heroes, "covered": covered},
+            {
+                "time": ladder["generated_at"],
+                "heroes": heroes,
+                "covered": covered,
+                "profile_archive_coverage": {
+                    "saved": sum("profile_archive" in h for h in heroes),
+                    "public": sum(
+                        bool(h.get("has_build") and h.get("build")) for h in heroes
+                    ),
+                },
+            },
             separators=(",", ":"),
         )
     )
