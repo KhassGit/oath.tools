@@ -21,19 +21,23 @@ test('patch history sorts numerically by patch and hotfix, independent of input 
     ['103', '102.10', '102.2', '102', '99.12'],
   );
   assert.equal(fixtures[0].id, '102.2');
-  assert.equal(latestPatchNoteId, 'patch-102-hotfix-1');
+  assert.equal(latestPatchNoteId, 'patch-103');
 });
 
 test('patch notes are separate, versioned and searchable offline', () => {
-  const [hotfix, base] = patchNotes;
+  const [newest, hotfix, base] = patchNotes;
   assert.equal(translate(categories.patchNotes, 'en'), 'Patch Notes');
+  assert.match(newest.title, /Patch 103/);
+  assert.match(newest.sourceLabel, /developer announcement/);
+  assert.equal(findGuides(patchNotes, 'patchNotes', '', 'Cast on Crit')[0], newest);
+  assert.match(translate(newest.sections[0][1][0], 'ru'), /15%/);
   assert.match(hotfix.title, /Patch 102 · Hotfix 1/);
   assert.match(base.title, /Patch 102 · Online reset/);
   assert.deepEqual(findGuides(patchNotes, 'patchNotes', '', ''), patchNotes);
   assert.equal(findGuides(patchNotes, '', '', 'Game patch')[0], base);
   assert.equal(findGuides(patchNotes, '', '', 'Cogfall Yards')[0], base);
   assert.equal(findGuides(patchNotes, '', '', 'Split Shot')[0], hotfix);
-  for (const note of patchNotes) {
+  for (const note of [hotfix, base]) {
     for (const text of [note.title, note.summary, ...note.sections.flat(2)])
       assert.equal(text.split('|').filter(Boolean).length, 4);
   }
@@ -45,8 +49,8 @@ test('patch notes are separate, versioned and searchable offline', () => {
 });
 
 test('legacy Game patch bookmarks reach the base patch, not an installed ID dump', () => {
-  assert.equal(patchNoteFor({ category: 'codex', id: 'patch' }), patchNotes[1]);
-  assert.equal(patchNoteFor({ category: 'patchNotes', id: 'patch-102-hotfix-1' }), patchNotes[0]);
+  assert.equal(patchNoteFor({ category: 'codex', id: 'patch' }), patchNotes[2]);
+  assert.equal(patchNoteFor({ category: 'patchNotes', id: 'patch-102-hotfix-1' }), patchNotes[1]);
   assert.equal(patchNoteFor({ category: 'codex', id: 'patch-102-hotfix-1' }), undefined);
   assert.equal(patchNoteFor({ category: 'gems', id: 'patch' }), undefined);
 });
