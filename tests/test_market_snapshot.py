@@ -145,6 +145,7 @@ class MarketSnapshots(unittest.TestCase):
                 self.assertEqual(
                     fields["lootQuotes"]["snapshotOrigin"], fields["snapshotOrigin"]
                 )
+                self.assertIs(fields["lootQuotes"]["capped"], fields["capped"])
                 snapshots.append(
                     (fields["snapshotOrigin"], fields["date"], fields["count"])
                 )

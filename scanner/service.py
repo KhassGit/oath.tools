@@ -353,6 +353,7 @@ def load_catalog():
         hud["lootQuotes"]["leagueStart"] = market[4]
         hud["lootQuotes"]["league"] = market[3]
         hud["lootQuotes"]["snapshotOrigin"] = market_origin
+        hud["lootQuotes"]["capped"] = market[2]
     emit(
         "catalog",
         tierDefs=tier_defs,
