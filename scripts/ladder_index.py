@@ -130,6 +130,7 @@ def index(folder, league="bt1-sc-trade"):
             for skill in build["skills"]
             if not used or skill["skill"] in used
             for gem in [skill["skill"], *skill.get("supports", [])]
+            if gem and gem.lower() not in ("hidden", "none")
         }
         return dict(
             hero,

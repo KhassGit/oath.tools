@@ -57,6 +57,42 @@ class ProfileCaptureTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 archive.project(self.profile | changed, self.row, self.league)
 
+    def test_official_empty_support_slots_keep_positions_without_relaxing_other_ids(
+        self,
+    ):
+        profile = self.profile | {
+            "build": self.profile["build"]
+            | {
+                "skills": [{"skill": "arc", "supports": ["", "bolt", "", "echo"]}],
+            },
+        }
+        projected = archive.project(profile, self.row, self.league)
+        self.assertEqual(
+            projected["build"]["skills"][0]["supports"], ["", "bolt", "", "echo"]
+        )
+        self.assertEqual(
+            projected["build"]["items"],
+            archive.project(self.profile, self.row, self.league)["build"]["items"],
+        )
+        broken_hero = self.row | {"updated_at": "2026-12-05T12:00:00.012346Z"}
+        with self.assertRaisesRegex(ValueError, "Profile moved"):
+            archive.project(profile, broken_hero, self.league)
+        for key in ("hotbar", "passive_nodes"):
+            with self.assertRaisesRegex(ValueError, "Invalid build identifier"):
+                archive.project(
+                    profile | {"build": profile["build"] | {key: [""]}},
+                    self.row,
+                    self.league,
+                )
+        for malformed in (None, " ", "bad/identifier", {"id": "bolt"}):
+            skills = [{"skill": "arc", "supports": [malformed]}]
+            with self.assertRaisesRegex(ValueError, "Invalid build identifier"):
+                archive.project(
+                    profile | {"build": profile["build"] | {"skills": skills}},
+                    self.row,
+                    self.league,
+                )
+
     def test_tree_requires_saved_game_revision_and_allocation_match(self):
         exact = archive.project(self.profile, self.row, self.league)
         raw = {"Version": 27, "nodes": [{"Id": "foo", "X": 12, "Y": 34}]}
@@ -115,7 +151,14 @@ class ProfileCaptureTests(unittest.TestCase):
             if path.startswith("meta/"):
                 return {"keystones": []}
             if path == "source-one":
-                return self.profile
+                return self.profile | {
+                    "build": self.profile["build"]
+                    | {
+                        "skills": [
+                            {"skill": "arc", "supports": ["", "bolt", "", "None"]}
+                        ],
+                    }
+                }
             if path == "source-two":
                 return self.profile | {
                     "hero": "changed",
@@ -133,6 +176,19 @@ class ProfileCaptureTests(unittest.TestCase):
             self.assertEqual(
                 document["profile_archive_coverage"], {"saved": 1, "public": 3}
             )
+            first = document["heroes"][0]
+            self.assertEqual(first["gems"], ["arc", "bolt"])
+            self.assertEqual(first["skill_links"], {"arc": ["bolt"]})
+            profile_file = (
+                pathlib.Path(root)
+                / "ladder-profiles"
+                / (first["profile_archive"] + ".json")
+            )
+            profile = json.loads(profile_file.read_text())
+            self.assertEqual(
+                profile["build"]["skills"][0]["supports"], ["", "bolt", "", "None"]
+            )
+
             self.assertEqual(document["heroes"][1]["archive_state"], "unverified")
             self.assertEqual(document["heroes"][2]["archive_state"], "unavailable")
             self.assertNotIn("profile_archive", document["heroes"][3])
