@@ -69,7 +69,7 @@ function receiveCard(data) {
     clearTip();
     return;
   }
-  const { row, y } = lotTip.value;
+  const { row, x, y, rowHeight } = lotTip.value;
   window.oath.lotPreview({
     card: data.card,
     base: row[0],
@@ -79,7 +79,9 @@ function receiveCard(data) {
     uniqueName: props.catalog.uniques?.[row[1]]?.[0],
     primal: primalIds.value.has(row[1]),
     implicits: props.catalog.implicits?.[row[0]] || [],
+    x,
     y,
+    rowHeight,
   });
 }
 defineExpose({ focusResults, clearTip, receiveCard });
@@ -103,7 +105,7 @@ function inspectLot(row, event) {
   }
   const rect = event.currentTarget.getBoundingClientRect();
   if (lotTip.value?.id !== id) window.oath.lotPreview(null);
-  lotTip.value = { id, row, y: rect.top };
+  lotTip.value = { id, row, x: event.clientX, y: rect.top, rowHeight: rect.height };
   window.oath.listingCard(id);
 }
 </script>
