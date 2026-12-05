@@ -88,6 +88,15 @@ test('uses canonical UTC date and time independent of a device timezone', async 
   );
 });
 
+test('the date picker names the month in the interface language and keeps the UTC day', async () => {
+  const { formatLadderSnapshotLabel } = await import('../ladderWayback.mjs');
+  const timestamp = '2026-12-06T01:13:00+03:00';
+  assert.equal(formatLadderSnapshotLabel(timestamp, 'en'), 'December 5, 2026 · 22:13 UTC');
+  assert.match(formatLadderSnapshotLabel(timestamp, 'ru'), /^5 декабря 2026.* · 22:13 UTC$/u);
+  assert.match(formatLadderSnapshotLabel(timestamp, 'zh-CN'), /2026年12月5日 · 22:13 UTC$/u);
+  assert.equal(formatLadderSnapshotLabel('unknown', 'en'), '-');
+});
+
 test('the open UTC day is served only by Latest, not by daily Wayback', async () => {
   const { closedLadderDates } = await import('../ladderWayback.mjs');
   assert.deepEqual(closedLadderDates([latest, old], Date.parse('2026-12-05T23:59:59Z')), [old]);
