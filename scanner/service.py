@@ -55,6 +55,7 @@ from currency_quotes import exchange_rates, silver_price
 from hud_market import hud_market
 from market_transport import next_refresh_at
 from recent_market_lots import RecentMarketLots
+from riven_growth import growth_source
 from zoom_ocr import enlarged_tooltip_lines
 
 queue_in = queue.Queue()
@@ -109,16 +110,18 @@ def mod_kind(mid):
 def listing_card(row):
     listing_id, title, affixes = row[9]
     mods = []
+    growth_factors = row[15] if len(row) > 15 and isinstance(row[15], dict) else {}
     for mid, v, v2, tier in affixes:
         number = affix_rank(mid, tier)
-        mods.append(
-            {
-                "text": mod_text(row[1], mid, [v, v2]),
-                "kind": mod_kind(mid),
-                "origins": row[12].get(mid, []) if len(row) > 12 else [],
-                "rank": f"T{number}" if number is not None else "",
-            }
-        )
+        mod = {
+            "text": mod_text(row[1], mid, [v, v2]),
+            "kind": mod_kind(mid),
+            "origins": row[12].get(mid, []) if len(row) > 12 else [],
+            "rank": f"T{number}" if number is not None else "",
+        }
+        if growth := growth_source(mid, growth_factors.get(mid)):
+            mod["rivenGrowth"] = growth
+        mods.append(mod)
     for key, values in listing_runes(row).items():
         mods.append(
             {"text": f"{values[0]} × {SOCKET_RUNES[key[5:]]['name']}", "kind": "Rune"}
