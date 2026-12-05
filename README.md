@@ -20,7 +20,7 @@ Windows 10/11 x64 · [All releases](https://github.com/KhassGit/oath.tools/relea
 
 ## Price check and Market
 
-- **Compare like-for-like listings.** Group modifiers, set tiers or ranges, and filter by currency. Inspect unit prices and sellers, or chart the lowest ask and median over 24 hours, 7 days or 30 days.
+- **Compare like-for-like listings.** Group modifiers, set tiers or ranges, and filter by currency. Core Touched and Gnome Made bases stay separate from ordinary bases. Inspect unit prices and sellers, or chart the lowest ask and median over 24 hours, 7 days or 30 days.
 - **Fill the game's search filters.** **Search in-game market (Beta)** previews supported conditions and fills **Settler Wagon → Market → Buy** using native modifier names. Unsupported conditions are listed in the preview; you submit the search in the game.
 - **Know what an empty result means.** A known item can stay visible with no price. Market distinguishes unavailable offer data from a loaded snapshot with no matching offers. If the scanner is unavailable, Market can use the selected league's saved snapshot, labelled with its timestamp and sample limit where available.
 
@@ -51,7 +51,7 @@ The bundled Wiki and passive snapshot work without Steam or an internet connecti
 
 ## Ladder and Favorites
 
-- **Read the right league.** Open current Alpha Online v2 rankings or browse archived v1 builds. Sort Rupture progress by level and then tier. Filter by class, gems, supports, equipment and minimum build stats.
+- **Read the right league.** Open current Alpha Online v2 rankings or browse archived v1 builds. Sort by overall or class rank, or by Rupture level and tier. Filter by class, gems, supports, equipment and minimum build stats. Leagues that do not publish names can be searched by public character ID.
 - **Inspect a build.** Open its equipment, idols, passive tree and skills. Estimated gear values use asking prices; **Sim DPS** and **EHP** are estimates. Measured Guardian DPS is shown separately, and Sim DPS shows the source revision when recorded.
 - **Pick up where you left off.** Save Wiki articles, Market items, builds and item searches with their filters in Favorites. Use **Copy build link** to share a Ladder profile.
 
