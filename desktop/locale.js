@@ -31,6 +31,9 @@ for (const line of `
 Самый глубокий разлом|Deepest Rupture|最深裂隙|가장 깊은 균열
 Лучший DPS по стражу|Top Guardian DPS|最高守卫 DPS|최고 수호자 DPS
 Лучший расчётный DPS|Highest estimated DPS|最高预估 DPS|최고 추정 DPS
+Снимок|Snapshot|快照|스냅샷
+Снимок другого билда или уровня разлома|Snapshot from a different build or Rupture level|不同构筑或裂隙等级的快照|다른 빌드 또는 균열 레벨의 스냅샷
+Версия билда для расчёта неизвестна|Build revision used for estimate is unknown|估算使用的构筑版本未知|추정에 사용된 빌드 버전 알 수 없음
 Версия расчёта неизвестна|Calculation version unknown|计算版本未知|계산 버전 알 수 없음
 Максимальный EHP|Highest estimated EHP|最高预估有效生命|최고 추정 유효 체력
 Игровая медиана|In-game median|游戏内中位数|게임 내 중앙값
