@@ -12,6 +12,7 @@ import LadderTooltip from './LadderTooltip.vue';
 import { fossilCells, placeIdols } from './ladderIdols.mjs';
 import { compareRuptureProgress, formatRuptureProgress } from './ladderProgress.mjs';
 import { summarizeLadder } from './ladderSummary.mjs';
+import { classRank, compareClassRanks, publishedCharacterName } from './ladderIdentity.mjs';
 import { withSimSource } from './ladderSimSource.mjs';
 import { isArchivedLeague, useArchivedLadder } from './ladderArchive.mjs';
 import inventorySizes from './guides/inventorySizes.json';
@@ -246,6 +247,8 @@ async function load() {
         withSimSource(snapshot?.sim_provenance, byId.get(h.hero), {
           ...h,
           riven_tier: h.riven_tier,
+          class_rank: h.class_rank,
+          name: h.name,
         }),
       );
       index.value = {
@@ -378,6 +381,12 @@ const cls = ref(''),
 const measured = ref(null);
 const profileUpdated = ref(null);
 const heroes = computed(() => index.value?.heroes || []);
+const namesUnavailable = computed(
+  () => heroes.value.length > 0 && !heroes.value.some(publishedCharacterName),
+);
+const searchLabel = computed(() =>
+  t(namesUnavailable.value ? 'Класс, навык или ID' : 'Ник, класс, навык или ID'),
+);
 const label = (id) => art.names[id] || pretty(id);
 const wornName = (id) =>
   props.catalog.uniques?.[id]?.[0] || props.catalog.bases?.[id] || pretty(id);
@@ -401,6 +410,7 @@ const activeMinimums = computed(() =>
 const ascending = ref(true);
 const columns = computed(() => [
   ['rank', '#'],
+  ['class_rank', t('№ в классе')],
   ['hero', t('Персонаж')],
   ['level', t('Уровень')],
   ['rupture_level', 'RL'],
@@ -414,19 +424,20 @@ function sortBy(field, toggle = true) {
   ascending.value =
     toggle && order.value === field
       ? !ascending.value
-      : ['rank', 'hero', 'main_skill'].includes(field);
+      : ['rank', 'class_rank', 'hero', 'main_skill'].includes(field);
   order.value = field;
   page.value = 0;
 }
 function compareHeroes(a, b) {
   const field = order.value;
+  if (field === 'class_rank') return compareClassRanks(a, b, ascending.value);
   if (field === 'gear_value') return compareGearValues(a, b, gearValues.value, ascending.value);
   if (field === 'rupture_level') return compareRuptureProgress(a, b, ascending.value);
   if (a[field] == null || b[field] == null)
     return Number(a[field] == null) - Number(b[field] == null) || a.rank - b.rank;
   const display = (h) =>
     field === 'hero'
-      ? [h.class, aspectLabel(h.ascendancy), h.name || h.hero].join(' ')
+      ? [h.class, aspectLabel(h.ascendancy), publishedCharacterName(h) || h.hero].join(' ')
       : label(h.main_skill);
   const diff = ['hero', 'main_skill'].includes(field)
     ? display(a).localeCompare(display(b), locale.value, { numeric: true })
@@ -453,7 +464,7 @@ const skillRows = computed(() =>
 );
 const shortDps = (n) =>
   new Intl.NumberFormat(locale.value, { notation: 'compact', maximumFractionDigits: 2 }).format(n);
-const characterLabel = (h) => h.name || 'ID ' + h.hero.slice(0, 8);
+const characterLabel = (h) => publishedCharacterName(h) || 'ID ' + h.hero.slice(0, 8);
 const baseHeroes = computed(() =>
   heroes.value.filter(
     (h) =>
@@ -899,8 +910,9 @@ function shortStamp(value) {
               <input
                 v-model="query"
                 type="search"
-                :placeholder="t('Ник, класс, навык или ID')"
-                :aria-label="t('Ник, класс, навык или ID')"
+                :placeholder="searchLabel"
+                :aria-label="searchLabel"
+                :aria-describedby="namesUnavailable ? 'ladder-name-availability' : undefined"
               />
               <details class="stat-limits">
                 <summary>
@@ -909,7 +921,7 @@ function shortStamp(value) {
                 </summary>
                 <label
                   v-for="[field, title] in columns.filter(
-                    ([id]) => !['rank', 'hero', 'main_skill'].includes(id),
+                    ([id]) => !['rank', 'class_rank', 'hero', 'main_skill'].includes(id),
                   )"
                   :key="field"
                   class="ehp-filter"
@@ -935,6 +947,9 @@ function shortStamp(value) {
             <strong
               >{{ t('Персонажи') }} <small>{{ fmt(list.length) }}</small></strong
             >
+            <small v-if="namesUnavailable" id="ladder-name-availability" class="name-availability">
+              {{ t('В публичном рейтинге этой лиги нет имён. Ищите по классу, навыку или ID.') }}
+            </small>
           </header>
           <table>
             <thead>
@@ -944,7 +959,13 @@ function shortStamp(value) {
                   :key="field"
                   :aria-sort="order === field ? (ascending ? 'ascending' : 'descending') : 'none'"
                 >
-                  <button class="sim-sort" @click="sortBy(field)">
+                  <button
+                    class="sim-sort"
+                    :class="{ 'class-rank-sort': field === 'class_rank' }"
+                    :aria-label="field === 'class_rank' ? t('Место в классе') : undefined"
+                    :title="field === 'class_rank' ? t('Место в классе') : undefined"
+                    @click="sortBy(field)"
+                  >
                     {{ field === 'rupture_level' ? t('Разлом') : title }}
                     {{ order === field ? (ascending ? '↑' : '↓') : '↕' }}
                   </button>
@@ -962,6 +983,7 @@ function shortStamp(value) {
               </tr>
               <tr v-for="h in visibleHeroes" :key="h.hero">
                 <td>{{ h.rank }}</td>
+                <td class="class-rank">{{ classRank(h) ?? '—' }}</td>
                 <td>
                   <button
                     class="character-label"
@@ -2465,6 +2487,22 @@ summary {
 }
 .build-results td {
   padding: 8px 6px;
+}
+.build-results .class-rank-sort,
+.build-results .class-rank {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.build-results .class-rank-sort {
+  justify-content: center;
+  padding-inline: 5px;
+  white-space: normal;
+  min-width: 6ch;
+}
+.name-availability {
+  color: #b9c9d2;
+  min-width: 0;
+  white-space: normal;
 }
 .lad-meta > summary::after,
 .meta-extra > summary::after {

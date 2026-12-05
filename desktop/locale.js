@@ -206,6 +206,10 @@ for (const line of `
 Фильтры билдов|Build filters|构筑筛选|빌드 필터
 Рейтинг|Rankings|排名|순위
 Индекс экипировки|Equipment index|装备索引|장비 색인
+№ в классе|Class #|职业排名|직업 순위
+Место в классе|Class rank|职业排名|직업 순위
+Класс, навык или ID|Class, skill or ID|职业、技能或 ID|직업, 스킬 또는 ID
+В публичном рейтинге этой лиги нет имён. Ищите по классу, навыку или ID.|This league’s public ladder does not include names. Search by class, skill, or ID.|本联赛的公开排行榜不包含昵称。请按职业、技能或 ID 搜索。|이 리그의 공개 순위에는 닉네임이 없습니다. 직업, 스킬 또는 ID로 검색하세요.
 Ник, класс, навык или ID|Name, class, skill or ID|昵称、职业、技能或 ID|닉네임, 직업, 스킬 또는 ID
 Персонажи|Characters|角色|캐릭터
 Персонаж|Character|角色|캐릭터
