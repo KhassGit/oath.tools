@@ -8,6 +8,7 @@ const saved = {
   time: '2026-12-05T05:35:00Z',
   rows: [['item', '', 'Rare', 'Boots', 'gold', 9, 8, 5]],
   capped: true,
+  source: 'archive',
 };
 const live = { date: liveAt, marketRows: [], lootQuotes: { league: leagueId }, capped: false };
 
@@ -29,5 +30,18 @@ test('a successful empty snapshot is authoritative and retains its own timestamp
     time: liveAt,
     rows: [],
     capped: false,
+    source: 'scanner',
+  });
+});
+
+test('chooses by actual timestamp, keeps newer snapshots, and prefers live at equal instants', () => {
+  const older = { ...live, date: '2026-12-05T08:30:00+03:00' };
+  const same = { ...live, date: '2026-12-05T08:35:00+03:00' };
+  assert.deepEqual(selectMarketSnapshot(older, saved, leagueId), saved);
+  assert.deepEqual(selectMarketSnapshot(same, saved, leagueId), {
+    time: same.date,
+    rows: [],
+    capped: false,
+    source: 'scanner',
   });
 });

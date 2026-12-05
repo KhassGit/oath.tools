@@ -1,17 +1,18 @@
-function snapshot(time, rows, capped) {
+function snapshot(time, rows, capped, source) {
   return typeof time === 'string' && Number.isFinite(Date.parse(time)) && Array.isArray(rows)
-    ? { time, rows, capped: Boolean(capped) }
+    ? { time, rows, capped: Boolean(capped), source }
     : null;
 }
 
 export function selectMarketSnapshot(catalog, saved, leagueId) {
   // Scanner state can contain an empty startup message, a foreign cache or
   // a manual exchange-rate timestamp. None is a live offers snapshot.
+  // The renderer only passes history loaded for this market league.
+  const stored = leagueId ? snapshot(saved?.time, saved?.rows, saved?.capped, 'archive') : null;
   const source = catalog?.lootQuotes;
   if (leagueId && source?.league === leagueId && !source.offline) {
-    const live = snapshot(catalog.date, catalog.marketRows, catalog.capped);
-    if (live) return live;
+    const live = snapshot(catalog.date, catalog.marketRows, catalog.capped, 'scanner');
+    if (live && (!stored || Date.parse(live.time) >= Date.parse(stored.time))) return live;
   }
-  // The renderer only passes history loaded for this market league.
-  return leagueId ? snapshot(saved?.time, saved?.rows, saved?.capped) : null;
+  return stored;
 }

@@ -77,6 +77,7 @@ with tempfile.TemporaryDirectory(prefix="oath-check-") as directory:
         )
     )
     if os.name == "nt":
+        checks.append((ROOT, [PYTHON, "tests/test_market_snapshot.py"]))
         sys.pycache_prefix = env["PYTHONPYCACHEPREFIX"]
         sys.path.insert(0, str(ROOT / "scanner"))
         from catalog import item_dir
