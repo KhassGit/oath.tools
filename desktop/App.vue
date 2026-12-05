@@ -656,6 +656,7 @@ onMounted(() => {
           :display="display"
           :empty-price-reason="emptyPriceReason"
           :selected-count="selectedCount"
+          :emberforged-only="Boolean(exactUnique && /^Emberforged /i.test(item.title))"
           :exact-count="
             item.uid && !display.length
               ? item.rows?.filter((row) =>

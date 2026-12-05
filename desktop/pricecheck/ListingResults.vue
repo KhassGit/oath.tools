@@ -16,6 +16,7 @@ const props = defineProps({
   emptyPriceReason: { type: String, default: '' },
   selectedCount: { type: Number, default: undefined },
   exactCount: { type: Number, default: undefined },
+  emberforgedOnly: Boolean,
   coins: { type: Array, default: undefined },
   countSeller: { type: Number, default: undefined },
   showConversions: Boolean,
@@ -221,7 +222,9 @@ function inspectLot(row, event) {
             ? t('Фильтр цены исключил все подходящие лоты.')
             : exactCount
               ? t('В снимке есть лоты этого уника. Текущий поиск их не показывает.')
-              : t('В полученном снимке нет совпадений.')
+              : emberforgedOnly
+                ? t('В снимке рынка нет предложений именно для этой Emberforged-версии.')
+                : t('В полученном снимке нет совпадений.')
       }}
       <button v-if="exactCount" type="button" @click="$emit('showExact')">
         {{ t('Показать все лоты этого уника') }}

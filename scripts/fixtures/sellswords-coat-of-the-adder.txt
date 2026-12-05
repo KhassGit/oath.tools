@@ -1,0 +1,13 @@
+Sellsword's Coat of the Adder
+Rarity: Magic  ·  Chest
+Base Grade: 63, 105% of the base
+Armour: 61
+Evasion Rating: 61
+Armour from: base 58 · Grade 105%
+Evasion Rating from: base 58 · Grade 105%
+--------
+Gain 3 Life per enemy killed
+--------
++34% to Poison Resistance
+--------
+Forge Potential  35 / 35

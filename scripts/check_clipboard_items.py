@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scanner"))
 import pricecheck as p
-from catalog import BASE_FILTERS, BASE_IMPLICITS, BASE_TAGS, BASE_TYPES, item_dir
+from catalog import BASE_FILTERS, BASE_IMPLICITS, BASE_TYPES, item_dir
 from clipboard_item import parse_item, roll_bonus
 
 
@@ -184,20 +184,69 @@ Forge Potential 41 / 41"""
         self.assertEqual(item["rolls"]["+X to Strength"], ["41"])
         self.assertEqual(len(item["implicit"]), 2)
 
-    def test_decorated_special_bases_with_game_type_names(self):
+    def test_sellswords_coat_real_magic_export(self):
+        from unittest.mock import patch
+
+        import service
+
+        sample = (
+            Path(__file__).parent / "fixtures" / "sellswords-coat-of-the-adder.txt"
+        ).read_text(encoding="utf-8")
+        base = "brigandine_chest_9"
+        rows = [
+            [key, "", "Magic", {}, {"gloomsilver": 1}, "", 70, 1, None]
+            for key in ("brigandine_chest_8", base)
+        ]
+        with (
+            patch.object(p, "foreground_game", return_value=True),
+            patch("clipboard_item.fresh_text", return_value=sample),
+            patch.object(service, "market", (None, rows)),
+            patch.object(service, "emit") as send,
+        ):
+            service.capture()
+        self.assertEqual(send.call_args.args, ("item",))
+        item = send.call_args.kwargs
+        self.assertEqual(
+            (item["base"], item["rarity"], item["baseGrade"]), (base, "Magic", 63)
+        )
+        self.assertEqual([row[0] for row in item["rows"]], [base])
+        self.assertEqual(item["implicit"], ["Gain 3 Life per enemy killed"])
+        self.assertEqual(item["rolls"], {"+X% to Poison Resistance": ["34"]})
+
+    def test_decorated_bases_with_game_type_names(self):
+        # Generated labels are deliberately not item names themselves. "Runed"
+        # would collide with real bases such as Runed Hatchet and Runed Kris.
         for key, name in p.BASE.items():
-            if not BASE_TAGS.get(key, set()).intersection(
-                ("CoreTouched", "GnomeMade", "DwarvenRune")
-            ):
+            slot = BASE_FILTERS.get(key, [""])[0]
+            if not slot or key.startswith(("rune_", "matpack_")):
                 continue
-            category = BASE_TYPES[key]
+            category = BASE_TYPES.get(key, "")
             if category == "DwarvenRune":
                 category = "Dwarven Rune"
-            with self.subTest(key=key):
-                result = parse(
-                    f"Runed {name} of the Giant\nRarity: Magic \u00b7 {category}"
-                )
-                self.assertEqual(result[:3], (key, "", "Magic"))
+            for item_type in sorted({slot, category} - {""}):
+                for title in (
+                    f"Testprefixed {name}",
+                    f"{name} of the Testsuffix",
+                    f"Testprefixed  {name}  of the Testsuffix",
+                ):
+                    with self.subTest(key=key, item_type=item_type, title=title):
+                        result = parse(f"{title}\nRarity: Magic  ·  {item_type}")
+                        self.assertEqual(result[:3], (key, "", "Magic"))
+
+    def test_overlapping_bases_never_silently_change_identity(self):
+        for title, slot, expected in [
+            ("Hatchet of the Adder", "One-Handed Axe", "axe1h_1"),
+            ("Runed Hatchet of the Adder", "One-Handed Axe", "axe1h_5"),
+            ("Kris of the Adder", "Dagger", "dagger_5"),
+            ("Runed Kris of the Adder", "Rune Dagger", "rune_dagger_1"),
+            ("Runed Kris of the Adder", "MainHand", "rune_dagger_1"),
+            ("Runed Kris of the Adder", "Dagger", None),
+            ("Sellsword's Coat of the Adder", "Helm", None),
+            ("Ashen Sellsword's Coat of the Adder", "Chest", None),
+        ]:
+            with self.subTest(title=title, slot=slot):
+                result = parse(f"{title}\nRarity: Magic · {slot}")
+                self.assertEqual(result[0] if result else None, expected)
 
     def test_pricecheck_entry_point(self):
         from unittest.mock import patch
@@ -341,6 +390,46 @@ Forge Potential 41 / 41"""
         parsed = parse(sample)
         self.assertEqual(parsed[1:4], ("gravecut", "Unique", "Emberforged Gravecut"))
         self.assertEqual(parsed[4], ["Adds 43 to 96 Physical Damage"])
+
+    def test_emberforged_deepwarden_keeps_mods_separate_from_patch_metadata(self):
+        from unittest.mock import patch
+
+        import service
+
+        forged = (
+            Path(__file__).parent / "fixtures" / "emberforged-deepwarden-lantern.txt"
+        ).read_text(encoding="utf-8")
+        ordinary = forged.removeprefix("Emberforged ").replace(
+            "Emberforged: raised to the Core's measure\n", ""
+        )
+        for sample in (forged, ordinary):
+            with (
+                self.subTest(forged=sample == forged),
+                patch.object(p, "foreground_game", return_value=True),
+                patch("clipboard_item.fresh_text", return_value=sample),
+                patch.object(service, "market", (None, [])),
+                patch.object(service, "emit") as send,
+            ):
+                service.capture()
+                self.assertEqual(send.call_args.args, ("item",))
+                item = send.call_args.kwargs
+                self.assertEqual(
+                    (item["base"], item["uid"], item["rarity"]),
+                    ("onyx_amulet", "deepwarden_lantern", "Unique"),
+                )
+                self.assertEqual(item["title"], sample.splitlines()[0])
+                self.assertTrue(item["olderRoll"])
+                self.assertEqual(item["implicit"], ["+12 to all Attributes"])
+                self.assertEqual(
+                    item["rolls"],
+                    {
+                        "+X to maximum Life": ["100"],
+                        "X% increased Area Damage": ["89"],
+                        "+X% to all Elemental Resistances": ["18"],
+                    },
+                )
+                self.assertEqual(len(item["lines"]), 4)
+                self.assertTrue(item["lines"][-1].startswith("Enemies you kill"))
 
     def test_older_roll_survives_refresh_and_clears_on_next_scan(self):
         from unittest.mock import patch
