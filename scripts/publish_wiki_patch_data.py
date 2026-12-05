@@ -1,0 +1,193 @@
+"""Plan or verify publication of a versioned, public Wiki archive comparison."""
+
+import argparse
+import json
+import math
+import re
+import unicodedata
+from pathlib import Path
+
+from build_wiki_patch_data import read_document
+from game_data_monitor import GAME, utc
+
+# Bootstrap once from the reviewed build bundled with the compatible app.
+# Do not follow the separately updated alert monitor baseline.
+SEED = {"game_build": 102, "game_data_updated_at": "2026-12-04T16:17:59Z"}
+SCHEMA = "patch-data-v1"
+CAP = 256 * 1024
+MAX_ROWS = 200
+TABLES = {
+    "skills": {"skills.json", "late2.json"},
+    "supports": {"supports.json"},
+    "passives": {"passive_tree.json"},
+    "oath_masteries": {"oath_masteries.json"},
+}
+
+
+def build(value):
+    if type(value) is not int or not 1 <= value <= 999999:
+        raise ValueError("Invalid official build")
+    return value
+
+
+def target(version, index):
+    current = build(index["game_build"])
+    hotfix = index["hotfix"]
+    files = index.get("files")
+    required_files = set().union(*TABLES.values())
+    if (
+        version.get("schema") != 1
+        or index.get("schema") != 2
+        or type(hotfix) is not int
+        or not 0 <= hotfix <= 9999
+        or index.get("build_pending") is not False
+        or not isinstance(files, list)
+        or not all(isinstance(name, str) for name in files)
+        or not required_files.issubset(files)
+        or not isinstance(index.get("data_hash"), str)
+        or not re.fullmatch(r"[a-f0-9]{16,64}", index["data_hash"])
+        or index.get("archive") != f"v1/static/b{current}"
+        or version["game_data"].get("game_build") != current
+        or version["game_data"].get("patch") != index["patch"]
+    ):
+        raise ValueError("Official archive metadata has not converged")
+    utc(index["game_data_updated_at"])
+    return current
+
+
+def text(value, limit, *, blank=False):
+    return (
+        isinstance(value, str)
+        and (blank or bool(value.strip()))
+        and not any(unicodedata.category(char) in {"Cc", "Cf", "Cs"} for char in value)
+        and len(value.encode("utf-16-le")) // 2 <= limit
+    )
+
+
+def scalar(value):
+    return (
+        type(value) is bool
+        or (type(value) in (float, int) and math.isfinite(value))
+        or text(value, 600, blank=True)
+    )
+
+
+def check_rows(data):
+    rows = data.get("changes")
+    total = data.get("totalChanges")
+    if (
+        not isinstance(rows, list)
+        or len(rows) > MAX_ROWS
+        or type(total) is not int
+        or total < len(rows)
+        or data.get("truncated") is not (total > len(rows))
+    ):
+        raise ValueError("Malformed archive comparison totals")
+    seen = set()
+    for row in rows:
+        if (
+            not isinstance(row, dict)
+            or not set(row).issubset(
+                {"table", "file", "id", "name", "field", "before", "after"}
+            )
+            or row.get("table") not in TABLES
+            or row.get("file") not in TABLES[row["table"]]
+            or not text(row.get("id"), 160)
+            or not text(row.get("field"), 200)
+            or ("name" in row and not text(row["name"], 240))
+            or not scalar(row.get("before"))
+            or not scalar(row.get("after"))
+            or (
+                (type(row["before"]) is bool) == (type(row["after"]) is bool)
+                and row["before"] == row["after"]
+            )
+        ):
+            raise ValueError("Malformed archive comparison row")
+        key = row["table"], row["file"], row["id"], row["field"]
+        if key in seen:
+            raise ValueError("Duplicate archive comparison row")
+        seen.add(key)
+
+
+def publication(path):
+    if path is None or not path.is_file():
+        return None
+    with path.open("rb") as stream:
+        raw = stream.read(CAP + 1)
+    if len(raw) > CAP:
+        raise ValueError("Archive comparison exceeds the public size limit")
+    data = json.loads(raw)
+    if (
+        not isinstance(data, dict)
+        or set(data)
+        != {
+            "schema",
+            "source",
+            "granularity",
+            "from",
+            "to",
+            "changes",
+            "totalChanges",
+            "truncated",
+        }
+        or data.get("schema") != SCHEMA
+        or data.get("source") != "official-game-archive"
+        or data.get("granularity") != "archive-endpoints"
+    ):
+        raise ValueError("Unsupported archive comparison")
+    check_rows(data)
+    before = build(data["from"]["build"])
+    after = build(data["to"]["build"])
+    if before >= after:
+        raise ValueError("Archive comparison did not advance")
+    for endpoint, number in (("from", before), ("to", after)):
+        item = data[endpoint]
+        if (
+            set(item) != {"build", "url", "hotfix"}
+            or item["hotfix"] is not None
+            or item["url"] != f"{GAME}static/b{number}/game_data/"
+        ):
+            raise ValueError("Unexpected archive URL or hotfix")
+    return before, after
+
+
+def plan(version, index, current, baseline):
+    before = current[1] if current else build(baseline["game_build"])
+    after = target(version, index)
+    if "game_data_updated_at" in baseline and utc(index["game_data_updated_at"]) < utc(
+        baseline["game_data_updated_at"]
+    ):
+        raise ValueError("Official data revision would regress the reviewed baseline")
+    if after < before:
+        raise ValueError("Official game build would regress the public feed")
+    return (before, after) if after > before else None
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--previous", type=Path)
+    parser.add_argument("--verify", type=Path)
+    parser.add_argument("--from-build", type=int)
+    parser.add_argument("--to-build", type=int)
+    args = parser.parse_args()
+    try:
+        prior = publication(args.previous)
+        version = read_document(GAME + "version.json", CAP)
+        index = read_document(GAME + "game-data/index.json", CAP)
+        pair = plan(version, index, prior, SEED)
+        if args.verify:
+            expected = build(args.from_build), build(args.to_build)
+            if publication(args.verify) != expected:
+                raise ValueError("Wrong official build pair in staged comparison")
+            if expected != pair:
+                raise ValueError(
+                    "Official or published archive advanced during staging"
+                )
+        elif pair:
+            print(*pair)
+    except (OSError, KeyError, TypeError, ValueError) as error:
+        parser.exit(1, f"Could not plan or verify archive publication: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

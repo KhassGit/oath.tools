@@ -1,0 +1,143 @@
+name: Wiki official archive comparison
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/wiki-patch-data.yml'
+      - 'scripts/build_wiki_patch_data.py'
+      - 'scripts/game_data_monitor.py'
+      - 'scripts/verify-wiki-patch-data.mjs'
+      - 'desktop/guides/patchArchiveFeed.mjs'
+      - 'desktop/guides/patchFeedClient.mjs'
+      - 'desktop/tests/patchArchiveFeed.test.mjs'
+      - 'scripts/publish_wiki_patch_data.py'
+      - 'tests/test_publish_wiki_patch_data.py'
+      - 'tests/test_build_wiki_patch_data.py'
+  schedule:
+    - cron: '16,46 * * * *'
+  workflow_dispatch:
+    inputs:
+      publish:
+        type: boolean
+        default: false
+        description: Publish verified official archive data (not editorial patch notes)
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wiki-patch-data-${{ github.event_name == 'pull_request' && github.ref || 'live' }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      before: ${{ steps.stage.outputs.before }}
+      after: ${{ steps.stage.outputs.after }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test desktop/tests/patchArchiveFeed.test.mjs
+      - run: python3 -m unittest discover -s tests -p 'test_*wiki_patch_data.py'
+      - name: Compare exact public archives
+        id: stage
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref=refs/heads/wiki-patch-data
+          previous="$RUNNER_TEMP/previous-wiki-patch-data.json"
+          if git ls-remote --exit-code origin "$ref" >/dev/null; then
+            git fetch --no-tags --depth=1 origin "$ref"
+            git show FETCH_HEAD:patch-data-v1.json > "$previous"
+          else
+            [ "$?" -eq 2 ]
+          fi
+          pair=$(python3 scripts/publish_wiki_patch_data.py --previous "$previous")
+          if [ -z "$pair" ]; then
+            echo "No newer comparable official archive."
+            exit 0
+          fi
+          [[ "$pair" =~ ^([0-9]{1,6})\ ([0-9]{1,6})$ ]]
+          before=${BASH_REMATCH[1]}
+          after=${BASH_REMATCH[2]}
+          file="$RUNNER_TEMP/staged-wiki/patch-data-v1.json"
+          mkdir -p "$(dirname "$file")"
+          python3 scripts/build_wiki_patch_data.py --from-build "$before" --to-build "$after" --out "$file"
+          python3 scripts/publish_wiki_patch_data.py --previous "$previous" --verify "$file" \
+            --from-build "$before" --to-build "$after"
+          node scripts/verify-wiki-patch-data.mjs "$file"
+          printf 'before=%s\nafter=%s\n' "$before" "$after" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.stage.outputs.after != ''
+        with:
+          name: verified-wiki-patch-data
+          path: ${{ runner.temp }}/staged-wiki/patch-data-v1.json
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: verify
+    if: >-
+      github.repository == 'KhassGit/oath.tools' &&
+      github.ref == 'refs/heads/main' &&
+      needs.verify.outputs.after != '' &&
+      (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-wiki-patch-data
+          path: ${{ runner.temp }}/verified-wiki
+      - name: Publish only the validated comparison and keep its archive
+        env:
+          BEFORE: ${{ needs.verify.outputs.before }}
+          AFTER: ${{ needs.verify.outputs.after }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$BEFORE" =~ ^[0-9]{1,6}$ && "$AFTER" =~ ^[0-9]{1,6}$ ]]
+          ref=refs/heads/wiki-patch-data
+          previous="$RUNNER_TEMP/previous-wiki-patch-data.json"
+          file="$RUNNER_TEMP/verified-wiki/patch-data-v1.json"
+          exists=false
+          if git ls-remote --exit-code origin "$ref" >/dev/null; then
+            exists=true
+            git fetch --no-tags --depth=1 origin "$ref"
+            git show FETCH_HEAD:patch-data-v1.json > "$previous"
+          else
+            [ "$?" -eq 2 ]
+          fi
+          python3 scripts/publish_wiki_patch_data.py --previous "$previous" --verify "$file" \
+            --from-build "$BEFORE" --to-build "$AFTER"
+          node scripts/verify-wiki-patch-data.mjs "$file"
+          if [ "$exists" = true ]; then
+            git switch --detach FETCH_HEAD
+          else
+            git switch --orphan wiki-patch-data
+          fi
+          mkdir -p history
+          archived="history/$BEFORE-$AFTER.json"
+          if [ -e "$archived" ]; then
+            cmp "$archived" "$file"
+          else
+            cp "$file" "$archived"
+          fi
+          cp "$file" patch-data-v1.json
+          git add -- patch-data-v1.json "$archived"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Publish official archive comparison $BEFORE to $AFTER"
+          git push origin "HEAD:$ref"
