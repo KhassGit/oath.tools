@@ -74,9 +74,9 @@ test('fresh Ctrl+D scan filters the premium helm, preserves manual checks and do
       labels.map((label, i) => [
         label,
         [
-          ['T1', ''],
-          ['T2', ''],
-          ['T1', ''],
+          ['≈T1', ''],
+          ['≈T2', ''],
+          ['≈T1', ''],
         ][i],
       ]),
     ),
@@ -92,6 +92,25 @@ test('fresh Ctrl+D scan filters the premium helm, preserves manual checks and do
   search.statGroups.value[0].rules.find((rule) => rule.label === labels[2]).disabled = false;
   search.receiveSearchEvent({ ...item, background: true });
   assert.deepEqual(active(), [labels[0], labels[2]]);
+  const riven = 'X% increased Energy Shield';
+  search.receiveSearchEvent({ kind: 'scanning' });
+  search.receiveSearchEvent({
+    ...item,
+    rows: [
+      [base, '', 'Rare', { skill_level: [2] }, { gloomsilver: 7 }, 'T1 fixture', 80, 1],
+      [base, '', 'Rare', { riven95_defence_inc: [125] }, { gloomsilver: 8 }, 'T0 fixture', 80, 1],
+    ],
+    mods: { ...item.mods, [riven]: ['riven95_defence_inc'] },
+    rolls: { ...item.rolls, [riven]: ['118'] },
+    sides: { ...item.sides, [riven]: 'Prefix' },
+    tiers: { ...item.tiers, [riven]: ['≈T0', '116–132'] },
+  });
+  assert.deepEqual(active(), [riven]);
+  // One comparable survives the full listing filter, not just the checked-state UI.
+  assert.deepEqual(
+    search.display.value.map((row) => row[5]),
+    ['T0 fixture'],
+  );
   search.receiveSearchEvent({ ...item, source: 'trade' });
   assert.deepEqual(active(), []);
 });

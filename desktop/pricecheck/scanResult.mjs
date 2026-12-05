@@ -37,9 +37,13 @@ export function priceByIdentity({ uid, base = '', rarity }) {
   return Boolean(uid) || (!['Rare', 'Magic'].includes(rarity) && /^(?:rune_|matpack_)/.test(base));
 }
 
+function hasObservedTier(rule, tier) {
+  return rule.observedTier?.[0]?.replace(/^[≈?]/, '') === tier;
+}
+
 export function selectRareTierZero(rules, rarity) {
   if (rarity !== 'Rare') return;
-  const tierZero = rules.filter((rule) => ['T0', '≈T0'].includes(rule.observedTier?.[0]));
+  const tierZero = rules.filter((rule) => hasObservedTier(rule, 'T0'));
   if (!tierZero.length) return;
   for (const rule of rules) {
     rule.disabled = !tierZero.includes(rule);
@@ -66,7 +70,7 @@ const premiumComparisonAffixes = new Set([
 export function selectInitialPriceCheckRules(rules, item) {
   // Keep the existing Riven isolation even on a premium base.
   if (item.rarity !== 'Rare') return;
-  if (rules.some((rule) => ['T0', '?T0'].includes(rule.observedTier?.[0]))) {
+  if (rules.some((rule) => hasObservedTier(rule, 'T0'))) {
     selectRareTierZero(rules, item.rarity);
     return;
   }
@@ -75,7 +79,7 @@ export function selectInitialPriceCheckRules(rules, item) {
     const isUsefulT1 =
       !rule.implicit &&
       ['Prefix', 'Suffix'].includes(rule.side) &&
-      ['T1', '?T1'].includes(rule.observedTier?.[0]) &&
+      hasObservedTier(rule, 'T1') &&
       rule.ids?.length > 0 &&
       rule.ids.every((id) => premiumComparisonAffixes.has(id.replace(/^riven95_/, '')));
     rule.disabled = !isUsefulT1;
