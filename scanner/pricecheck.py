@@ -16,6 +16,7 @@ from datetime import datetime
 from functools import lru_cache
 
 from market_transport import PAGE_PARALLELISM, MarketTransport, fetch_pages, retry_after
+from riven_growth import growth_factor
 from tier_badges import read_badges
 from verify_badges import verify_badges
 
@@ -123,6 +124,11 @@ def compact(x):
         },
         it.get("forged79"),
         normalized_listing_time(x.get("listed_at")),
+        {
+            a["affixId"].lower(): factor
+            for a in it.get("affixes", [])
+            if (factor := growth_factor(a["affixId"], a.get("rivenGrowNG"))) is not None
+        },
     ]
 
 
@@ -217,7 +223,7 @@ def download(cache):
         if (
             cached_time == generated
             and len(cache[1]) == total
-            and all(len(row) >= 15 for row in cache[1])
+            and all(len(row) >= 16 for row in cache[1])
             and cache[2] == idx.get("capped")
             and cache[4] == league["starts_at"]
         ):
@@ -630,9 +636,64 @@ def riven_bounds():
     return bounds
 
 
-def recover_badged_rolls(image, left, stop, tier_marks, explicit):
+# Only the defensive families corroborated in official live item data. Neither
+# the unscaled catalogue maximum nor an estimated source tier is a tooltip cap.
+GROWN_RIVEN_OCR_IDS = (
+    "life",
+    "es_local_small",
+    "evasion_local_small",
+    "armour_local_small",
+    "es_global",
+    "life_pct_ng",
+    "es_pct_ng",
+)
+
+
+def grown_riven_bounds(base):
+    from catalog import BASE_TAGS
+
+    tags = BASE_TAGS.get(base, set())
+    bounds = collections.defaultdict(list)
+    for mid in GROWN_RIVEN_OCR_IDS:
+        original = AFFIX_DEFS.get(mid, {})
+        riven = AFFIX_DEFS.get("riven95_" + mid, {})
+        if not tags.intersection(original.get("BaseTags", ())) or tags.intersection(
+            original.get("ExcludeTags", ())
+        ):
+            continue
+        name = search_template(label("", "riven95_" + mid))
+        ranks = riven.get("Tiers", ())
+        if name and len(ranks) == 1 and isinstance(ranks[0].get("Max"), (int, float)):
+            bounds[name].append(ranks[0]["Max"])
+    return {name: max(values) for name, values in bounds.items()}
+
+
+def over_riven_bound(name, values, bounds):
+    return name in bounds and len(values) == 1 and float(values[0]) > bounds[name]
+
+
+def exact_grown_riven_roll(text, bounds):
+    # No OCR repair of digits, missing words, glued words, or partial matches
+    # when the observed value is outside the static catalogue tier.
+    text = text.strip().lower().removeprefix("+")
+    text = re.sub(r"\s+", " ", text)
+    for name in bounds:
+        pattern = roll_pattern(name, PLURAL_TEMPLATES.get(name, name), False)
+        result = pattern.fullmatch(text) if pattern else None
+        if result:
+            values = tuple(v.replace(",", ".") for v in result.groups())
+            if re.fullmatch(r"[1-9][0-9]*", values[0]) and over_riven_bound(
+                name, values, bounds
+            ):
+                return name, values
+    return None
+
+
+def recover_badged_rolls(image, left, stop, tier_marks, explicit, *, excluded=()):
     """Read the badge row independently when the main pass missed its T0 roll."""
     for y in sorted({round(y) for y, tier in tier_marks if tier == "0"}):
+        if any(abs(y - mark) <= 6 for mark in excluded):
+            continue
         nearby = [line for line in explicit if re.search(r"\bT0\b", line)]
         if len(nearby) == 1 and sum(t == "0" for _, t in tier_marks) == 1:
             known = detected_rolls(nearby, riven_templates())
@@ -719,6 +780,7 @@ def item_lines(lines, index, image=None, base="", body_left=None, warnings=None)
                 stop = y
                 break
     tier_marks = []
+    exact_t0_marks = []
     for line in lines:
         if not (
             top < pos(line["y"]) < stop and left + 120 < pos(line["x"]) < left + 475
@@ -727,8 +789,12 @@ def item_lines(lines, index, image=None, base="", body_left=None, warnings=None)
         match = re.match(r"^(?:T|1)([0-9IlL])\s*(?:\[|$)", line["text"], re.IGNORECASE)
         if match:
             tier_marks.append((pos(line["y"]), match[1] if match[1].isdigit() else "1"))
+            if match[0].upper().startswith("T0"):
+                exact_t0_marks.append(pos(line["y"]))
     if image is not None:
-        tier_marks.extend(read_badges(image, left, top, stop, recognize, pos))
+        badges = read_badges(image, left, top, stop, recognize, pos)
+        tier_marks.extend(badges)
+        exact_t0_marks.extend(y for y, tier in badges if tier == "0")
     explicit = []
     implicit = []
     body = []
@@ -858,20 +924,44 @@ def item_lines(lines, index, image=None, base="", body_left=None, warnings=None)
             body.append((y, text))
         (implicit if blue else explicit).append(text)
     if image is not None:
+        grown = grown_riven_bounds(base)
         marks = {}
         primary = detected_rolls(explicit, riven_templates(), marks)
         for text in compact_riven_lines(image, left, top, stop):
             labels = detected_rolls([text], riven_templates())
             if any(
-                marks.get(label, [""])[0] != "T0"
-                or (
-                    len(primary[label][0]) > len(values[0])
-                    and primary[label][0].endswith(values[0])
+                (
+                    marks.get(label, [""])[0] != "T0"
+                    or (
+                        len(primary[label][0]) > len(values[0])
+                        and primary[label][0].endswith(values[0])
+                    )
                 )
+                and not over_riven_bound(label, values, grown)
+                and not over_riven_bound(label, primary.get(label, ()), grown)
                 for label, values in labels.items()
             ):
                 explicit.insert(0, text)
-        recover_badged_rolls(image, left, stop, tier_marks, explicit)
+
+        def has_grown_roll(matches):
+            return any(
+                over_riven_bound(name, values, grown)
+                for name, values in matches.items()
+            )
+
+        potential_rows = [
+            y
+            for y, text in body
+            if grown and has_grown_roll(detected_rolls([text], grown))
+        ]
+        grown_mark_rows = {
+            y
+            for y, tier in tier_marks
+            if tier == "0" and any(abs(y - yy) <= 8 for yy in potential_rows)
+        }
+        recover_badged_rolls(
+            image, left, stop, tier_marks, explicit, excluded=grown_mark_rows
+        )
         if warnings is not None:
             from catalog import BASE_FILTERS, search_template
 
@@ -915,6 +1005,9 @@ def item_lines(lines, index, image=None, base="", body_left=None, warnings=None)
                 parse,
                 pos,
                 valid,
+                grown_candidate=has_grown_roll,
+                exact_grown=lambda text: exact_grown_riven_roll(text, grown),
+                exact_t0_marks=exact_t0_marks,
             )
             explicit[:0] = verified
             warnings.extend(missing)

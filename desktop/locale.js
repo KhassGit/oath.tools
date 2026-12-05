@@ -314,6 +314,8 @@ Ctrl+D занят другим приложением.|Ctrl+D is in use by anoth
 Лотов|Listings|挂单数|매물 수
 Цена от|From|起价|최저가
 Цены выставления|Asking prices|挂单价格|등록 가격
+Множитель Riven|Riven multiplier|裂隙倍率|균열 배율
+RT источника мода (оценка)|Mod source RT (estimate)|词缀来源 RT（估算）|속성 출처 RT (추정)
 Нет нового наблюдения цены|No new price observation|没有新的价格观测|새 가격 관측 없음
 Наблюдаемая медиана|Observed median|观测中位数|관측 중앙값
 Нет пригодной цены в снимке|No usable asking price in snapshot|快照中没有可用的挂单价格|스냅샷에 사용할 수 있는 등록 가격 없음

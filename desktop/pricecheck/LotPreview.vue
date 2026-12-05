@@ -1,7 +1,7 @@
 <script setup>
 import ItemArtwork from '../ItemArtwork.vue';
 import { computed, shallowRef, nextTick, onMounted } from 'vue';
-import { t } from '../locale';
+import { locale, t } from '../locale';
 import { itemIcon } from '../marketArt';
 import AffixBadge from '../AffixBadge.vue';
 import { formatTooltipRolls } from './tooltipRolls.mjs';
@@ -51,7 +51,17 @@ onMounted(() => window.oath.lotReady());
       <AffixBadge kind="Implicit" /> {{ formatTooltipRolls(line) }}
     </div>
     <div v-for="(mod, n) in payload.card.mods" :key="n" class="lot-affix">
-      <span>{{ formatTooltipRolls(mod.text) }}</span><span
+      <span class="lot-roll">
+        {{ formatTooltipRolls(mod.text) }}
+        <small v-if="mod.rivenGrowth">
+          {{ t('Множитель Riven') }} ×{{
+            mod.rivenGrowth.factor.toLocaleString(locale, { maximumFractionDigits: 3 })
+          }}
+          <template v-if="mod.rivenGrowth.estimatedRt != null">
+            · {{ t('RT источника мода (оценка)') }} ≈{{ mod.rivenGrowth.estimatedRt }}
+          </template>
+        </small> </span
+      ><span
         ><AffixBadge v-for="origin in mod.origins" :key="origin" :kind="origin" /><AffixBadge
           :kind="mod.kind" /></span
       ><b>{{ mod.rank }}</b>
@@ -74,6 +84,15 @@ onMounted(() => window.oath.lotReady());
   margin: 0;
   max-height: 100vh;
   box-shadow: none;
+}
+.lot-roll {
+  flex: 1;
+  min-width: 0;
+}
+.lot-roll small {
+  display: block;
+  margin-top: 3px;
+  color: #a4c7bf;
 }
 .listing-card header img {
   width: 48px;
