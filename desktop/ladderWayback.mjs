@@ -66,6 +66,12 @@ export function validateLadderSnapshot(payload, selected) {
   return payload;
 }
 
+export async function readLadderProfileView(heroId, readRankings) {
+  const index = await readRankings();
+  const hero = index.heroes.find((entry) => entry.hero === heroId);
+  return hero ? { index, hero } : null;
+}
+
 export function isExactLadderProfile(profile, hero, league) {
   const historical = Date.parse(hero.updated_at);
   const fraction = (value) =>

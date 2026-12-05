@@ -245,3 +245,24 @@ test('dressed two-hand builds need no off-hand, and accessory slots count toward
   const sparse = captured(date, [armor[0], extra[0], { ...armor[1], slot: 'OffHand' }]);
   assert.equal(confirmedEquipmentSlots(sparse.profile, sparse.row), 2);
 });
+
+test('the profile switches to the exact hero row, never a look-alike when absent', async () => {
+  const { readLadderProfileView } = await import('../ladderWayback.mjs');
+  const current = { hero: 'test', name: 'Same Name', rank: 7 };
+  const duplicate = { hero: 'other', name: 'Same Name', rank: 1 };
+  const historical = { ...current, rank: 29 };
+  const index = { time: old.time, heroes: [duplicate, historical] };
+  assert.deepEqual(await readLadderProfileView(current.hero, async () => index), {
+    index,
+    hero: historical,
+  });
+  assert.equal(
+    await readLadderProfileView(current.hero, async () => ({ heroes: [duplicate] })),
+    null,
+  );
+  await assert.rejects(
+    readLadderProfileView(current.hero, async () => {
+      throw Error('offline');
+    }),
+  );
+});
