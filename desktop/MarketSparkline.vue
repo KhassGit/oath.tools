@@ -1,7 +1,8 @@
 <script setup>
 import { localTime } from './localTime.mjs';
 import { t } from './locale';
-import { computed, ref, useId } from 'vue';
+import { computed, ref, useId, watchPostEffect } from 'vue';
+import { chartTooltipPosition } from './chartTooltipPosition.mjs';
 const props = defineProps({
   points: { type: Array, default: undefined },
   currency: { type: String, default: undefined },
@@ -10,6 +11,8 @@ const props = defineProps({
   large: Boolean,
 });
 const selected = ref(null);
+const cursor = ref(null);
+const readout = ref(null);
 const width = computed(() => (props.large ? 720 : 100));
 const height = computed(() => (props.large ? 128 : 26));
 const observations = computed(() =>
@@ -137,20 +140,52 @@ const stroke = computed(() =>
 function timestamp(day) {
   return localTime(Math.round(day * 86400000), props.locale);
 }
+function timestampIso(day) {
+  const date = new Date(Math.round(day * 86400000));
+  return Number.isFinite(date.getTime()) ? date.toISOString() : undefined;
+}
 function price(value) {
   return value.toLocaleString(props.locale, { maximumFractionDigits: 4 });
 }
 function move(event) {
   const box = event.currentTarget.getBoundingClientRect();
+  if (!box.width) return;
+  cursor.value = { x: event.clientX, y: event.clientY };
   const x = (width.value * (event.clientX - box.left)) / box.width;
   selected.value = chart.value.reduce(
     (best, p, i, a) => (Math.abs(p.x - x) < Math.abs(a[best].x - x) ? i : best),
     0,
   );
 }
+function clear() {
+  selected.value = cursor.value = null;
+}
+watchPostEffect((onCleanup) => {
+  const pointer = cursor.value;
+  const element = readout.value;
+  // Track the active sample so dimensions are measured after its copy changes.
+  if (!active.value || !pointer || !element) return;
+  function place() {
+    const box = element.getBoundingClientRect();
+    const pos = chartTooltipPosition(
+      pointer.x,
+      pointer.y,
+      box.width,
+      box.height,
+      document.documentElement.clientWidth,
+      document.documentElement.clientHeight,
+    );
+    element.style.left = pos.left + 'px';
+    element.style.top = pos.top + 'px';
+    element.style.visibility = 'visible';
+  }
+  place();
+  window.addEventListener('resize', place);
+  onCleanup(() => window.removeEventListener('resize', place));
+});
 </script>
 <template>
-  <div v-if="chart.length" class="spark" :class="{ large }" @pointerleave="selected = null">
+  <div v-if="chart.length" class="spark" :class="{ large }">
     <div v-if="large" class="scale" :class="{ flat: high === low }">
       <span>{{ price(high) }}</span><span v-if="high !== low">{{ price(low) }}</span>
     </div>
@@ -159,6 +194,8 @@ function move(event) {
       preserveAspectRatio="none"
       @pointermove="move"
       @pointerenter="move"
+      @pointerleave="clear"
+      @pointercancel="clear"
     >
       <defs>
         <linearGradient :id="fillId" x1="0" x2="0" y1="0" y2="1" gradientUnits="objectBoundingBox">
@@ -231,21 +268,25 @@ function move(event) {
         timestamp(chart.at(-1).day)
       }}</span>
     </div>
-    <span v-if="active" class="readout" role="tooltip"
-      >{{ timestamp(active.day) }}
-      <template v-if="active.y != null">
-        · <template v-if="large">{{ t('Медиана') }} </template>{{ price(active.price) }}
-        {{ currency }}</template
-      >
-      <template v-if="large">
-        <template v-if="active.minY != null">
-          · {{ t('Мин.') }} {{ price(active.minimum) }} {{ currency }}</template
-        >
-        <template v-if="active.count != null"
-          >· {{ t('Лотов') }} {{ active.count }}</template
-        ></template
-      ></span
-    >
+    <Teleport to="body">
+      <div v-if="active" ref="readout" class="readout" role="tooltip">
+        <time :datetime="timestampIso(active.day)">
+          {{ timestamp(active.day) }}
+        </time>
+        <div class="readout-values">
+          <span v-if="active.y != null">
+            <template v-if="large">{{ t('Медиана') }} </template>
+            <strong>{{ price(active.price) }} {{ currency }}</strong>
+          </span>
+          <span v-if="large && active.minY != null">
+            {{ t('Мин.') }} <strong>{{ price(active.minimum) }} {{ currency }}</strong>
+          </span>
+          <span v-if="large && active.count != null">
+            {{ t('Лотов') }} <strong>{{ active.count }}</strong>
+          </span>
+        </div>
+      </div>
+    </Teleport>
   </div>
   <span v-else>{{ t('Нет наблюдений') }}</span>
 </template>
@@ -291,29 +332,36 @@ svg {
   padding-top: 4px;
 }
 .readout {
-  position: absolute;
-  right: 0;
-  bottom: 100%;
-  z-index: 5;
+  position: fixed;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  z-index: 1100;
   pointer-events: none;
-  white-space: nowrap;
-  padding: 6px 9px;
+  user-select: none;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(300px, calc(100vw - 16px));
+  overflow-wrap: anywhere;
+  padding: 7px 10px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   box-shadow: 0 3px 12px #080f1855;
   border: 1px solid #53677a;
-  border-radius: 4px;
+  border-radius: 6px;
   background: #172130;
+  color: #adc2d1;
+}
+.readout time {
+  display: block;
+  margin-bottom: 4px;
+}
+.readout-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 9px;
+}
+.readout strong {
   color: #f0f3f5;
-}
-.large .readout {
-  box-sizing: border-box;
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  bottom: auto;
-  top: 0;
-}
-.readout {
-  user-select: none;
 }
 </style>
