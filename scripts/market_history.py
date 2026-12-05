@@ -17,6 +17,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 import brotli
+from market_wayback import record_wayback
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scanner"))
 from currency_quotes import exchange_rates, silver_price
@@ -212,6 +213,8 @@ def record(folder, league):
         "rows": [summarize(key, values) for key, values in sorted(groups.items())],
     }
     archive_hour(folder, snapshot, days.values())
+    if not record_wayback(pathlib.Path(folder), league, observed_at, index, listings):
+        print(f"{league}: retaining last valid lot observations", file=sys.stderr)
     days[str(day)] = snapshot
     file.write_text(json.dumps(days, separators=(",", ":")), encoding="utf8")
     print(stamp, len(groups), "series", len(days), "days")

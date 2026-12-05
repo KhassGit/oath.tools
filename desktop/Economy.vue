@@ -24,6 +24,7 @@ import MarketItemCard from './MarketItemCard.vue';
 import { exactNoOfferMatch, offerAbsence } from './marketCatalogMatch.mjs';
 import { useListingAge } from './useListingAge.js';
 import RecentMarketOffers from './RecentMarketOffers.vue';
+import MarketWayback from './MarketWayback.vue';
 import { marketItemQuote, selectMarketSnapshot } from './marketSnapshot.mjs';
 import { detailTrendPoints } from './pricecheck/trendSeries.mjs';
 import MarketSparkline from './MarketSparkline.vue';
@@ -889,6 +890,17 @@ onMounted(() => {
       </button>
       <h2>{{ t('Категории') }}</h2>
       <button
+        v-if="marketLeague"
+        :class="{ active: category === 'market-wayback' }"
+        @click="
+          back();
+          focus = null;
+          category = 'market-wayback';
+        "
+      >
+        {{ locale === 'ru' ? 'История лотов' : 'Market Wayback' }}
+      </button>
+      <button
         v-for="c in categories"
         :key="c"
         :class="{ active: c === category }"
@@ -934,7 +946,14 @@ onMounted(() => {
       class="market-content"
       @scroll="hover = null"
     >
-      <PersonalStats v-if="category === 'personal'" /><template
+      <MarketWayback
+        v-if="category === 'market-wayback' && marketLeague"
+        :key="marketLeague.id"
+        :league="marketLeague.id"
+        :market-name="marketName"
+        :locale="locale"
+        :item-name="name"
+      /><PersonalStats v-else-if="category === 'personal'" /><template
         v-else-if="category === 'Валюты' && !detail"
         ><h1>{{ t('Валюты') }}</h1>
         <p>
