@@ -294,6 +294,7 @@ const gearBonuses = computed(() => {
 });
 const equipped = (slot) => indexedGear.value.filter((x) => x.item.slot === slot);
 const occupiedSlots = computed(() => bodySlots.filter((slot) => equipped(slot).length));
+const noMainEquipment = computed(() => occupiedSlots.value.length === 0);
 const sparse = computed(() => occupiedSlots.value.length < 6);
 const beltPotions = computed(() => {
   const b = build.value || {};
@@ -1358,13 +1359,15 @@ function shortStamp(value) {
           </div>
         </div>
         <div
-          v-if="build && !viewingArchive && !priced.length && !approximated.length"
+          v-if="
+            build && !viewingArchive && !noMainEquipment && !priced.length && !approximated.length
+          "
           class="valuation-empty"
         >
           <strong>{{ locale === 'ru' ? 'Стоимость экипировки' : 'Gear value' }}</strong>
           <span>{{ emptyValuation }}</span>
         </div>
-        <div v-else-if="build && !viewingArchive" class="valuations">
+        <div v-else-if="build && !viewingArchive && !noMainEquipment" class="valuations">
           <section
             v-for="card in [
               { key: 'strict', title: 'По точным совпадениям', sum: total, count: priced.length },
@@ -1527,7 +1530,11 @@ function shortStamp(value) {
       <template v-if="build || archiveSummary"
         ><div class="equipment-heading">
           <h2>{{ t('Экипировка') }}</h2>
-          <button v-if="!viewingArchive" :aria-pressed="byPrice" @click="byPrice = !byPrice">
+          <button
+            v-if="!viewingArchive && !noMainEquipment"
+            :aria-pressed="byPrice"
+            @click="byPrice = !byPrice"
+          >
             {{
               byPrice
                 ? locale === 'ru'
@@ -1539,7 +1546,10 @@ function shortStamp(value) {
             }}
           </button>
         </div>
-        <p v-if="archiveSummary" class="snapshot-note">
+        <p
+          v-if="archiveSummary && (!noMainEquipment || hero.archive_state === 'unverified')"
+          class="snapshot-note"
+        >
           {{
             hero.archive_state === 'unverified'
               ? locale === 'ru'
@@ -1550,9 +1560,19 @@ function shortStamp(value) {
         </p>
         <div class="loadout">
           <div class="equipment-column">
-            <p v-if="archiveSummary && !indexedGear.length">
-              {{ t('Экипировка отсутствует в снимке.') }}
-            </p>
+            <div v-if="noMainEquipment" class="lad-empty-equipment">
+              <span class="lad-empty-equipment-icon" aria-hidden="true">◇</span>
+              <div>
+                <strong>{{ t('Основная экипировка не записана') }}</strong>
+                <p>
+                  {{
+                    extraGear.length
+                      ? t('Идолы и другие записанные предметы показаны отдельно ниже.')
+                      : t('Эта запись не содержит предметов в основных слотах.')
+                  }}
+                </p>
+              </div>
+            </div>
             <div v-else-if="!byPrice || archiveSummary" class="paperdoll" :class="{ sparse }">
               <small v-if="sparse" class="snapshot-note"
                 >{{ locale === 'ru' ? 'Основные слоты в снимке' : 'Gear slots in snapshot' }} ·
@@ -1604,7 +1624,10 @@ function shortStamp(value) {
                 }}<SlotPrice :estimate="estimates[i]" :rate="catalog.exchange?.rivenstone?.rate" />
               </button>
             </div>
-            <div v-if="!byPrice || archiveSummary" class="extra-slots">
+            <div
+              v-if="extraGear.length && (noMainEquipment || !byPrice || archiveSummary)"
+              class="extra-slots"
+            >
               <template v-for="(entries, kind) in accessoryGroups" :key="kind"
                 ><section v-if="entries.length">
                   <h3>
@@ -3355,5 +3378,37 @@ summary {
   width: 100%;
   height: 100%;
   max-height: 84px;
+}
+</style>
+
+<style scoped>
+.lad-empty-equipment {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--line, #364d5b);
+  border-radius: 9px;
+  background: var(--panel, #192831);
+}
+.lad-empty-equipment-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line, #364d5b);
+  border-radius: 8px;
+  color: var(--accent, #e1bc83);
+  font-size: 23px;
+  background: var(--surface, #16232c);
+}
+.lad-empty-equipment strong {
+  font-size: 14px;
+}
+.lad-empty-equipment p {
+  margin: 4px 0 0;
+  color: var(--muted, #adc0cb);
+  line-height: 1.4;
 }
 </style>
