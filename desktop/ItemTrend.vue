@@ -131,10 +131,15 @@ const chartPoints = computed(() => {
     { median: v.median },
   ]);
   return daily.value
-    ? dailyMarketChart(observationDates.value, samples, (date) => ({
-        sourceTime: data.value[date].sourceTime,
-        capped: data.value[date].capped,
-      }))
+    ? dailyMarketChart(
+        observationDates.value,
+        samples,
+        (date) => ({
+          sourceTime: data.value[date].sourceTime,
+          capped: data.value[date].capped,
+        }),
+        archived.value ? undefined : now.value,
+      )
     : samples;
 });
 const currencyOptions = computed(() =>

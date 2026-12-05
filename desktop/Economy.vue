@@ -485,10 +485,15 @@ const chartHistory = computed(() =>
 );
 function chartPoints(points) {
   return dailyCharts.value
-    ? dailyMarketChart(dailyDates.value, points ?? [], (date) => ({
-        sourceTime: data.value[date].sourceTime,
-        capped: data.value[date].capped,
-      }))
+    ? dailyMarketChart(
+        dailyDates.value,
+        points ?? [],
+        (date) => ({
+          sourceTime: data.value[date].sourceTime,
+          capped: data.value[date].capped,
+        }),
+        archived.value ? undefined : refreshTime.value,
+      )
     : points;
 }
 const detailPoints = computed(() =>

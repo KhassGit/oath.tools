@@ -27,12 +27,20 @@ export function dailyMarketPeriod(dates, days, now, archived) {
 // A missing series row is not a recorded zero (even when that day has a
 // league snapshot). Drop the carried baseline only on an explicit zero/invalid
 // row of this item and currency. Never attach a lot count to a carried value.
-export function dailyMarketChart(dates, points, snapshot = (date) => ({ sourceTime: date })) {
+export function dailyMarketChart(
+  dates,
+  points,
+  snapshot = (date) => ({ sourceTime: date }),
+  periodEnd,
+) {
   const samples = new Map(points.map((point) => [point[0], point]));
   const observed = new Map(
     dailyMarketDates(dates).map((date) => [dayBucket(marketDay(date)), date]),
   );
-  const last = Math.max(...observed.keys());
+  const last = Math.max(
+    ...observed.keys(),
+    Number.isFinite(periodEnd) ? dayBucket(periodEnd / dayMs) : -Infinity,
+  );
   const first = Math.min(...observed.keys());
   if (!Number.isFinite(first) || last - first > 31) return [];
   let previous,

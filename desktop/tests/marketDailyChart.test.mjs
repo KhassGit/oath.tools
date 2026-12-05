@@ -85,3 +85,21 @@ test('the smooth Bezier controls never exceed or double back between adjacent pr
     else assert.ok(y0 >= y1 && y1 >= y2 && y2 >= y3);
   });
 });
+
+test('live-only trailing dates are carried without changing archived or known empty periods', () => {
+  const dates = [utc(4)];
+  const quoted = [row(4, 17)];
+  const end = Date.parse(utc(6));
+  const live = dailyMarketChart(dates, quoted, undefined, end);
+  assert.deepEqual(
+    live.map((point) => [Math.floor(point[0]), point[1], point[3], point[4].state]),
+    [
+      [Math.floor(marketDay(utc(4))), 17, 6, undefined],
+      [Math.floor(marketDay(utc(5))), 17, null, 'carried'],
+      [Math.floor(marketDay(utc(6))), 17, null, 'carried'],
+    ],
+  );
+  assert.equal(dailyMarketChart(dates, quoted).length, 1);
+  assert.deepEqual(dailyMarketChart(dates, [row(4, 17, 0)], undefined, end), []);
+  assert.deepEqual(dailyMarketChart(dates, [], undefined, end), []);
+});

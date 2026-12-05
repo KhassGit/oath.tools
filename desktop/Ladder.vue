@@ -969,7 +969,11 @@ function simNote(row, displayedProfileTime) {
       : t('Версия расчёта неизвестна'),
     row.sim_skill ? label(row.sim_skill) : '',
     Number.isSafeInteger(rl) && rl > 0 ? 'RL ' + rl : '',
-    Number.isFinite(Date.parse(profileTime)) ? shortStamp(profileTime) : '',
+    Number.isFinite(Date.parse(profileTime))
+      ? viewingArchive.value
+        ? formatLadderSnapshotTime(profileTime)
+        : shortStamp(profileTime)
+      : '',
     simContextLabel(row, displayedProfileTime),
   ]
     .filter(Boolean)
@@ -1654,10 +1658,12 @@ function shortStamp(value) {
               <small v-if="shownProfileUpdated"
                 >{{ locale === 'ru' ? 'Профиль обновлён' : 'Profile updated' }} ·
                 {{
-                  new Date(shownProfileUpdated).toLocaleString(locale, {
-                    dateStyle: 'short',
-                    timeStyle: 'short',
-                  })
+                  viewingArchive
+                    ? formatLadderSnapshotTime(shownProfileUpdated)
+                    : new Date(shownProfileUpdated).toLocaleString(locale, {
+                        dateStyle: 'short',
+                        timeStyle: 'short',
+                      })
                 }}</small
               >
               <dl class="profile-numbers">
