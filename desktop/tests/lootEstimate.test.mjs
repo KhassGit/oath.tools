@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 process.env.TZ = 'UTC';
-import { lootEstimate } from '../personal/lootEstimate.mjs';
+import reportClock from '../personal/reportClockEvidence.cjs';
+import { lootEstimate, visitEstimate } from '../personal/lootEstimate.mjs';
 test('HUD values only recent pickups with fresh comparable prices', () => {
   const now = 1000 * 60000,
     date = new Date(now).toISOString();
@@ -44,4 +45,60 @@ test('historical thin market reference counts distinct days, excludes rare equip
   const refs = historicalFloors(snapshots, now);
   assert.deepEqual(refs, { artifact: { rate: 20, days: 3 }, rune_fe: { rate: 2, days: 3 } });
   assert.deepEqual(historicalFloors(snapshots.slice(0, 3), now).artifact, { last: 20, days: 2 });
+});
+
+test('Rift market prices use verified UTC rather than UTC-shaped game walls', () => {
+  const now = Date.parse('2026-12-05T13:00:00Z');
+  const leagueStart = '2026-12-05T12:00:00Z';
+  const date = '2026-12-05T12:45:00Z';
+  const quotes = {
+    leagueStart,
+    coins: { gold: { rate: 0.1 } },
+    items: { chase: { rate: 3 } },
+  };
+  const visit = {
+    at: Date.parse('2026-12-05T14:30:00Z'),
+    pickups: { coins: { gold: { gain: 10 } }, valuedItems: { chase: 2 } },
+  };
+  const [verified] = reportClock.historyReportSession({
+    visits: [visit],
+    reportClockWindows: [
+      { start: visit.at, end: visit.at, clock: { basis: 'local', zone: 'Europe/Moscow' } },
+    ],
+  }).visits;
+  assert.equal(verified.at, visit.at);
+  assert.equal(verified.reportAt, Date.parse('2026-12-05T11:30:00Z'));
+  assert.equal(visitEstimate(verified, quotes, date, now).value, null);
+  assert.equal(visitEstimate(visit, quotes, date, now).unknown, 2);
+  assert.equal(visitEstimate({ ...visit, reportAt: undefined }, quotes, date, now).value, null);
+  assert.equal(
+    visitEstimate({ ...visit, reportAt: Date.parse(leagueStart) }, quotes, date, now).value,
+    7,
+  );
+  assert.equal(
+    visitEstimate(
+      { ...visit, reportAt: Date.parse(leagueStart) },
+      quotes,
+      '2026-12-04T20:00:00Z',
+      now,
+    ).value,
+    null,
+  );
+});
+
+test('native pickups and explicit manual rates survive unverified league boundaries', () => {
+  const now = Date.parse('2026-12-05T13:00:00Z');
+  const visit = {
+    at: Date.parse('2026-12-05T15:00:00Z'),
+    pickups: { coins: { rivenstone: { gain: 1 }, gold: { gain: 10 } }, valuedItems: { chase: 2 } },
+  };
+  const quotes = {
+    leagueStart: '2026-12-05T12:00:00Z',
+    coins: { gold: { rate: 0.1, manual: true } },
+    items: { chase: { rate: 3 } },
+  };
+  const result = visitEstimate(visit, quotes, '2026-12-05T12:45:00Z', now);
+  assert.equal(result.value, 2);
+  assert.equal(result.unknown, 1);
+  assert.equal(result.lines.find((line) => line.id === 'chase').value, null);
 });
