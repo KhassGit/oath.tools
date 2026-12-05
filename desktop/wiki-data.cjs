@@ -3,9 +3,63 @@ const path = require('node:path');
 const { promisify } = require('node:util');
 const exec = promisify(execFile);
 
+const revisionSchema = 'file-metadata-v1';
+async function installedRevision(root) {
+  const fs = require('node:fs/promises');
+  const { createHash } = require('node:crypto');
+  const names = [
+    '../Binaries/Win64/BrokenOath-Win64-Shipping.exe',
+    '../Content/Paks/BrokenOath-Windows.pak',
+  ];
+  async function walk(relative) {
+    const entries = await fs
+      .readdir(path.join(root, relative), { withFileTypes: true })
+      .catch((error) => {
+        if (error.code === 'ENOENT') return [];
+        throw error;
+      });
+    for (const entry of entries) {
+      const file = relative + '/' + entry.name;
+      if (entry.isDirectory()) await walk(file);
+      else if (entry.name.toLowerCase().endsWith('.json')) names.push(file);
+    }
+  }
+  for (const area of ['Catalog', 'Gameplay', 'Items', 'Rifts', 'Zones', 'UI']) await walk(area);
+  const keys = names.map((name) => Buffer.from(name)).sort(Buffer.compare);
+  const digest = createHash('sha256');
+  const inspect = (key) =>
+    fs.stat(path.join(root, key.toString()), { bigint: true }).catch((error) => {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    });
+  for (let offset = 0; offset < keys.length; offset += 32) {
+    const batch = keys.slice(offset, offset + 32);
+    const stats = await Promise.all(batch.map(inspect));
+    for (const [index, stat] of stats.entries()) {
+      if (stat?.isFile()) digest.update(batch[index]).update(`\0${stat.size}\0${stat.mtimeNs}\0`);
+    }
+  }
+  return digest.digest('hex');
+}
+exports.installedRevision = installedRevision;
+
+function runInstalled() {
+  return exec(path.join(process.resourcesPath, 'scanner', 'scanner.exe'), ['--wiki-data'], {
+    windowsHide: true,
+    timeout: 30000,
+    maxBuffer: 32 * 1024 * 1024,
+    encoding: 'utf8',
+  });
+}
+
 // A single import serves windows opened together. Each subsequent Wiki opening
 // checks the installation again, including Steam libraries moved since launch.
-exports.registerWikiData = (ipcMain, userData, fetcher, { channelOrigin } = {}) => {
+exports.registerWikiData = (
+  ipcMain,
+  userData,
+  fetcher,
+  { channelOrigin, readInstalled = runInstalled } = {},
+) => {
   const publicPassives = createPublicWikiPassives(
     path.join(userData, 'wiki-public-passives-v1.json'),
     fetcher,
@@ -40,46 +94,32 @@ exports.registerWikiData = (ipcMain, userData, fetcher, { channelOrigin } = {}) 
     };
   });
   let pending, patchFile, marker;
-  const stamp = async () => {
-    const fs = require('node:fs/promises');
-    const files = [
-      '../Binaries/Win64/BrokenOath-Win64-Shipping.exe',
-      '../Content/Paks/BrokenOath-Windows.pak',
-    ];
-    for (const dir of ['Gameplay', 'Rifts', 'Items', 'Catalog', 'Zones', 'UI']) {
-      for (const file of await fs.readdir(path.join(patchFile, dir), { recursive: true }))
-        if (file.endsWith('.json')) files.push(path.join(dir, file));
-    }
-    return (
-      await Promise.all(
-        files.sort().map(async (file) => {
-          const st = await fs.stat(path.join(patchFile, file)).catch(() => null);
-          return [file, st?.size, st?.mtimeMs].join(':');
-        }),
-      )
-    ).join('\n');
-  };
   ipcMain.handle('wiki-patch-changed', async () => {
-    if (!patchFile) return false;
+    if (!patchFile || !marker) return false;
     try {
-      return (await stamp()) !== marker;
+      return (await installedRevision(patchFile)) !== marker;
     } catch {
       return false;
     }
   });
   ipcMain.handle('installed-wiki-data', () => {
-    pending ??= exec(path.join(process.resourcesPath, 'scanner', 'scanner.exe'), ['--wiki-data'], {
-      windowsHide: true,
-      timeout: 30000,
-      maxBuffer: 32 * 1024 * 1024,
-      encoding: 'utf8',
-    })
+    pending ??= readInstalled()
       .then(async ({ stdout }) => {
         const data = JSON.parse(stdout);
         if (!data) return null;
-        patchFile = data.root;
-        marker = await stamp().catch(() => null);
+        // The scanner already checked this metadata before and after projection.
+        // Old scanner payloads still get a local baseline, not a bypass.
+        const root = data.root;
+        const baseline =
+          data.revisionSchema === revisionSchema &&
+          typeof data.revision === 'string' &&
+          /^[a-f0-9]{64}$/.test(data.revision)
+            ? data.revision
+            : await installedRevision(root).catch(() => null);
+        patchFile = root;
+        marker = baseline;
         delete data.root;
+        delete data.revisionSchema;
         return data;
       })
       .catch(() => null)
