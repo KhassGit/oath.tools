@@ -129,11 +129,15 @@ function columnValue(r, k) {
     </summary>
     <div class="value-tools">
       <span
-        >{{ tr('Estimated since reset', 'Оценка после сброса') }}
+        >{{ tr('Reference value since reset', 'Справочная оценка после сброса') }}
         <strong
           >{{ fmt(stats.rows.some((r) => r.rate !== null) ? stats.total : null) }}
           <img :src="coinIcon('rivenstone')" alt="Rivenstone" /></strong
       ></span>
+      <small v-if="quotes?.league && Number.isFinite(Date.parse(date))" class="quote-as-of">
+        {{ tr('Quote snapshot', 'Снимок котировок') }} ·
+        {{ new Date(date).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' }) }}
+      </small>
       <nav class="value-scopes">
         <button
           v-for="[key, en, ru] in [
@@ -163,7 +167,7 @@ function columnValue(r, k) {
           ['ask', 'Asking price', 'Цена лота'],
           ['sellers', 'Sellers', 'Продавцы'],
           scope === 'all'
-            ? ['value', 'Total value', 'Сумма после сброса']
+            ? ['value', 'At reference rates', 'По справочным курсам']
             : ['value', 'Hour value', 'Сумма за час'],
         ]"
         initial="value"

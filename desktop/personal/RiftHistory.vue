@@ -19,7 +19,7 @@ import SlotPrice from '../SlotPrice.vue';
 import EntryArt from '../guides/EntryArt.vue';
 import { uniqueTooltip } from '../guides/uniqueTooltip';
 import runCatalog from './runCatalog.json';
-import { quoteIsFresh } from './lootEstimate.mjs';
+import { aggregateItemPickups } from './lootEstimate.mjs';
 const emit = defineEmits(['visit-revealed']);
 const props = defineProps({
   adminAnalytics: Boolean,
@@ -47,11 +47,6 @@ function showTip(event, id) {
     uniqueTooltip(item, item?.base, id, item?.name || id, tr('Unique', 'Уникальный предмет')),
   );
 }
-function price(id) {
-  const rate = props.quotes?.items?.[id]?.rate;
-  return quoteIsFresh(props.date) && rate > 0 ? rate : null;
-}
-
 const savedSection = localStorage.getItem('rift-history-section');
 const section = ref(
   ['currency', 'sigils', 'reds', 'uniques', 'chase'].includes(savedSection)
@@ -147,7 +142,7 @@ const summary = computed(() => {
     sigils = 0,
     core = 0,
     covered = 0;
-  const items = new Map();
+  const itemEvents = [];
   const last = new Map();
   const sigilNames = new Map();
   const sigilEvents = new Map(),
@@ -192,7 +187,7 @@ const summary = computed(() => {
     if (e.type === 'core') core += e.n;
     if (e.type === 'item') {
       if (e.at >= (last.get(e.id) || 0)) locations.set(e.id, e);
-      items.set(e.id, (items.get(e.id) || 0) + e.n);
+      itemEvents.push(e);
       last.set(e.id, Math.max(e.at, last.get(e.id) || 0));
     }
   }
@@ -205,7 +200,7 @@ const summary = computed(() => {
     sigils,
     core,
     covered,
-    items: [...items],
+    items: aggregateItemPickups(itemEvents, props.quotes, props.date),
   };
 });
 const names = computed(() => new Map(catalogue.uniques.map((u) => [u.id, u])));
@@ -380,13 +375,12 @@ function visitValue(r, k) {
   if (k === 'used') return r.pickups?.usedCount ?? r.pickups?.usedSigils?.length;
   return r[k] ?? r.pickups?.[k];
 }
-function itemValue([id, n], k) {
+function itemValue([id, aggregate], k) {
   if (k === 'name') return names.value.get(id)?.name || id;
   if (k === 'zone') return summary.value.locations.get(id)?.zone;
   if (k === 'recent') return summary.value.last.get(id);
-  if (k === 'count') return n;
-  const rate = price(id);
-  return rate === null ? null : rate * (k === 'value' ? n : 1);
+  if (k === 'count') return aggregate.quantity;
+  return k === 'value' ? aggregate.value : aggregate.rate;
 }
 const redRows = computed(() =>
   periodClears.value.filter(
@@ -509,7 +503,8 @@ const redRows = computed(() =>
                   : './currency/forgeheart.png'
               "
               alt=""
-            />{{ group.label }} <b>{{ group.rows.reduce((s, i) => s + i[1], 0) }}</b>
+            />{{ group.label }}
+            <b>{{ group.rows.reduce((s, [, aggregate]) => s + aggregate.quantity, 0) }}</b>
           </button>
           <button
             type="button"
@@ -689,7 +684,7 @@ const redRows = computed(() =>
             class="history-pane"
           >
             <HudDataTable
-              v-slot="{ row: [id, n] }"
+              v-slot="{ row: [id, aggregate] }"
               :sort-id="group.id"
               :columns="columns"
               :rows="group.rows"
@@ -737,9 +732,14 @@ const redRows = computed(() =>
                   ></span
                 >
               </td>
-              <td><SlotPrice :riven="price(id)" /></td>
-              <td>{{ n }}</td>
-              <td><SlotPrice :riven="price(id) === null ? null : price(id) * n" /></td>
+              <td><SlotPrice :riven="aggregate.rate" /></td>
+              <td>{{ aggregate.quantity }}</td>
+              <td>
+                <SlotPrice :riven="aggregate.value" />
+                <small v-if="aggregate.priced < aggregate.quantity" class="history-unpriced">
+                  {{ aggregate.quantity - aggregate.priced }} {{ tr('unpriced', 'без оценки') }}
+                </small>
+              </td>
             </HudDataTable>
           </div>
           <div v-if="section === 'visits'" ref="visitsPanel" class="history-pane">
@@ -1009,6 +1009,11 @@ const redRows = computed(() =>
   </section>
 </template>
 <style scoped>
+.history-unpriced {
+  display: block;
+  opacity: 0.8;
+}
+
 .gold-filters {
   display: flex;
   align-items: center;
