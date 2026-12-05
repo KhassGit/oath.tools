@@ -149,7 +149,7 @@ const coreEquipment = new Set([
 ]);
 const otherEquipment = new Set(['OffHand', 'Idol', 'DwarvenRune', 'Other']);
 export const earlierLadderLookback = 4;
-const sparseCoreSlots = 2;
+const sparseCorePercent = 80;
 const dressedCoreSlots = 5;
 
 function equipKey(base, unique, rarity) {
@@ -209,7 +209,11 @@ export async function findEarlierEquippedLadderBuild({
     return null;
 
   const originalSlots = confirmedEquipmentSlots(profile, row);
-  if (originalSlots == null || originalSlots > sparseCoreSlots) return null;
+  if (
+    originalSlots == null ||
+    (coreEquipment.size - originalSlots) * 100 < coreEquipment.size * sparseCorePercent
+  )
+    return null;
   const start = Date.parse(selected.time);
   if (!Number.isFinite(start)) return null;
   const candidates = snapshots

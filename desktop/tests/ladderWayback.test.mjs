@@ -131,7 +131,7 @@ const captured = (date, items, hero = 'stable') => {
 test('picks the nearest genuinely more equipped archived build of the same ID only', async () => {
   const { findEarlierEquippedLadderBuild } = await import('../ladderWayback.mjs');
   const selected = sampleDate(10);
-  const original = captured(selected, armor.slice(0, 2));
+  const original = captured(selected, armor.slice(0, 1));
   const history = [sampleDate(7), sampleDate(11), sampleDate(9), sampleDate(8), selected];
   const byDay = new Map([
     [history[2].time, captured(history[2], armor, 'different-id')],
@@ -157,15 +157,15 @@ test('picks the nearest genuinely more equipped archived build of the same ID on
   const alternative = await findEarlierEquippedLadderBuild(input);
   assert.equal(alternative.source, history[3]);
   assert.equal(alternative.equipped, 5);
-  assert.equal(alternative.originalSlots, 2);
+  assert.equal(alternative.originalSlots, 1);
   assert.deepEqual(visited, [history[2].time, history[3].time]);
-  assert.equal(original.profile.build.items.length, 2);
+  assert.equal(original.profile.build.items.length, 1);
 });
 
 test('missing, clipped, mismatched, or already dressed sources do not trigger the fallback', async () => {
   const { findEarlierEquippedLadderBuild } = await import('../ladderWayback.mjs');
   const selected = sampleDate(10);
-  const original = captured(selected, armor.slice(0, 2));
+  const original = captured(selected, armor.slice(0, 1));
   const input = {
     league,
     selected,
@@ -191,7 +191,7 @@ test('missing, clipped, mismatched, or already dressed sources do not trigger th
     null,
   );
   assert.equal(
-    await findEarlierEquippedLadderBuild({ ...input, ...captured(selected, armor.slice(0, 3)) }),
+    await findEarlierEquippedLadderBuild({ ...input, ...captured(selected, armor.slice(0, 2)) }),
     null,
   );
   assert.equal(
