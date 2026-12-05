@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
+import { localTime } from './localTime.mjs';
 import { coinIcon, coinName } from './marketArt';
 import { fetchMarketWaybackIndex, fetchMarketWaybackSnapshot } from './marketWayback.mjs';
 
@@ -11,7 +12,7 @@ const props = defineProps({
 });
 const ru = computed(() => props.locale === 'ru');
 const tr = (en, localized) => (ru.value ? localized : en);
-const formatTime = (time) => new Date(time).toLocaleString(props.locale, { timeZoneName: 'short' });
+const formatTime = (time) => localTime(time, props.locale);
 const status = ref('loading'),
   entries = ref([]),
   selected = ref(''),
