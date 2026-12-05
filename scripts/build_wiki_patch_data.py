@@ -9,14 +9,16 @@ import json
 import math
 import re
 import subprocess
+import time
+import unicodedata
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 API = "https://api.playbrokenoath.com/v1/static"
 LIMIT = 8 * 1024 * 1024
 MAX_CHANGES = 200
 MAX_BYTES = 256 * 1024
-CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 TRIGGER_PARAMETERS = {"Count", "Delay", "Pct", "Radius"}
 PROSE_FIELDS = {"Description", "Text", "Vow"}
 NUMERIC_TAG = re.compile(r"[+-]?[0-9]{1,14}(?:\.[0-9]{1,14})?")
@@ -57,8 +59,9 @@ def archive_url(build):
     return f"{API}/b{build}/game_data/"
 
 
-def read_archive(build, filename):
-    # Bound decoded bytes as well as the CDN's transfer size.
+def read_document(url, cap):
+    # Bound decoded bytes as well as the CDN's transfer size. Retry only curl's
+    # HTTP or transient network failures, never a structurally invalid response.
     command = [
         "curl",
         "--fail",
@@ -67,20 +70,32 @@ def read_archive(build, filename):
         "--compressed",
         "--proto",
         "=https",
+        "--connect-timeout",
+        "8",
         "--max-time",
         "25",
         "--max-filesize",
-        str(LIMIT),
-        archive_url(build) + filename,
+        str(cap),
+        url,
     ]
-    with subprocess.Popen(command, stdout=subprocess.PIPE) as process:
-        raw = process.stdout.read(LIMIT + 1)
-        if len(raw) > LIMIT:
-            process.kill()
-            raise ValueError(f"{filename} exceeds the archive table size limit")
-        if process.wait():
-            raise ValueError(f"Official archive b{build}/{filename} is unavailable")
-    return json.loads(raw)
+    for attempt in range(3):
+        with subprocess.Popen(command, stdout=subprocess.PIPE) as process:
+            raw = process.stdout.read(cap + 1)
+            if len(raw) > cap:
+                process.kill()
+                raise ValueError(f"{url} exceeds the JSON size limit")
+            status = process.wait()
+        if status == 0:
+            return json.loads(raw)
+        # Keep each attempt in a separate buffer so a partial response from
+        # a timed-out transfer can never be joined to the successful result.
+        if status not in {5, 6, 7, 18, 22, 28, 52, 55, 56, 92} or attempt == 2:
+            raise ValueError(f"Official archive source is unavailable: {url}")
+        time.sleep(2**attempt)
+
+
+def read_archive(build, filename):
+    return read_document(archive_url(build) + filename, LIMIT)
 
 
 def index_rows(rows):
@@ -99,9 +114,8 @@ def bounded_text(value, limit):
     return (
         isinstance(value, str)
         and len(value) <= limit
-        and not CONTROL.search(value)
-        and len(value.encode("utf-16-le", errors="surrogatepass")) // 2 <= limit
-        and not re.search(r"[\ud800-\udfff]", value)
+        and not any(unicodedata.category(char) in {"Cc", "Cf", "Cs"} for char in value)
+        and len(value.encode("utf-16-le")) // 2 <= limit
     )
 
 
@@ -219,15 +233,21 @@ def comparison(from_build, to_build, *, fetch=read_archive, limit=MAX_CHANGES):
     if type(limit) is not int or not 1 <= limit <= MAX_CHANGES:
         raise ValueError(f"Use a change limit between 1 and {MAX_CHANGES}")
 
-    old, new = endpoint(from_build, fetch), endpoint(to_build, fetch)
+    if fetch is read_archive:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            old, new = pool.map(
+                lambda number: endpoint(number, fetch), (from_build, to_build)
+            )
+    else:
+        old, new = endpoint(from_build, fetch), endpoint(to_build, fetch)
     changes, total, byte_budget = [], 0, MAX_BYTES - 2048
 
     def add(table, identity, name, differences):
         nonlocal total, byte_budget
-        if not (identity and bounded_text(identity, 160)):
+        if not (bounded_text(identity, 160) and identity.strip()):
             return
         for field, before, after in differences:
-            if not bounded_text(field, 200):
+            if not bounded_text(field, 200) or not field.strip():
                 continue
             total += 1
             if len(changes) == limit:
@@ -240,7 +260,7 @@ def comparison(from_build, to_build, *, fetch=read_archive, limit=MAX_CHANGES):
                 "before": before,
                 "after": after,
             }
-            if name and bounded_text(name, 240):
+            if bounded_text(name, 240) and name.strip():
                 entry["name"] = name
             row_size = len(json_bytes(entry)) + 1
             if row_size > byte_budget:

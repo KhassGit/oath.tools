@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from publish_wiki_patch_data import plan, publication
+from publish_wiki_patch_data import TABLES, plan, publication
 
 
 class WikiPatchPublicationTest(unittest.TestCase):
@@ -18,6 +18,9 @@ class WikiPatchPublicationTest(unittest.TestCase):
             "hotfix": 0,
             "patch": "103",
             "archive": "v1/static/b103",
+            "build_pending": False,
+            "data_hash": "774a4feac443a24f",
+            "files": sorted(set().union(*TABLES.values())),
             "game_data_updated_at": "2026-12-05T12:36:20Z",
         }
 
@@ -38,6 +41,25 @@ class WikiPatchPublicationTest(unittest.TestCase):
         self.index["archive"] = "v1/static/b70"
         with self.assertRaisesRegex(ValueError, "not converged"):
             plan(self.version, self.index, None, self.baseline)
+
+    def test_pending_incomplete_or_stale_metadata_is_rejected(self):
+        for changed in (
+            {"build_pending": True},
+            {"files": ["skills.json"]},
+            {"data_hash": "invalid"},
+        ):
+            with (
+                self.subTest(changed=changed),
+                self.assertRaisesRegex(ValueError, "not converged"),
+            ):
+                plan(self.version, {**self.index, **changed}, None, self.baseline)
+        with self.assertRaisesRegex(ValueError, "regress"):
+            plan(
+                self.version,
+                self.index,
+                None,
+                {**self.baseline, "game_data_updated_at": "2026-12-06T00:00:00Z"},
+            )
 
     def test_checked_file_uses_fixed_official_archive_paths(self):
         item = {
@@ -72,6 +94,16 @@ class WikiPatchPublicationTest(unittest.TestCase):
             entry.write_text(json.dumps(item), encoding="utf-8")
             self.assertEqual(publication(entry), (102, 103))
             item["changes"][0].update(before="", after="New explanation")
+            entry.write_text(json.dumps(item), encoding="utf-8")
+            self.assertEqual(publication(entry), (102, 103))
+            for invalid in ("a" * 601, "\u202e disguised direction", "😀" * 301):
+                item["changes"][0]["after"] = invalid
+                entry.write_text(json.dumps(item), encoding="utf-8")
+                with self.assertRaisesRegex(
+                    ValueError, "Malformed archive comparison row"
+                ):
+                    publication(entry)
+            item["changes"][0].update(before=True, after=1)
             entry.write_text(json.dumps(item), encoding="utf-8")
             self.assertEqual(publication(entry), (102, 103))
             item["changes"] *= 2

@@ -5,7 +5,11 @@ on:
     paths:
       - '.github/workflows/wiki-patch-data.yml'
       - 'scripts/build_wiki_patch_data.py'
-      - 'scripts/pricecheck_catalog_diff.py'
+      - 'scripts/game_data_monitor.py'
+      - 'scripts/verify-wiki-patch-data.mjs'
+      - 'desktop/guides/patchArchiveFeed.mjs'
+      - 'desktop/guides/patchFeedClient.mjs'
+      - 'desktop/tests/patchArchiveFeed.test.mjs'
       - 'scripts/publish_wiki_patch_data.py'
       - 'tests/test_publish_wiki_patch_data.py'
       - 'tests/test_build_wiki_patch_data.py'
@@ -36,6 +40,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test desktop/tests/patchArchiveFeed.test.mjs
       - run: python3 -m unittest discover -s tests -p 'test_*wiki_patch_data.py'
       - name: Compare exact public archives
         id: stage
@@ -63,6 +71,7 @@ jobs:
           python3 scripts/build_wiki_patch_data.py --from-build "$before" --to-build "$after" --out "$file"
           python3 scripts/publish_wiki_patch_data.py --previous "$previous" --verify "$file" \
             --from-build "$before" --to-build "$after"
+          node scripts/verify-wiki-patch-data.mjs "$file"
           printf 'before=%s\nafter=%s\n' "$before" "$after" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: steps.stage.outputs.after != ''
@@ -85,6 +94,9 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - uses: actions/download-artifact@v4
         with:
           name: verified-wiki-patch-data
@@ -110,6 +122,7 @@ jobs:
           fi
           python3 scripts/publish_wiki_patch_data.py --previous "$previous" --verify "$file" \
             --from-build "$BEFORE" --to-build "$AFTER"
+          node scripts/verify-wiki-patch-data.mjs "$file"
           if [ "$exists" = true ]; then
             git switch --detach FETCH_HEAD
           else

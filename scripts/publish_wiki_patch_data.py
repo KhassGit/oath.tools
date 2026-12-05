@@ -3,10 +3,16 @@
 import argparse
 import json
 import math
+import re
+import unicodedata
 from pathlib import Path
 
-from game_data_monitor import BASELINE, GAME, fetch, utc
+from build_wiki_patch_data import read_document
+from game_data_monitor import GAME, utc
 
+# Bootstrap once from the reviewed build bundled with the compatible app.
+# Do not follow the separately updated alert monitor baseline.
+SEED = {"game_build": 102, "game_data_updated_at": "2026-12-04T16:17:59Z"}
 SCHEMA = "patch-data-v1"
 CAP = 256 * 1024
 MAX_ROWS = 200
@@ -27,11 +33,19 @@ def build(value):
 def target(version, index):
     current = build(index["game_build"])
     hotfix = index["hotfix"]
+    files = index.get("files")
+    required_files = set().union(*TABLES.values())
     if (
         version.get("schema") != 1
         or index.get("schema") != 2
         or type(hotfix) is not int
         or not 0 <= hotfix <= 9999
+        or index.get("build_pending") is not False
+        or not isinstance(files, list)
+        or not all(isinstance(name, str) for name in files)
+        or not required_files.issubset(files)
+        or not isinstance(index.get("data_hash"), str)
+        or not re.fullmatch(r"[a-f0-9]{16,64}", index["data_hash"])
         or index.get("archive") != f"v1/static/b{current}"
         or version["game_data"].get("game_build") != current
         or version["game_data"].get("patch") != index["patch"]
@@ -41,11 +55,12 @@ def target(version, index):
     return current
 
 
-def text(value, limit):
+def text(value, limit, *, blank=False):
     return (
         isinstance(value, str)
-        and 0 < len(value) <= limit
-        and not any(ord(char) < 32 or ord(char) == 127 for char in value)
+        and (blank or bool(value.strip()))
+        and not any(unicodedata.category(char) in {"Cc", "Cf", "Cs"} for char in value)
+        and len(value.encode("utf-16-le")) // 2 <= limit
     )
 
 
@@ -53,8 +68,7 @@ def scalar(value):
     return (
         type(value) is bool
         or (type(value) in (float, int) and math.isfinite(value))
-        or value == ""
-        or text(value, 1200)
+        or text(value, 600, blank=True)
     )
 
 
@@ -83,7 +97,10 @@ def check_rows(data):
             or ("name" in row and not text(row["name"], 240))
             or not scalar(row.get("before"))
             or not scalar(row.get("after"))
-            or row["before"] == row["after"]
+            or (
+                (type(row["before"]) is bool) == (type(row["after"]) is bool)
+                and row["before"] == row["after"]
+            )
         ):
             raise ValueError("Malformed archive comparison row")
         key = row["table"], row["file"], row["id"], row["field"]
@@ -137,6 +154,10 @@ def publication(path):
 def plan(version, index, current, baseline):
     before = current[1] if current else build(baseline["game_build"])
     after = target(version, index)
+    if "game_data_updated_at" in baseline and utc(index["game_data_updated_at"]) < utc(
+        baseline["game_data_updated_at"]
+    ):
+        raise ValueError("Official data revision would regress the reviewed baseline")
     if after < before:
         raise ValueError("Official game build would regress the public feed")
     return (before, after) if after > before else None
@@ -149,20 +170,23 @@ def main():
     parser.add_argument("--from-build", type=int)
     parser.add_argument("--to-build", type=int)
     args = parser.parse_args()
-    prior = publication(args.previous)
-    baseline = json.loads(BASELINE.read_text(encoding="utf-8"))
-    if args.verify:
-        expected = build(args.from_build), build(args.to_build)
-        if publication(args.verify) != expected:
-            raise ValueError("Wrong official build pair in staged comparison")
-        if expected[0] != (prior[1] if prior else build(baseline["game_build"])):
-            raise ValueError("Published archive comparison advanced during staging")
-        return
-    version = fetch(GAME + "version.json")
-    index = fetch(GAME + "game-data/index.json")
-    pair = plan(version, index, prior, baseline)
-    if pair:
-        print(*pair)
+    try:
+        prior = publication(args.previous)
+        version = read_document(GAME + "version.json", CAP)
+        index = read_document(GAME + "game-data/index.json", CAP)
+        pair = plan(version, index, prior, SEED)
+        if args.verify:
+            expected = build(args.from_build), build(args.to_build)
+            if publication(args.verify) != expected:
+                raise ValueError("Wrong official build pair in staged comparison")
+            if expected != pair:
+                raise ValueError(
+                    "Official or published archive advanced during staging"
+                )
+        elif pair:
+            print(*pair)
+    except (OSError, KeyError, TypeError, ValueError) as error:
+        parser.exit(1, f"Could not plan or verify archive publication: {error}\n")
 
 
 if __name__ == "__main__":
