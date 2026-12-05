@@ -1,0 +1,65 @@
+const earlierScaling = new Map([
+  ['arc', 16],
+  ['drain_life', 17],
+  ['ember_bolt', 16],
+  ['frost_nova', 15],
+  ['pyre_of_faith', 17],
+  ['rime_spark', 16],
+]);
+
+const numericIncreases = {
+  'skills/skills.json/Minion.LevelDamage': new Set([
+    'grave_reap',
+    'marrow_lance',
+    'summon_skeletons',
+  ]),
+  'passives/passive_tree.json/Mods[Damage,Inc,Projectile].Value': new Set(['deadeye_n1']),
+  'passives/passive_tree.json/Mods[MarkEffect,Inc].Value': new Set([
+    'eng_mage_n0',
+    'eng_ranger_n0',
+  ]),
+  'passives/passive_tree.json/Mods[Damage,Inc,Cold,Melee].Value': new Set(['r113_rime_warr_n0']),
+  'passives/passive_tree.json/Mods[EnergyShield,Inc].Value': new Set(['spell_n1']),
+};
+
+// Classify the individual archived value, never the overall skill or combat outcome.
+export function patchArchiveImpact({ table, file, field, id, before, after }, { from, to }) {
+  if (!Number.isFinite(before) || !Number.isFinite(after) || before === after) return 'neutral';
+
+  const key = [table, file, field].join('/');
+  if (
+    Object.hasOwn(numericIncreases, key) &&
+    numericIncreases[key].has(id) &&
+    before >= 0 &&
+    after >= 0
+  )
+    return after > before ? 'stronger' : 'weaker';
+
+  if (
+    key === 'oath_masteries/oath_masteries.json/Mods[Life,Inc].Value' &&
+    id === 'oath_glass_edge' &&
+    before <= 0 &&
+    after <= 0
+  )
+    return after > before ? 'stronger' : 'weaker';
+
+  // These six earlier thresholds are corroborated by the Patch 103 announcement.
+  // A generic `From` field or a different build cannot show that bonus growth moved earlier.
+  if (
+    key === 'skills/late2.json/From' &&
+    from.build === 102 &&
+    to.build === 103 &&
+    (to.hotfix === null || to.hotfix === 0) &&
+    before === 18 &&
+    earlierScaling.get(id) === after
+  )
+    return 'stronger';
+
+  return 'neutral';
+}
+
+export const patchArchiveImpactLabel = {
+  stronger: 'Stronger|Усиление|此项增强|이 항목 강화',
+  weaker: 'Weaker|Ослабление|此项削弱|이 항목 약화',
+  neutral: 'Not rated|Без оценки|未评估|평가 안 함',
+};
