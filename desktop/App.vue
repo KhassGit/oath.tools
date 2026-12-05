@@ -109,6 +109,7 @@ function guardDragClick(e) {
   e.stopPropagation();
 }
 const wideSearch = ref(false);
+const marketRefreshFailed = ref(false);
 const windowLayout = () => window.oath.control(wideSearch.value ? 'compact-search' : 'wide-search');
 
 const updateState = ref({ message: 'Проверить GitHub', action: 'check' });
@@ -201,6 +202,11 @@ const unreadModifierRows = computed(() =>
   ),
 );
 function receive(data) {
+  if (data.kind === 'market-refresh-state') {
+    marketRefreshFailed.value = data.failed === true;
+    return;
+  }
+  if (data.kind === 'catalog' && data.snapshotOrigin === 'live') marketRefreshFailed.value = false;
   if (data.kind === 'show-favorites') {
     favoritesOpen.value = true;
     return;
@@ -699,6 +705,9 @@ onMounted(() => {
             · {{ t('лимит выдачи API') }}</span
           >
         </span>
+        <span v-else-if="marketRefreshFailed" role="status">{{
+          t('Ошибка обновления рынка')
+        }}</span>
         <span v-else>{{ t('Снимок рынка ещё не получен') }}</span>
         <button
           v-if="updateState.action !== 'install'"

@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scanner"))
+import market_transport
 import pricecheck as p
 import service
 
@@ -94,6 +95,33 @@ class MarketSnapshots(unittest.TestCase):
                     p.download(old)
                 self.assertEqual(p.read_cache(), old)
 
+    def test_transient_bad_bytes_retry_only_that_page_and_publish_complete_data(self):
+        failed = False
+
+        def once(path):
+            nonlocal failed
+            if path == PREFIX + "page-2.json" and not failed:
+                failed = True
+                raise UnicodeDecodeError("utf-8", b"\x83", 0, 1, "bad fixture")
+            return self.responses[path]
+
+        self.api.side_effect = once
+        with patch.object(market_transport.time, "sleep") as pause:
+            result, origin = p.download([])
+        self.assertEqual(origin, "live")
+        pause.assert_called_once_with(2)
+        paths = [call.args[0] for call in self.api.call_args_list]
+        self.assertEqual(paths.count(PREFIX + "index.json"), 1)
+        self.assertEqual(paths.count(PREFIX + "page-1.json"), 1)
+        self.assertEqual(paths.count(PREFIX + "page-2.json"), 2)
+        self.assertEqual(p.read_cache(), result)
+
+    def test_disk_failure_does_not_discard_live_market_data(self):
+        with patch.object(p, "save_cache", side_effect=PermissionError):
+            result, origin = p.download([])
+        self.assertEqual((len(result[1]), origin), (2, "live"))
+        self.assertFalse(self.path.exists())
+
     def test_a_stale_index_cannot_replace_a_newer_same_league_cache(self):
         current = [NEW, [], False, LEAGUE, STARTED]
         self.save(current)
@@ -105,10 +133,13 @@ class MarketSnapshots(unittest.TestCase):
         old = [OLD, [p.compact(listing("old"))], False, LEAGUE, STARTED]
         self.save(old)
         snapshots = []
+        refresh_states = []
         events = queue.Queue()
         get_event = events.get
 
         def deliver(kind, **fields):
+            if kind == "market-refresh-state":
+                refresh_states.append(fields["failed"])
             if kind == "catalog":
                 snapshots.append(
                     (fields["snapshotOrigin"], fields["date"], fields["count"])
@@ -134,10 +165,10 @@ class MarketSnapshots(unittest.TestCase):
         with (
             patch.object(service, "market", p.read_cache()),
             patch.object(service, "market_origin", "cached"),
-            patch.object(service, "last_check", 1),
+            patch.object(service, "next_market_check", 301),
             patch.object(service, "stop", Mock()),
             patch.object(service.time, "monotonic", return_value=1),
-            patch.object(service.threading, "Thread"),
+            patch.object(service, "threading", Mock()),
             patch.object(ctypes, "windll", create=True),
             patch.object(p, "foreground_game", return_value=False),
             patch.object(service, "emit", side_effect=deliver),
@@ -162,6 +193,7 @@ class MarketSnapshots(unittest.TestCase):
             ],
         )
         self.assertEqual(p.read_cache()[1], [])
+        self.assertEqual(refresh_states, [True, False, True, False])
 
     def test_wrong_league_corrupt_and_legacy_caches_do_not_supply_offers(self):
         row = p.compact(listing("old"))

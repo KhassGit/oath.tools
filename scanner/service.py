@@ -43,13 +43,14 @@ from catalog import (
 from comparison_cards import hovered_item_lines
 from currency_quotes import exchange_rates, silver_price
 from hud_market import hud_market
+from market_transport import next_refresh_at
 from zoom_ocr import enlarged_tooltip_lines
 
 queue_in = queue.Queue()
 stop = threading.Event()
 market = p.read_cache()
 market_origin = "cached" if len(market) >= 5 else None
-last_check = 0
+next_market_check = 0
 current = None
 last_capture = None
 
@@ -871,7 +872,7 @@ def refresh():
         queue_in.put(("market", p.download(market)))
     except Exception as exc:
         logging.getLogger(__name__).debug("Market refresh failed", exc_info=True)
-        queue_in.put(("market-refresh-failed", "Ошибка обновления рынка: " + str(exc)))
+        queue_in.put(("market-refresh-failed", exc))
 
 
 def read_commands():
@@ -885,7 +886,7 @@ def read_commands():
 
 
 def main():
-    global market, market_origin, last_check
+    global market, market_origin, next_market_check
     ctypes.windll.shcore.SetProcessDpiAwareness(2)
     threading.Thread(target=p.hotkeys, args=(queue_in, stop), daemon=True).start()
     threading.Thread(target=read_commands, daemon=True).start()
@@ -899,6 +900,8 @@ def main():
             scan(path, img, (45, 65))
     pending_capture = None
     refreshing = False
+    refresh_started = None
+    market_failed = False
     previous_foreground = None
     while True:
         try:
@@ -918,10 +921,11 @@ def main():
             if (
                 p.MARKET_LEAGUE != "offline"
                 and not refreshing
-                and (not last_check or time.monotonic() - last_check > 310)
+                and time.monotonic() >= next_market_check
             ):
                 refreshing = True
-                last_check = time.monotonic()
+                refresh_started = time.monotonic()
+                next_market_check = next_refresh_at(refresh_started)
                 threading.Thread(target=refresh, daemon=True).start()
             try:
                 k, v = queue_in.get(timeout=1)
@@ -974,12 +978,21 @@ def main():
                     load_catalog()
                     if changed and current:
                         item(*current, background=True)
+                if next_origin == "live" and market_failed:
+                    market_failed = False
+                    emit("market-refresh-state", failed=False)
             if k == "market-refresh-failed":
                 refreshing = False
+                if refresh_started is not None:
+                    next_market_check = next_refresh_at(
+                        refresh_started, time.monotonic(), v
+                    )
                 if market_origin == "live":
                     market_origin = "cached"
                     load_catalog()
-                emit("status", message=v)
+                if not market_failed:
+                    market_failed = True
+                    emit("market-refresh-state", failed=True)
             if k == "status":
                 emit("status", message=v)
             if k == "command" and v.get("type") == "game-search":
