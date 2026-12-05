@@ -31,7 +31,7 @@ function lastGood(storage, endpoint) {
     return null;
   }
 }
-async function responseBody(response, signal) {
+async function responseBody(response, signal, maxBytes) {
   if (
     !response.ok ||
     response.redirected ||
@@ -40,7 +40,7 @@ async function responseBody(response, signal) {
   )
     throw new TypeError('Unexpected patch feed response');
   const declared = response.headers.get('content-length');
-  if (declared != null && (!/^\d+$/.test(declared) || Number(declared) > PATCH_FEED_MAX_BYTES))
+  if (declared != null && (!/^\d+$/.test(declared) || Number(declared) > maxBytes))
     throw new TypeError('Patch feed exceeds byte limit');
   const reader = response.body.getReader(),
     utf8 = new TextDecoder('utf-8', { fatal: true });
@@ -52,7 +52,7 @@ async function responseBody(response, signal) {
       const { done, value } = await reader.read();
       if (done) return text + utf8.decode();
       bytes += value.byteLength;
-      if (bytes > PATCH_FEED_MAX_BYTES) throw new TypeError('Patch feed exceeds stream limit');
+      if (bytes > maxBytes) throw new TypeError('Patch feed exceeds stream limit');
       text += utf8.decode(value, { stream: true });
     }
   } catch (error) {
@@ -61,6 +61,10 @@ async function responseBody(response, signal) {
   } finally {
     reader.releaseLock();
   }
+}
+
+export async function readPatchJson(response, signal, maxBytes = PATCH_FEED_MAX_BYTES) {
+  return JSON.parse(await responseBody(response, signal, maxBytes));
 }
 
 export function createPatchFeed({
@@ -113,7 +117,7 @@ export function createPatchFeed({
             headers: { Accept: 'application/json' },
           });
           if (response.url !== endpoint) throw new TypeError('Unexpected patch feed response URL');
-          return parsePatchFeed(await responseBody(response, controller.signal));
+          return parsePatchFeed(await readPatchJson(response, controller.signal));
         }),
         expired,
       ]);

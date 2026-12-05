@@ -67,6 +67,7 @@ import {
 import { locale, t } from './locale';
 import PatchHistory from './guides/PatchHistory.vue';
 import { patchDataWithoutNotes } from './guides/patchDataStatus.mjs';
+import { createOfficialPatchStatus } from './guides/officialPatchClient.mjs';
 import PatchNote from './guides/PatchNote.vue';
 import { patchNotes, sortPatchHistory } from './guides/patchNotes.mjs';
 import {
@@ -279,8 +280,16 @@ const patchFeed = createPatchFeed({
 feedSnapshot.value = patchFeed.snapshot();
 const patchArticles = computed(() => mergePatchFeed(patchNotes, feedSnapshot.value));
 const latestPatchNoteId = computed(() => sortPatchHistory(patchArticles.value)[0]?.id || '');
+const officialPatchSnapshot = shallowRef(null);
+const officialPatch = createOfficialPatchStatus({
+  storage: localPatchStorage(),
+  onChange: (snapshot) => {
+    officialPatchSnapshot.value = snapshot;
+  },
+});
+officialPatchSnapshot.value = officialPatch.snapshot();
 const unseenPatchData = computed(() =>
-  patchDataWithoutNotes(wikiStatus.publicPassives, patchArticles.value),
+  patchDataWithoutNotes(officialPatchSnapshot.value, patchArticles.value),
 );
 const wikiDatabase = computed(() =>
   feedSnapshot.value?.patches.length
@@ -453,8 +462,13 @@ const patchVisible = computed(
 );
 let wikiActive = false;
 function syncPatchFeed() {
-  if (wikiActive && patchVisible.value && !document.hidden) patchFeed.activate();
-  else patchFeed.deactivate();
+  if (wikiActive && patchVisible.value && !document.hidden) {
+    patchFeed.activate();
+    officialPatch.activate();
+  } else {
+    patchFeed.deactivate();
+    officialPatch.deactivate();
+  }
 }
 function activateWiki() {
   wikiActive = true;
@@ -469,12 +483,13 @@ onMounted(() => {
 onActivated(activateWiki);
 onDeactivated(() => {
   wikiActive = false;
-  patchFeed.deactivate();
+  syncPatchFeed();
 });
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', syncPatchFeed);
   window.removeEventListener('online', patchFeedOnline);
-  patchFeed.deactivate();
+  wikiActive = false;
+  syncPatchFeed();
 });
 watch(patchVisible, syncPatchFeed);
 const results = computed(() => {
@@ -1552,7 +1567,7 @@ function dismissNav(event) {
         <aside v-if="showPatchHistory && unseenPatchData" class="patch-data-status" role="status">
           <strong>
             {{ msg('Game data|Данные игры|游戏数据|게임 데이터') }}:
-            {{ msg('Patch|Патч|补丁|패치') }} {{ unseenPatchData.patch
+            {{ msg('Patch|Патч|补丁|패치') }} {{ unseenPatchData.label
             }}<template v-if="unseenPatchData.hotfix">
               · {{ msg('Hotfix|Хотфикс|热修复|핫픽스') }} {{ unseenPatchData.hotfix }}</template
             >
@@ -1560,7 +1575,7 @@ function dismissNav(event) {
               ({{ msg('saved copy|сохранённая копия|已保存的副本|저장된 사본') }})
             </small>
           </strong>
-          <p>
+          <p v-if="unseenPatchData.patch != null">
             {{
               msg(
                 'The Broken Oath public API has published data for this version. Verified notes for it are not yet available in the Wiki.|Публичный API Broken Oath опубликовал данные этой версии. Проверенного патчноута для неё пока нет в Вики.|Broken Oath 公共 API 已发布此版本的数据。维基暂未收录该版本的已核实补丁说明。|Broken Oath 공개 API에 이 버전의 데이터가 게시되었습니다. 위키에는 검증된 패치 노트가 아직 없습니다.',
