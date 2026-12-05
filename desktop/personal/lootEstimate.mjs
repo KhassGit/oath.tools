@@ -72,10 +72,16 @@ export function lootEstimate(
   };
 }
 
-export function visitEstimate(r, quotes, date) {
-  const fresh =
-    (quotes?.manual || quoteIsFresh(date)) &&
-    (!quotes?.leagueStart || r.at >= Date.parse(quotes.leagueStart));
+export function visitEstimate(r, quotes, date, now = Date.now()) {
+  // A Rift exit stores the game's displayed clock in "at"; only reportAt
+  // has evidence for a UTC instant. Never compare wall time with a league boundary.
+  const withinLeague =
+    !quotes?.leagueStart ||
+    (Number.isSafeInteger(r.reportAt) &&
+      r.reportAt > 0 &&
+      r.reportAt <= now + 300000 &&
+      r.reportAt >= Date.parse(quotes.leagueStart));
+  const fresh = (quotes?.manual || quoteIsFresh(date, now)) && withinLeague;
   const lines = [];
   let value = 0,
     priced = 0,
@@ -90,8 +96,9 @@ export function visitEstimate(r, quotes, date) {
         kind === 'coins' && id === 'rivenstone' ? 1 : fresh || quote?.manual ? quote?.rate : null;
       const quantity = kind === 'coins' ? n?.gain : n;
       if (!Number.isFinite(quantity) || quantity <= 0) continue;
-      lines.push({ kind, id, quantity, value: rate > 0 ? rate * quantity : null });
-      if (rate > 0) {
+      const hasRate = Number.isFinite(rate) && rate > 0;
+      lines.push({ kind, id, quantity, value: hasRate ? rate * quantity : null });
+      if (hasRate) {
         priced++;
         value += rate * quantity;
       } else unknown++;

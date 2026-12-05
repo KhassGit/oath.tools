@@ -286,7 +286,10 @@ async function startTracker(
         .map(([id, s]) => ({
           id,
           date: s.date || new Date(s.start).toISOString().slice(0, 10),
-          visits: s.visits,
+          visits: s.reportClockWindows?.length
+            ? historyReportSession({ visits: s.visits, reportClockWindows: s.reportClockWindows })
+                .visits
+            : s.visits,
           clearReports: s.clearReports,
           lootEvents: s.lootEvents,
           hudFarm: s.hudFarm && {
