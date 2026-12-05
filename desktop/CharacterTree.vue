@@ -2,8 +2,15 @@
 import { computed, onMounted, ref } from 'vue';
 import { leagueFile } from './leagueData';
 import { locale, t } from './locale';
+import {
+  resolveLadderTreeSource,
+  readLadderTree,
+  readLadderAscendancy,
+  treeVersion,
+} from './ladderTreeSource.mjs';
 const props = defineProps({
   build: { type: Object, default: undefined },
+  savedOnBuild: { type: Number, default: null },
   heroClass: { type: String, default: undefined },
   icon: { type: Function, default: undefined },
 });
@@ -11,33 +18,34 @@ const nodes = ref([]),
   failed = ref(false),
   query = ref(''),
   enlarged = ref(false);
-async function load() {
-  failed.value = false;
-  try {
-    nodes.value = (
-      await leagueFile('https://api.playbrokenoath.com/v1/game-data/passive_tree.json', 3600000)
-    ).nodes;
-  } catch {
-    failed.value = true;
-  }
-}
+const source = ref(null);
 const branches = ref([]),
   branchFailed = ref(false);
-async function loadAscendancy() {
-  branchFailed.value = false;
+const requestedPassive = computed(() => treeVersion(props.build.tree_version));
+const requestedAscendancy = computed(() => treeVersion(props.build.ascendancy?.tree_version));
+async function load() {
+  failed.value = branchFailed.value = false;
+  source.value = null;
+  nodes.value = [];
+  branches.value = [];
+  let revision;
   try {
-    const { Tree } = await leagueFile(
-      'https://api.playbrokenoath.com/v1/game-data/dragonling.json',
-      3600000,
-    );
-    const previous = Tree.Classes?.[props.heroClass] || [];
-    const current = Tree.Asc2?.Classes?.[props.heroClass] || [];
-    branches.value = [...new Map([...previous, ...current].map((n) => [n.Id, n])).values()];
+    revision = await resolveLadderTreeSource(props.savedOnBuild, leagueFile);
+    source.value = revision;
   } catch {
-    branchFailed.value = true;
+    failed.value = true;
+    return;
   }
+  const main = readLadderTree(revision, requestedPassive.value, leagueFile)
+    .then((result) => (nodes.value = result))
+    .catch(() => (failed.value = true));
+  const ascendancy = props.build.ascendancy?.nodes?.length
+    ? readLadderAscendancy(revision, requestedAscendancy.value, props.heroClass, leagueFile)
+        .then((result) => (branches.value = result))
+        .catch(() => (branchFailed.value = true))
+    : null;
+  await Promise.all([main, ascendancy]);
 }
-onMounted(loadAscendancy);
 const ascNodes = computed(() => {
   const ids = new Set(props.build.ascendancy?.nodes || []);
   return branches.value.filter(
@@ -78,6 +86,20 @@ const matches = (n) =>
     <h2>
       {{ t('Пассивы') }} <small>{{ active.size }}</small>
     </h2>
+    <p v-if="source?.reference" class="tree-source">
+      {{
+        locale === 'ru'
+          ? `Справочное дерево сборки ${source.build}: версия игры при сохранении билда неизвестна.`
+          : `Reference tree from game build ${source.build}: the build's saved game version is unknown.`
+      }}
+    </p>
+    <p v-else-if="source" class="tree-source">
+      {{
+        locale === 'ru'
+          ? `Дерево из архива сборки ${source.build}`
+          : `Archived tree from game build ${source.build}`
+      }}
+    </p>
     <div class="layout" :class="{ enlarged }">
       <div v-if="nodes.length" class="map">
         <svg :viewBox="bounds" role="img" :aria-label="t('Пассивы')">
@@ -104,13 +126,28 @@ const matches = (n) =>
         </button>
       </div>
       <div>
-        <button v-if="failed" @click="load">{{ t('Повторить') }}</button>
+        <p v-if="failed">
+          {{
+            locale === 'ru' ? 'Подходящее дерево недоступно.' : 'Matching passive tree unavailable.'
+          }}
+          <button @click="load">{{ t('Повторить') }}</button>
+        </p>
         <template v-if="build.ascendancy?.nodes?.length">
           <h3>
             {{ locale === 'ru' ? 'Восхождение' : 'Ascendancy' }}
             <small>{{ build.ascendancy.aspect }}</small>
           </h3>
-          <button v-if="branchFailed" @click="loadAscendancy">{{ t('Повторить') }}</button>
+          <p v-if="branchFailed">
+            {{
+              locale === 'ru'
+                ? 'Подходящее дерево восхождения недоступно.'
+                : 'Matching ascendancy unavailable.'
+            }}
+            <button @click="load">{{ t('Повторить') }}</button>
+          </p>
+          <ul v-if="branchFailed || (failed && !source)">
+            <li v-for="id in build.ascendancy.nodes" :key="id">{{ id }}</li>
+          </ul>
           <div v-for="n in ascNodes" :key="n.Id" class="node-card asc">
             <i :style="icon('class', heroClass)" aria-hidden="true"></i>
             <div>
@@ -153,6 +190,10 @@ const matches = (n) =>
   </section>
 </template>
 <style scoped>
+.tree-source {
+  color: #a9bdca;
+  font-size: 0.9em;
+}
 .layout {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));

@@ -14,6 +14,7 @@ import { compareRuptureProgress, formatRuptureProgress } from './ladderProgress.
 import { summarizeLadder } from './ladderSummary.mjs';
 import { classRank, compareClassRanks, publishedCharacterName } from './ladderIdentity.mjs';
 import { simContextState, withSimSource } from './ladderSimSource.mjs';
+import { treeVersion } from './ladderTreeSource.mjs';
 import { isArchivedLeague, useArchivedLadder } from './ladderArchive.mjs';
 import inventorySizes from './guides/inventorySizes.json';
 import SlotPrice from './SlotPrice.vue';
@@ -61,6 +62,7 @@ function switchLadder(event) {
 const index = ref(null),
   hero = ref(null),
   build = ref(null),
+  profileSavedOnBuild = ref(null),
   indexError = ref(false),
   buildError = ref(false),
   missingSnapshot = ref(false),
@@ -284,6 +286,7 @@ async function open(h) {
   shareFeedback.value = '';
   hero.value = h;
   build.value = null;
+  profileSavedOnBuild.value = null;
   profileUpdated.value = null;
   buildError.value = false;
   missingSnapshot.value = !h.build;
@@ -300,6 +303,7 @@ async function open(h) {
     missingSnapshot.value = !result.build;
     profileUpdated.value = result.updated_at;
     measured.value = result.measured;
+    profileSavedOnBuild.value = treeVersion(result.saved_on_build);
     build.value = result.build;
     price();
   } catch (error) {
@@ -1492,6 +1496,7 @@ function shortStamp(value) {
           v-if="build"
           :key="hero.hero"
           :hero-class="hero.class"
+          :saved-on-build="profileSavedOnBuild"
           :icon="icon"
           :build="build"
         /> </template
