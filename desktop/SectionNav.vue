@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
 import { t } from './locale';
+import { topSections } from './sectionNavigation';
 const props = defineProps({ active: { type: String, default: undefined } });
 const emit = defineEmits(['navigate']);
 const trigger = ref(null),
@@ -12,12 +13,13 @@ function resize() {
   compact.value = query.matches;
   close();
 }
-function close() {
+function close(restoreFocus = false) {
   if (menu.value?.matches(':popover-open')) menu.value.hidePopover();
   open.value = false;
+  if (restoreFocus) trigger.value?.focus();
 }
 function toggle() {
-  if (open.value) return close();
+  if (menu.value?.matches(':popover-open')) return close(true);
   const rect = trigger.value.getBoundingClientRect();
   menu.value.style.top = rect.bottom + 3 + 'px';
   menu.value.style.left = Math.max(4, Math.min(innerWidth - 180, rect.right - 176)) + 'px';
@@ -26,7 +28,7 @@ function toggle() {
   (menu.value.querySelector('[aria-current=page]') || menu.value.querySelector('button'))?.focus();
 }
 function navigate(id) {
-  close();
+  close(true);
   if (id !== props.active) window.oath.usageAction();
   emit('navigate', id);
 }
@@ -35,15 +37,6 @@ onMounted(() => {
   query.addEventListener('change', resize);
 });
 onUnmounted(() => query.removeEventListener('change', resize));
-
-const navLinks = [
-  ['home', 'Главная', 'tray.png'],
-  ['market', 'Рынок', 'currency/gloomsilver.png'],
-  ['search', 'Поиск предметов', 'market-art/i_wpn_u_overclock_coil.webp'],
-  ['guides', 'Вики', 'currency/forgeheart.png'],
-  ['ladder', 'Ладдер', 'ladder-art/rank.svg'],
-  ['hud', 'HUD', 'currency/gold.png'],
-];
 </script>
 <template>
   <nav class="section-nav" :aria-label="t('Разделы')">
@@ -62,14 +55,11 @@ const navLinks = [
       ref="menu"
       :class="compact ? 'nav-dropdown' : 'nav-inline'"
       :popover="compact ? 'auto' : undefined"
-      @keydown.esc.stop.prevent="
-        close();
-        trigger?.focus();
-      "
+      @keydown.esc.stop.prevent="close(true)"
       @toggle="open = $event.newState === 'open'"
     >
       <button
-        v-for="[id, label, icon] in navLinks"
+        v-for="[id, label, , icon, topIcon] in topSections"
         :key="id"
         class="tab"
         :aria-current="id === active ? 'page' : undefined"
@@ -77,7 +67,13 @@ const navLinks = [
         :aria-label="t(label)"
         @click="navigate(id)"
       >
-        <img :src="'./' + icon" alt="" /><span>{{ t(label) }}</span>
+        <img v-if="topIcon || icon" :src="'./' + (topIcon || icon)" alt="" /><b
+          v-else
+          class="nav-star"
+          aria-hidden="true"
+          >★</b
+        >
+        <span>{{ t(label) }}</span>
       </button>
     </component>
   </nav>
@@ -106,10 +102,16 @@ const navLinks = [
   color: #c7d4df;
   cursor: pointer;
 }
-.tab img {
+.tab img,
+.nav-star {
   width: 16px;
   height: 16px;
   object-fit: contain;
+}
+.nav-star {
+  color: #ffd28b;
+  line-height: 16px;
+  text-align: center;
 }
 .section-nav .tab:hover,
 .section-nav .tab:focus-visible {
@@ -157,8 +159,8 @@ const navLinks = [
   width: 100%;
   text-align: left;
 }
-@media (min-width: 1001px) and (max-width: 1250px) {
-  .nav-inline .tab:not([aria-current='page']) span {
+@media (min-width: 1001px) and (max-width: 1590px) {
+  .nav-inline .tab span {
     display: none;
   }
 }

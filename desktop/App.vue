@@ -24,6 +24,10 @@ import './vendor/installed-theme.css';
 import Settings from './Settings.vue';
 import { locale, t, message } from './locale';
 function navigateSection(id) {
+  if (id === 'favorites') {
+    favoritesOpen.value = true;
+    return;
+  }
   if (id === 'search') {
     favoritesOpen.value = false;
     if (!wideSearch.value) window.oath.control('wide-search');

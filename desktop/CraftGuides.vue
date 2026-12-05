@@ -651,7 +651,7 @@ const bookmark = computed(() => {
       './' + (navArt[cat] || navArt[mode.value] || 'tray.png'),
   };
 });
-defineExpose({ stepBack, atEntry, bookmark });
+defineExpose({ stepBack, atEntry, bookmark, patchVisible });
 function currentPatch(guide, articles = patchArticles.value) {
   return findPatchArticle(articles, { category: 'patchNotes', id: canonicalPatchId(guide) });
 }

@@ -7,6 +7,7 @@ import runCatalog from './personal/runCatalog.json';
 import { income } from './personal/income.mjs';
 import { coinIcon, coinName } from './marketArt';
 import MarketSparkline from './MarketSparkline.vue';
+import { homeSections } from './sectionNavigation';
 const props = defineProps({ catalog: { type: Object, default: undefined } });
 defineEmits(['open']);
 const openGitHub = () => window.oath.control('github');
@@ -65,16 +66,6 @@ const latest = computed(() =>
 const latestValue = computed(
   () => latest.value && visitEstimate(latest.value, stats.value.lootQuotes, stats.value.quoteDate),
 );
-const links = [
-  ['market', 'Рынок', 'Сравнить цены и лоты', 'currency/gloomsilver.png'],
-  ['search', 'Поиск предметов', 'Подобрать базу и моды', 'market-art/i_wpn_u_overclock_coil.webp'],
-  ['favorites', 'Избранное', 'Открыть сохранённые поиски', ''],
-  ['guides', 'Вики', 'Крафт, механики и боссы', 'currency/forgeheart.png'],
-  ['ladder', 'Ладдер', 'Найти сборку персонажа', 'ladder-art/rank.svg'],
-  ['bosses', 'Дроп боссов', 'Посмотреть источники уников', 'mechanics/boss.webp'],
-  ['hud', 'HUD', 'Настроить игровой HUD', 'tray.png'],
-  ['game-patches', 'Патчи игры', 'История патчей и хотфиксов', 'currency/oathshard.png'],
-];
 </script>
 <template>
   <div class="dashboard">
@@ -247,7 +238,7 @@ const links = [
       </button>
     </div>
     <nav>
-      <button v-for="[id, title, desc, icon] in links" :key="id" @click="$emit('open', id)">
+      <button v-for="[id, title, desc, icon] in homeSections" :key="id" @click="$emit('open', id)">
         <img v-if="icon" :src="'./' + icon" alt="" /><strong
           v-else
           class="favorite-icon"

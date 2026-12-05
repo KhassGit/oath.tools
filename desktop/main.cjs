@@ -690,6 +690,9 @@ else {
       if (action === 'issues') shell.openExternal('https://github.com/KhassGit/oath.tools/issues');
       if (action === 'home') openSection('home');
       if (action === 'market') openSection('market');
+      if (action === 'bosses') openSection('market', { category: 'Дроп боссов' });
+      if (action === 'game-patches')
+        openSection('guides', { wiki: { mode: 'database', category: 'patchNotes' } });
       if (['ladder', 'guides', 'hud'].includes(action)) openSection(action);
       if (action === 'hide') win.hide();
       if (action === 'close') win.hide();
