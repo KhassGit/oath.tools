@@ -35,6 +35,8 @@ node scripts/wiki-content-triage.mjs --before /path/to/old --after /path/to/new 
   --from 102 --to 103 --notes data/wiki-patch-feed-v1.json > wiki-content-review.json
 ```
 
+Passive tree entries use the stable node ID, not the displayed name. Review the node page, map position and links when its description, effects or connections change. Ignore changes to internal fingerprints that do not alter any of that information.
+
 - **Update** a page by its stable ID; add an entry if no page exists. Preserve links and note meaningful removals in history.
 - **Research** mechanics, skills, supports, encounters, bosses, locations and item types using exact linked records. For new bosses and zones, check access, encounter behavior, drops and proper icons; public tables may lack the necessary detail. The checklist also calls out note-only subjects and missing tables.
 - **Make a new section** only if the new category does not fit an existing one. Check index navigation and search, patch-note links and links to related terms, then review translations and evidence in a PR.

@@ -45,6 +45,13 @@ const tables = [
   ["skills.json", "skills", () => "skill"],
   ["supports.json", "supports", () => "support"],
   [
+    "passive_tree.json",
+    "nodes",
+    () => "passive",
+    (row) => row.Id !== "hidden" && row.Name !== "hidden" && row.Kind !== "Start",
+    ({ Fp: _fingerprint, ...node }) => node,
+  ],
+  [
     "monsters.json",
     "monsters",
     (row) => (row.bGuardian === true ? "boss" : "encounter"),
@@ -81,7 +88,7 @@ const mechanics = [
   ],
 ];
 
-function records(doc, key, include = () => true) {
+function records(doc, key, include = () => true, project = (row) => row) {
   const values = doc[key];
   if (!Array.isArray(values))
     throw TypeError("Unsupported official record collection: " + key);
@@ -89,7 +96,7 @@ function records(doc, key, include = () => true) {
   for (const row of values) {
     if (!entity(row?.Id) || !text(row?.Name) || out.has(row.Id))
       throw TypeError("Invalid or duplicate official record in " + key);
-    if (include(row)) out.set(row.Id, row);
+    if (include(row)) out.set(row.Id, project(row));
   }
   return out;
 }
@@ -151,10 +158,10 @@ export function triage({ before, after, from, to, notes, installed = false }) {
         ["Rifts/bosses.json", "guardians", () => "boss"],
       ]
     : tables;
-  for (const [file, collection, kind, include] of selectedTables) {
+  for (const [file, collection, kind, include, project] of selectedTables) {
     const pair = checked(file);
     if (!pair) continue;
-    const [old, current] = pair.map((doc) => records(doc, collection, include));
+    const [old, current] = pair.map((doc) => records(doc, collection, include, project));
     for (const key of [...new Set([...old.keys(), ...current.keys()])].sort()) {
       const first = old.get(key),
         last = current.get(key);
@@ -165,6 +172,7 @@ export function triage({ before, after, from, to, notes, installed = false }) {
         kind: kind(row),
         id: key,
         name: row.Name,
+        ...(collection === "nodes" ? { nodeKind: row.Kind, region: row.Region } : {}),
         action: !first
           ? "check-for-page-or-create"
           : !last

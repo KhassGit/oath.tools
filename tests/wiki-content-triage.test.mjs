@@ -162,3 +162,31 @@ test("empty inputs and invalid duplicate rows never become actionable matched re
   assert.equal(result.stdout, "");
   assert.match(result.stderr, /duplicate/);
 });
+
+test("passive nodes use stable IDs and distinguish real changes from rebuild fingerprints", (t) => {
+  const f = fixture(t);
+  const old = [
+    row("repeat_name_a", "Shared Name", { Kind: "Notable", Region: "Mage", Fp: "old", Links: ["a"] }),
+    row("repeat_name_b", "Shared Name", { Kind: "Small", Region: "Mage", Fp: "old" }),
+    row("class_start", "Mage", { Kind: "Start" }),
+  ];
+  f.write("before/passive_tree.json", { nodes: old });
+  f.write("after/passive_tree.json", {
+    nodes: [
+      { ...old[0], Fp: "new", Links: ["a", "new_node"] },
+      { ...old[1], Fp: "new" },
+      { ...old[2], Text: "Not a passive page" },
+      row("new_node", "Stitched Flesh", {
+        Kind: "Small", Region: "Necromancer", Fp: "new", Mods: [{ Stat: "MinionLife", Value: 12 }],
+      }),
+    ],
+  });
+  const result = f.run();
+  const passives = result.actions.filter((action) => action.kind === "passive");
+  assert.deepEqual(passives.map((action) => action.id), ["new_node", "repeat_name_a"]);
+  assert.equal(passives[0].action, "check-for-page-or-create");
+  assert.equal(passives[0].region, "Necromancer");
+  assert.equal(passives[0].nodeKind, "Small");
+  assert.deepEqual(passives[1].fields, ["Links"]);
+  assert.equal(result.formulaVerification, "not-performed");
+});
