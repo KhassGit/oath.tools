@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { locale } from '../locale';
 import EntryArt from './EntryArt.vue';
 import { translate } from './catalog.mjs';
+import { patchArchiveImpact, patchArchiveImpactLabel } from './patchArchiveImpact.mjs';
 import { matchesPatchQuery } from './patchChangeExplorer.mjs';
 
 const props = defineProps({
@@ -53,7 +54,11 @@ const rows = computed(() =>
         String(row.after),
       ),
     )
-    .map((row) => ({ ...row, article: article(row) })),
+    .map((row) => ({
+      ...row,
+      article: article(row),
+      impact: patchArchiveImpact(row, props.snapshot),
+    })),
 );
 const sources = computed(() => [...new Set(props.snapshot.changes.map((row) => row.file))]);
 const version = ({ build, hotfix }) =>
@@ -105,6 +110,13 @@ async function copySource(url) {
           : ''
       }}
     </p>
+    <p v-if="snapshot.changes.length" class="patch-source">
+      {{
+        msg(
+          'Stronger and weaker label individual data changes, not overall combat power.|«Усиление» и «ослабление» относятся к отдельным изменениям, а не к общей силе в бою.|增强与削弱仅指单项数据变更，不代表整体战斗强度。|강화와 약화는 개별 데이터 변경을 뜻하며 전체 전투력을 나타내지 않습니다.',
+        )
+      }}
+    </p>
     <p v-if="notesPending" class="patch-source">
       {{
         msg(
@@ -128,6 +140,7 @@ async function copySource(url) {
         :key="[row.table, row.file, row.id, row.field].join('/')"
         class="patch-change archive-change"
         data-kind="files"
+        :data-impact="row.impact"
       >
         <div class="patch-change-title">
           <h3>
@@ -144,7 +157,15 @@ async function copySource(url) {
             </button>
             <template v-else>{{ row.name || row.id }}</template>
           </h3>
-          <span class="patch-badge">{{ msg(tables[row.table]) }}</span>
+          <span class="archive-badges">
+            <span class="patch-badge">{{ msg(tables[row.table]) }}</span>
+            <span class="archive-impact" :data-impact="row.impact">
+              <span aria-hidden="true">{{
+                { stronger: '↑', weaker: '↓', neutral: '–' }[row.impact]
+              }}</span>
+              {{ msg(patchArchiveImpactLabel[row.impact]) }}
+            </span>
+          </span>
         </div>
         <div class="patch-change-measure">
           <span>{{ row.field }}</span>
@@ -224,6 +245,36 @@ async function copySource(url) {
   border: 1px solid #48616e;
   border-radius: 5px;
   padding: 5px 8px;
+}
+.archive-change {
+  --archive-impact: #aec2cf;
+}
+.archive-change[data-impact='stronger'] {
+  --accent: #9ee2c1;
+  --archive-impact: #9ee2c1;
+}
+.archive-change[data-impact='weaker'] {
+  --accent: #ffb7ab;
+  --archive-impact: #ffb7ab;
+}
+.archive-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.archive-badges .patch-badge {
+  color: #9dc5e5;
+}
+.archive-impact {
+  padding: 2px 5px;
+  color: var(--archive-impact);
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 650;
+}
+.archive-change .patch-values strong {
+  color: var(--archive-impact);
 }
 .archive-change .patch-values {
   white-space: normal;
