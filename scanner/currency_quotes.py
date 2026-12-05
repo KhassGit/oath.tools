@@ -29,6 +29,9 @@ def exchange_rates(orders):
             sides[coin]["sell"].append((count / amount, seller))
 
     result = {}
+    # Gloomsilver is the reference unit. Report its use without inventing a quote.
+    if usage.get("gloomsilver"):
+        result["gloomsilver"] = {"usage": usage["gloomsilver"]}
     for coin in (usage.keys() | sides.keys()) - {"gloomsilver"}:
         data = {"usage": usage[coin]}
         for side, best in (("buy", min), ("sell", max)):
