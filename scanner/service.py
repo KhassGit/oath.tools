@@ -130,6 +130,7 @@ def listing_card(row):
         "seller": row[5],
         "level": row[6],
         "count": row[7],
+        "listedAt": row[14] if len(row) > 14 else None,
     }
 
 
@@ -596,6 +597,7 @@ def item(
                 row[10] if len(row) > 10 else None,
                 row[12] if len(row) > 12 else {},
                 row[13] if len(row) > 13 else None,
+                row[14] if len(row) > 14 else None,
             ]
         )
     for name, ids in catalog.items():
@@ -1045,6 +1047,7 @@ def main():
                             row[10] if len(row) > 10 else None,
                             row[12] if len(row) > 12 else {},
                             row[13] if len(row) > 13 else None,
+                            row[14] if len(row) > 14 else None,
                         ]
                     )
                 emit("search-rows", rows=rows, date=market[0])

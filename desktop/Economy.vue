@@ -22,6 +22,7 @@ import { uniquePages } from './guides/craftingDatabase.js';
 import MarketDropInfo from './MarketDropInfo.vue';
 import MarketItemCard from './MarketItemCard.vue';
 import { exactNoOfferMatch, offerAbsence } from './marketCatalogMatch.mjs';
+import { useListingAge } from './useListingAge.js';
 import { marketItemQuote, selectMarketSnapshot } from './marketSnapshot.mjs';
 import MarketSparkline from './MarketSparkline.vue';
 import PriceEquivalent from './PriceEquivalent.vue';
@@ -70,6 +71,7 @@ import Ladder from './Ladder.vue';
 import LeagueUsage from './LeagueUsage.vue';
 import Settings from './Settings.vue';
 import { itemIcon, coinIcon, coinName, currencyList } from './marketArt';
+const listingAge = useListingAge();
 const updateState = ref({ message: 'Проверить GitHub', action: 'check' });
 
 const hover = ref(null),
@@ -1083,6 +1085,7 @@ onMounted(() => {
               <th>ilvl</th>
               <th>×</th>
               <th>{{ t('Цена за шт.') }}</th>
+              <th class="listing-age">{{ t('Выставлен') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -1117,6 +1120,13 @@ onMounted(() => {
                     :prices="lot.prices"
                     :count="lot.count"
                 /></span>
+              </td>
+              <td class="listing-age">
+                <time
+                  v-if="listingAge(lot.listedAt) !== '—'"
+                  :datetime="lot.listedAt"
+                  :title="localTime(lot.listedAt, locale)"
+                  >{{ listingAge(lot.listedAt) }}</time><span v-else>—</span>
               </td>
             </tr>
           </tbody>
@@ -1848,6 +1858,10 @@ aside button {
 }
 .tipmods b {
   color: #e4bc76;
+}
+.lotlist .listing-age {
+  text-align: end;
+  overflow-wrap: anywhere;
 }
 .lotlist tr:focus {
   outline: 1px solid #73c8b3;

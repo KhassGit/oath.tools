@@ -1,4 +1,7 @@
 <script setup>
+import { LISTING_LISTED_AT } from '../listingAge.mjs';
+import { localTime } from '../localTime.mjs';
+import { useListingAge } from '../useListingAge.js';
 import { computed, ref, shallowRef, watch, onBeforeUnmount } from 'vue';
 import { coinIcon, coinName } from '../marketArt';
 import SearchChoice from '../SearchChoice.vue';
@@ -11,6 +14,7 @@ const referenceLabel = computed(() =>
     ? t('Справочные цены публичной лиги') + ' · ' + marketLeague.name
     : '',
 );
+const listingAge = useListingAge();
 const props = defineProps({
   display: { type: Array, default: undefined },
   emptyPriceReason: { type: String, default: '' },
@@ -147,13 +151,14 @@ function inspectLot(row, event) {
 
     <table v-if="display.length" class="table-stripped">
       <colgroup>
-        <col style="width: 54%" />
+        <col style="width: 42%" />
         <col />
         <col style="width: 3.3em" />
+        <col style="width: 6.7em" />
       </colgroup>
       <thead>
         <tr v-if="referenceLabel">
-          <td colspan="3" class="market-source">{{ referenceLabel }}</td>
+          <td colspan="4" class="market-source">{{ referenceLabel }}</td>
         </tr>
         <tr>
           <th class="aw-heading">
@@ -161,6 +166,7 @@ function inspectLot(row, event) {
           </th>
           <th>{{ t('Продавец') }}</th>
           <th>ilvl</th>
+          <th class="listing-age">{{ t('Выставлен') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -196,6 +202,13 @@ function inspectLot(row, event) {
             {{ r[5] || '—' }}<small v-if="!searchBase">{{ catalog.bases?.[r[0]] || r[0] }}</small>
           </td>
           <td>{{ r[6] ?? '—' }}</td>
+          <td class="listing-age">
+            <time
+              v-if="listingAge(r[LISTING_LISTED_AT]) !== '—'"
+              :datetime="r[LISTING_LISTED_AT]"
+              :title="localTime(r[LISTING_LISTED_AT], locale)"
+              >{{ listingAge(r[LISTING_LISTED_AT]) }}</time><span v-else>—</span>
+          </td>
         </tr>
       </tbody>
     </table>

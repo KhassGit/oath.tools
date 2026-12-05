@@ -198,6 +198,26 @@ class MarketSnapshots(unittest.TestCase):
         self.assertEqual(p.read_cache()[1], [])
         self.assertEqual(refresh_states, [True, False, True, False])
 
+    def test_listing_time_survives_cache_and_both_lot_payloads(self):
+        listed = "2026-12-05T00:45:50.085319+00:00"
+        fresh = p.compact({**listing("with-time"), "listed_at": listed})
+        legacy = p.compact(listing("old-cache"))[:14]
+        naive = p.compact({**listing("naive"), "listed_at": "2026-12-05T00:45:50"})
+        self.assertEqual(fresh[14], listed)
+        self.assertIsNone(naive[14])
+        self.save([NEW, [fresh, legacy], False, LEAGUE, STARTED])
+        self.assertEqual(p.read_cache()[1], [fresh, legacy])
+        self.assertEqual(service.listing_card(fresh)["listedAt"], listed)
+        self.assertIsNone(service.listing_card(legacy)["listedAt"])
+        with (
+            patch.object(service, "market", p.read_cache()),
+            patch.object(service, "current", None),
+            patch.object(service, "emit") as emit,
+        ):
+            service.item("prismatic_ring", "", "Magic", "Fixture", [], [], "clipboard")
+        rows = emit.call_args.kwargs["rows"]
+        self.assertEqual([row[14] for row in rows], [listed, None])
+
     def test_base_without_rarity_gets_offers_across_rarities_and_currencies(self):
         magic = p.compact(listing("magic"))
         rare_item = {

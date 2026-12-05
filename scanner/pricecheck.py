@@ -122,6 +122,7 @@ def compact(x):
             )
         },
         it.get("forged79"),
+        normalized_listing_time(x.get("listed_at")),
     ]
 
 
@@ -136,6 +137,11 @@ def market_time(value):
     except ValueError:
         return None
     return time if time.utcoffset() is not None else None
+
+
+def normalized_listing_time(value):
+    time = market_time(value)
+    return time.isoformat() if time is not None else None
 
 
 def valid_market_cache(cache, league):
@@ -211,6 +217,7 @@ def download(cache):
         if (
             cached_time == generated
             and len(cache[1]) == total
+            and all(len(row) >= 15 for row in cache[1])
             and cache[2] == idx.get("capped", False)
             and cache[4] == league["starts_at"]
         ):
