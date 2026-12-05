@@ -56,6 +56,18 @@ export function formatLadderSnapshotTime(value) {
     : '—';
 }
 
+export function formatLadderSnapshotLabel(value, locale) {
+  const ms = Date.parse(value);
+  if (!Number.isFinite(ms)) return '-';
+  const date = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(ms);
+  return date + ' · ' + new Date(ms).toISOString().slice(11, 16) + ' UTC';
+}
+
 export function validateLadderSnapshot(payload, selected) {
   if (
     payload?.time !== selected.time ||

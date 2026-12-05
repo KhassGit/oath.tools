@@ -20,6 +20,7 @@ import {
   closedLadderDates,
   exactArchivedTree,
   findEarlierEquippedLadderBuild,
+  formatLadderSnapshotLabel,
   formatLadderSnapshotTime,
   isExactLadderProfile,
   readLadderObject,
@@ -1022,7 +1023,7 @@ function shortStamp(value) {
             >
               <option value="">{{ locale === 'ru' ? 'Текущий вид' : 'Current view' }}</option>
               <option v-for="entry in snapshotDates" :key="entry.revision" :value="entry.revision">
-                {{ formatLadderSnapshotTime(entry.time) }}
+                {{ formatLadderSnapshotLabel(entry.time, locale) }}
               </option>
             </select>
           </label>
