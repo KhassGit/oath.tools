@@ -433,7 +433,7 @@ const fmt = (n) => n.toLocaleString(locale.value);
           :quotes="data.lootQuotes"
           :quote-date="data.quoteDate"
           :hide-graphs="setupHud && settings.showGraphs === false"
-          :hide-quote="setupHud && settings.showQuote === false"
+          :hide-quote="setupHud && hideHudQuote"
           :coins="setupHud ? settings.coins : undefined"
           :sessions="selected"
           :book="data.exchange || {}"

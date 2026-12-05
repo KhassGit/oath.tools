@@ -40,3 +40,14 @@ test('positive exchange quotes are dated, saved after expiry or explicitly manua
     timestamp: null,
   });
 });
+
+test('a recently saved snapshot cannot pass for a network-confirmed offer or zero', () => {
+  const cached = { ...market, snapshotOrigin: 'cached' };
+  assert.deepEqual(hudExchange(book, cached, fresh, now), {
+    status: 'saved',
+    rate: 60,
+    timestamp: fresh,
+  });
+  assert.equal(hudExchange({}, cached, fresh, now).status, 'unavailable');
+  assert.equal(hudExchange({}, { ...cached, snapshotOrigin: 'live' }, fresh, now).status, 'empty');
+});

@@ -328,6 +328,7 @@ def load_catalog():
     if len(market) >= 5:
         hud["lootQuotes"]["leagueStart"] = market[4]
         hud["lootQuotes"]["league"] = market[3]
+        hud["lootQuotes"]["snapshotOrigin"] = market_origin
     emit(
         "catalog",
         tierDefs=tier_defs,

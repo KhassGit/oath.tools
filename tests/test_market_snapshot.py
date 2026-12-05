@@ -141,6 +141,9 @@ class MarketSnapshots(unittest.TestCase):
             if kind == "market-refresh-state":
                 refresh_states.append(fields["failed"])
             if kind == "catalog":
+                self.assertEqual(
+                    fields["lootQuotes"]["snapshotOrigin"], fields["snapshotOrigin"]
+                )
                 snapshots.append(
                     (fields["snapshotOrigin"], fields["date"], fields["count"])
                 )
