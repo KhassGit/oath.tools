@@ -5,6 +5,7 @@ import { locale, t } from './locale';
 import { coinIcon, coinName } from './marketArt';
 import MarketSparkline from './MarketSparkline.vue';
 import { historyPeriod, loadHistory } from './history';
+import { selectTrendUnit } from './pricecheck/trendSeries.mjs';
 const p = defineProps({
   item: { type: Object, default: undefined },
   coin: { type: String, default: undefined },
@@ -80,19 +81,30 @@ function quoteFor(date, currency) {
     (row) => row[4] === currency && matchesItem(row) && Number.isFinite(row[priceColumn.value]),
   );
 }
-const unit = computed(() => {
-  if (p.coin !== 'rivenstone') return p.coin || 'gloomsilver';
-  const direct = periodDates.value.some((date) => quoteFor(date, 'rivenstone'));
-  return direct ? 'rivenstone' : 'gloomsilver';
-});
-const points = computed(() => {
-  const pts = [];
-  for (const date of periodDates.value) {
-    const row = quoteFor(date, unit.value);
-    if (row) pts.push({ date, price: row[priceColumn.value], rarity: row[2] });
-  }
-  return pts;
-});
+const pickedUnit = ref('');
+watch(
+  () => [p.item?.base, p.item?.uid, p.rarity, p.exact, p.coin].join('|'),
+  () => (pickedUnit.value = ''),
+);
+const availableUnits = computed(() =>
+  p.coin === 'rivenstone' ? ['rivenstone', 'gloomsilver'] : [p.coin || 'gloomsilver'],
+);
+const series = computed(() =>
+  Object.fromEntries(
+    availableUnits.value.map((currency) => [
+      currency,
+      periodDates.value.flatMap((date) => {
+        const row = quoteFor(date, currency);
+        return row ? [{ date, price: row[priceColumn.value], rarity: row[2] }] : [];
+      }),
+    ]),
+  ),
+);
+const unit = computed(() => selectTrendUnit(p.coin, pickedUnit.value, series.value));
+const points = computed(() => series.value[unit.value] || []);
+const currencyOptions = computed(() =>
+  availableUnits.value.filter((currency) => series.value[currency]?.length),
+);
 const extent = computed(() => {
   const prices = points.value.map((p) => p.price);
   return prices.length ? [Math.max(...prices), Math.min(...prices)] : [];
@@ -142,6 +154,17 @@ function open() {
         </button>
       </nav>
     </header>
+    <div v-if="currencyOptions.length > 1" class="trend-currencies">
+      <button
+        v-for="currency in currencyOptions"
+        :key="currency"
+        type="button"
+        :aria-pressed="unit === currency"
+        @click="pickedUnit = currency"
+      >
+        {{ coinName(currency) }} · {{ stamp(series[currency].at(-1).date) }}
+      </button>
+    </div>
     <div v-if="loadFailed" class="history-error" role="status">
       {{ t(status) }}
       <button type="button" @click="load()">{{ t('Повторить') }}</button>
@@ -185,6 +208,16 @@ function open() {
 .trend {
   padding: 5px 2px;
   color: #c2d2db;
+}
+.trend-currencies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 4px 0;
+}
+.trend-currencies button {
+  font-size: 0.8em;
+  text-align: start;
 }
 .history-error {
   display: flex;

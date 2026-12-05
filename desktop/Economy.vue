@@ -24,6 +24,7 @@ import MarketItemCard from './MarketItemCard.vue';
 import { exactNoOfferMatch, offerAbsence } from './marketCatalogMatch.mjs';
 import { useListingAge } from './useListingAge.js';
 import { marketItemQuote, selectMarketSnapshot } from './marketSnapshot.mjs';
+import { detailTrendPoints } from './pricecheck/trendSeries.mjs';
 import MarketSparkline from './MarketSparkline.vue';
 import PriceEquivalent from './PriceEquivalent.vue';
 import {
@@ -454,6 +455,7 @@ const history = computed(() => {
     }
   return result;
 });
+const detailPoints = computed(() => detailTrendPoints(history.value, detail.value));
 const currencyHistory = computed(() => {
   const observations = new Map(
     dates.value.map((date) => [Date.parse(date), data.value[date].exchange || {}]),
@@ -1032,7 +1034,7 @@ onMounted(() => {
           :quote="detailQuote"
           :history-loading="loading"
           :history-error="error"
-          :points="history.get(key(detail)) || []"
+          :points="detailPoints"
           @retry-history="load()"
         >
           <template #actions>
