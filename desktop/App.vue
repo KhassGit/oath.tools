@@ -426,6 +426,13 @@ onMounted(() => {
                   {{ t('Сбросить фильтры') }}
                 </button>
               </nav>
+              <aside v-if="item.identityOnly" class="scan-warnings" role="note">
+                {{
+                  t(
+                    'Предмет распознан. Из-за формата или версии каталога моды не применены автоматически.',
+                  )
+                }}
+              </aside>
               <aside v-if="item.olderRoll" class="scan-warnings" role="note">
                 {{ t('Старый ролл: значения предмета могут отличаться от текущих диапазонов.') }}
               </aside>
@@ -660,7 +667,12 @@ onMounted(() => {
           :exact-count="
             item.uid && !display.length
               ? item.rows?.filter((row) =>
-                  matchesUnique(row, item.uid, /^Emberforged /i.test(item.title)),
+                  matchesUnique(
+                    row,
+                    item.uid,
+                    /^Emberforged /i.test(item.title),
+                    item.legacyIdentityBase,
+                  ),
                 ).length
               : 0
           "

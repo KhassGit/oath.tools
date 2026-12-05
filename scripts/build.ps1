@@ -37,7 +37,7 @@ try {
   node -e "require(process.argv[1])" "$ui/wiki-passive-channel.cjs";Check
   Move-Item "$ui/dist/updater.cjs" "$ui/updater.cjs"
   Copy-Item "$root/scripts/app-update.yml" "$app/resources/app-update.yml"
-  & $Python -m PyInstaller --onedir --console --noconfirm --name scanner --workpath "$build/py" --specpath $build --distpath "$app/resources" --add-data "$root/scanner/ocr.ps1;." "$root/scanner/service.py";Check
+  & $Python -m PyInstaller --onedir --console --noconfirm --name scanner --workpath "$build/py" --specpath $build --distpath "$app/resources" --add-data "$root/scanner/ocr.ps1;." --add-data "$root/desktop/guides/cubeItems.json;." "$root/scanner/service.py";Check
   $licenses=Join-Path $app 'licenses'
   New-Item -ItemType Directory $licenses|Out-Null
   Copy-Item "$root/desktop/vendor/LICENSE.txt" "$licenses/Awakened-PoE-Trade.txt"

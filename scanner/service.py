@@ -28,10 +28,12 @@ from catalog import (
     BASE_FILTERS,
     BASE_HINTS,
     BASE_IMPLICITS,
+    BASE_NAME_ALIASES,
     BASE_TAGS,
     BASE_TYPES,
     SOCKET_RUNES,
     UNIQUE_FLAVOUR,
+    UNIQUE_NAME_ALIASES,
     display_number,
     is_socket_rune,
     item_dir,
@@ -462,6 +464,8 @@ def item(
     roll_bonus=0,
     older_roll=False,
     base_grade=None,
+    identity_only=False,
+    legacy_base="",
     background=False,
 ):
     global current
@@ -479,6 +483,8 @@ def item(
         roll_bonus,
         older_roll,
         base_grade,
+        identity_only,
+        legacy_base,
     )
     rows = [r for r in market[1] if not base or base == r[0] or (uid and uid == r[1])]
     catalog = collections.defaultdict(set)
@@ -656,6 +662,8 @@ def item(
         rolls=rolls,
         implicit=implicits,
         olderRoll=older_roll,
+        identityOnly=identity_only,
+        legacyIdentityBase=legacy_base,
         baseGrade=base_grade,
         scanWarnings=warnings or [],
         lines=lines,
@@ -677,9 +685,11 @@ def capture():
             message="Наведи курсор на предмет в Broken Oath.",
         )
         return
+    from catalog import CATALOG_MODE
     from clipboard_item import fresh_text, parse_item
 
     text = fresh_text(p.user, p.capture_binding)
+    diagnostics = {}
     copied = parse_item(
         text,
         p.BASE,
@@ -689,6 +699,9 @@ def capture():
         p.PRIMAL_UNIQUES,
         UNIQUE_FLAVOUR,
         base_types=BASE_TYPES,
+        base_aliases=BASE_NAME_ALIASES,
+        unique_aliases=UNIQUE_NAME_ALIASES,
+        diagnostics=diagnostics,
     )
     emit("scanning", x=point.x, y=point.y)
     if copied:
@@ -700,6 +713,8 @@ def capture():
             roll_bonus=roll_bonus(text),
             base_grade=observed_base_grade(text),
             older_roll=bool(re.search(r"(?im)^\s*older roll:", text)),
+            identity_only=bool(diagnostics.get("identity_only"))
+            or CATALOG_MODE == "saved",
         )
     else:
         emit(

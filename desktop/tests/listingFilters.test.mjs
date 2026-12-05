@@ -141,3 +141,14 @@ test('mixed groups and equipment filters keep inactive rules reusable', () => {
   groups[1].rules[0].disabled = true;
   assert.deepEqual(filterListings([match], options), [match]);
 });
+
+test('historical unique base stays exact and plain listings never use Emberforged prices', () => {
+  const ordinary = [...unique, null, {}, 0];
+  const forged = [...unique, null, {}, 2];
+  const options = { ...defaults, uniqueId: unique[1], legacyIdentityBase: 'mail' };
+  assert.deepEqual(filterListings([ordinary, forged, otherBase], options), [ordinary]);
+  assert.deepEqual(
+    filterListings([ordinary, forged, otherBase], { ...options, emberforged: true }),
+    [forged],
+  );
+});

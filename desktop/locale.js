@@ -180,6 +180,7 @@ for (const line of `
 Суффиксы|Suffixes|后缀|접미사
 Золото за единицу|Gold per unit|每单位金币|개당 골드
 Старый ролл: значения предмета могут отличаться от текущих диапазонов.|Older roll: item values may differ from current ranges.|旧版词缀：物品数值可能与当前范围不同。|이전 수치: 아이템 수치가 현재 범위와 다를 수 있습니다.
+Предмет распознан. Из-за формата или версии каталога моды не применены автоматически.|Item recognized. Its format or catalog version prevented automatic modifier filters.|已识别物品。由于格式或目录版本不同，未自动应用词缀筛选。|아이템을 인식했습니다. 형식 또는 카탈로그 버전 차이로 속성 필터를 자동 적용하지 않았습니다.
 Проверь строки тултипа|Check tooltip rows|检查提示行|툴팁 행 확인
 Текст не прочитан|Unreadable text|无法读取文字|텍스트 판독 실패
 Стоимость снаряжения|Gear value|装备估值|장비 추정가

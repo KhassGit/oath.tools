@@ -122,6 +122,90 @@ class GameExports(unittest.TestCase):
                 self.assertEqual(len(result[4]), 4)
                 self.assertTrue(result[4][-1].startswith("Enemies you kill"))
 
+    def test_known_items_keep_identity_when_future_sections_are_added(self):
+        for file, identity in (
+            ("core-prismatic-ring", ("ct_poison_prismatic_ring", "", "Magic")),
+            ("sellswords-coat-of-the-adder", ("brigandine_chest_9", "", "Magic")),
+            (
+                "emberforged-deepwarden-lantern",
+                ("onyx_amulet", "deepwarden_lantern", "Unique"),
+            ),
+        ):
+            with self.subTest(file=file):
+                sample = fixture(file)
+                first, tail = sample.split("\n", 1)
+                if " · " in tail.splitlines()[0] and not tail.startswith("Rarity:"):
+                    # Unique compact header stays intact; new body sections alone
+                    # must not erase the proven identity.
+                    changed = sample
+                else:
+                    changed = (
+                        first + "\nFormat revision: 104.2\nDisplay schema: 3\n" + tail
+                    )
+                changed += "\n--------\nUnexpected game section\n--------\nAnother future block\n"
+                notes = {}
+                result = parse_item(
+                    changed,
+                    bases,
+                    uniques,
+                    implicit_lines,
+                    slots,
+                    flavours=flavours,
+                    diagnostics=notes,
+                )
+                self.assertEqual(result[:3], identity)
+                self.assertEqual(result[4:6], ([], []))
+                self.assertEqual(notes, {"identity_only": True})
+
+    def test_old_names_require_the_same_stable_id_and_do_not_switch_variants(self):
+        sample = fixture("core-prismatic-ring")
+        old, current = "Core Touched Prismatic Ring", "Core Touched Irradiant Ring"
+        renamed = {**bases, "ct_poison_prismatic_ring": current}
+        aliases = {"ct_poison_prismatic_ring": {old}}
+        result = parse_item(
+            sample, renamed, uniques, implicit_lines, slots, base_aliases=aliases
+        )
+        self.assertEqual(result[:3], ("ct_poison_prismatic_ring", "", "Magic"))
+        variant_id = "fixture_same_name"
+        self.assertIsNone(
+            parse_item(
+                sample,
+                {**renamed, variant_id: old},
+                uniques,
+                implicit_lines,
+                {**slots, variant_id: ["Ring"]},
+                base_aliases=aliases,
+            )
+        )
+        self.assertIsNone(
+            parse_item(
+                sample.replace("Core Touched", "Gnome Made", 1),
+                bases,
+                uniques,
+                implicit_lines,
+                slots,
+            )
+        )
+
+    def test_old_unique_name_and_old_base_remain_an_exact_pair(self):
+        sample = fixture("emberforged-deepwarden-lantern")
+        uid = "deepwarden_lantern"
+        name, _, lines = uniques[uid]
+        current = {**uniques, uid: ("Deepwarden's New Lamp", "prismatic_ring", lines)}
+        notes = {}
+        result = parse_item(
+            sample,
+            bases,
+            current,
+            implicit_lines,
+            slots,
+            unique_aliases={uid: {(name, "onyx_amulet")}},
+            flavours=flavours,
+            diagnostics=notes,
+        )
+        self.assertEqual(result[:3], ("onyx_amulet", uid, "Unique"))
+        self.assertEqual(notes["legacy_base"], "onyx_amulet")
+
     def test_ambiguous_named_bases_are_not_guessed(self):
         self.assertIsNone(
             parse_item(

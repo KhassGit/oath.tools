@@ -83,7 +83,7 @@ def observed_base_grade(text):
     return grades.pop() if len(grades) == 1 else None
 
 
-def decorated_base(title, slot, bases, slots, base_types):
+def decorated_base(title, slot, names, slots, base_types):
     """Match a catalog base inside a single-line non-unique item title."""
     category = " ".join(re.sub(r"\s+\d+\s*[x×]\s*\d+$", "", slot).casefold().split())
     if not category:
@@ -91,7 +91,7 @@ def decorated_base(title, slot, bases, slots, base_types):
     title = " ".join(title.casefold().split())
     matches = [
         (key, match.span())
-        for key, name in bases.items()
+        for key, name in names
         if key in slots and name.casefold() in title
         for match in re.finditer(
             r"(?<!\w)" + re.escape(name.casefold()) + r"(?!\w)", title
@@ -118,7 +118,8 @@ def decorated_base(title, slot, bases, slots, base_types):
             or ("dwarvenrune" in declared and category == "dwarven rune")
         )
         if compatible and not re.search(
-            r"\b(?:core touched|ashen)$", title[:start].rstrip()
+            r"\b(?:core touched|ashen|gnome[- ]made|gnomish|dwarf[- ]made|dwarven)$",
+            title[:start].rstrip(),
         ):
             candidates.add(key)
     return list(candidates)
@@ -134,6 +135,9 @@ def parse_item(
     flavours=None,
     *,
     base_types=None,
+    base_aliases=None,
+    unique_aliases=None,
+    diagnostics=None,
 ):
     if not text or len(text) > 32768 or "\0" in text:
         return
@@ -149,47 +153,89 @@ def parse_item(
     def identity(value):
         return re.sub(r"[\W_]+", "", value.casefold())
 
+    base_names = set(bases.items()) | {
+        (key, name)
+        for key, names in (base_aliases or {}).items()
+        if key in bases
+        for name in names
+    }
     # Stackable rune and jewel exports may lead with their exact catalog name.
-    stack = [
+    stack = {
         key
-        for key, name in bases.items()
+        for key, name in base_names
         if key.startswith(("rune_", "matpack_"))
         and title.casefold() in (name.casefold(), name.casefold() + " rune")
-    ]
+    }
     if len(stack) == 1 and (len(lines) == 1 or "·" not in lines[1]):
-        return (stack[0], "", "", title, [], [], "clipboard", None)
+        return (next(iter(stack)), "", "", title, [], [], "clipboard", None)
     if len(lines) < 2:
         return
     header = re.fullmatch(
         r"(.+?)\s*·\s*(Normal|Magic|Rare|Unique)(?:\s+(.+))?", lines[1], re.IGNORECASE
     )
     body_start = 2
+    unfamiliar = False
+
+    def rarity_at(index):
+        if index >= len(lines):
+            return None
+        return re.fullmatch(
+            r"Rarity:\s*(Normal|Magic|Rare|Unique)(?:\s*·\s*(.+))?",
+            lines[index],
+            re.IGNORECASE,
+        )
+
     if header:
         name, rarity, slot = header.groups()
     else:
         body_start = 2 if lines[1].casefold().startswith("rarity:") else 3
         if body_start == 3 and len(lines) > 2 and ROLL_GRADE.fullmatch(lines[2]):
             body_start += 1
-        if len(lines) < body_start:
-            return
-        rarity_line = re.fullmatch(
-            r"Rarity:\s*(Normal|Magic|Rare|Unique)(?:\s*·\s*(.+))?",
-            lines[body_start - 1],
-            re.IGNORECASE,
-        )
-        if not rarity_line:
-            return
+        rarity_line = rarity_at(body_start - 1)
+        if rarity_line:
+            name = title if body_start == 2 else lines[1]
+            if (
+                body_start > 2
+                and ":" in name
+                and not any(
+                    identity(name) == identity(value) for _, value in base_names
+                )
+            ):
+                name = title
+                unfamiliar = True
+        else:
+            # Unknown metadata before a recognizable header must not erase a
+            # proven item identity. Only look in the short header, not the body.
+            stop = next(
+                (i for i, row in enumerate(lines) if re.fullmatch(r"[-─—]{3,}", row)),
+                len(lines),
+            )
+            later = [
+                (i, match) for i in range(1, min(6, stop)) if (match := rarity_at(i))
+            ]
+            if len(later) != 1:
+                return
+            index, rarity_line = later[0]
+            accepted = {
+                identity(row)
+                for row in lines[1:index]
+                if any(identity(name) == identity(row) for _, name in base_names)
+            }
+            if len(accepted) > 1:
+                return
+            name = next(iter(accepted), title)
+            body_start = index + 1
+            unfamiliar = True
         rarity, slot = rarity_line.groups()
-        name = title if body_start == 2 else lines[1]
-    candidates = [key for key, v in bases.items() if identity(v) == identity(name)]
+    candidates = sorted({key for key, v in base_names if identity(v) == identity(name)})
     if (
         not candidates
         and not header
-        and body_start == 2
+        and (body_start == 2 or unfamiliar)
         and slot
         and rarity.lower() != "unique"
     ):
-        candidates = decorated_base(title, slot, bases, slots, base_types or {})
+        candidates = decorated_base(title, slot, base_names, slots, base_types or {})
     if len(candidates) > 1 and slot:
         candidates = [
             k for k in candidates if slots.get(k, [""])[0].casefold() == slot.casefold()
@@ -201,11 +247,19 @@ def parse_item(
             row.casefold().startswith("emberforged:") for row in lines[2:]
         ):
             export_name = title.split(None, 1)[1]
-        matches = [
-            (k, v[1])
-            for k, v in uniques.items()
-            if identity(v[0]) == identity(export_name) and v[1] in candidates
-        ]
+        known = {(key, entry[0], entry[1]) for key, entry in uniques.items()} | {
+            (key, name, base)
+            for key, aliases in (unique_aliases or {}).items()
+            if key in uniques
+            for name, base in aliases
+        }
+        matches = sorted(
+            {
+                (key, base)
+                for key, name, base in known
+                if identity(name) == identity(export_name) and base in candidates
+            }
+        )
         if not matches:
             matches = [
                 (key, entry[1])
@@ -217,7 +271,7 @@ def parse_item(
                 or (
                     not candidates
                     and identity(entry[0]) == identity(export_name)
-                    and one_typo(identity(bases[entry[1]]), identity(name))
+                    and one_typo(identity(bases.get(entry[1], "")), identity(name))
                 )
             ]
         if len(matches) > 1:
@@ -254,11 +308,19 @@ def parse_item(
         if len(matches) != 1:
             return
         uid, base = matches[0]
+        if diagnostics is not None and (
+            base != uniques[uid][1]
+            or any(
+                other_base != base
+                for _, other_base in (unique_aliases or {}).get(uid, ())
+            )
+        ):
+            diagnostics["legacy_base"] = base
     elif len(candidates) == 1:
         base = candidates[0]
     else:
         return
-    sections = re.split(r"(?m)^-{3,}$", "\n".join(lines[body_start:]))
+    sections = re.split(r"(?m)^[-─—]{3,}$", "\n".join(lines[body_start:]))
     ilvl = re.search(r"(?im)^Item level\s*:?\s*(\d+)\b", sections[0])
     implicit = []
     explicit = []
@@ -304,8 +366,10 @@ def parse_item(
         and all(row.endswith((".", "!", "?")) for row in mod_blocks[-1])
     ):
         mod_blocks.pop()
-    if len(mod_blocks) > 2:
-        return
+    if unfamiliar or len(mod_blocks) > 2:
+        if diagnostics is not None:
+            diagnostics["identity_only"] = True
+        mod_blocks = []
     for index, block in enumerate(mod_blocks):
         for row in block:
             if (len(mod_blocks) == 2 and index == 0) or row.casefold() in expected:

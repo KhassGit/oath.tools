@@ -320,8 +320,9 @@ export function usePriceSearch() {
     const fromPriceCheck = ['ocr', 'clipboard'].includes(data.source);
     // Reset the disclosure for each new capture, not for updates to its offers.
     priceCheckBaseReveal.value = fromPriceCheck ? priceCheckBaseReveal.value + 1 : 0;
-    statGroups.value = itemGroups(!priceByIdentity(data) && fromPriceCheck);
-    if (priceByIdentity(data) && statGroups.value.length) statGroups.value[0].disabled = true;
+    const identityOnly = priceByIdentity(data) || data.identityOnly || data.olderRoll;
+    statGroups.value = itemGroups(!identityOnly && fromPriceCheck);
+    if (identityOnly && statGroups.value.length) statGroups.value[0].disabled = true;
     resetGameNotice();
     enabledImplicits.value = [];
     slotFilter.value = ['ocr', 'clipboard'].includes(data.source)
@@ -419,6 +420,7 @@ export function usePriceSearch() {
         base: searchBase.value,
         uniqueId: exactUnique.value ? item.value?.uid : '',
         emberforged: exactUnique.value && /^Emberforged /i.test(item.value?.title),
+        legacyIdentityBase: exactUnique.value ? item.value?.legacyIdentityBase : undefined,
         rarity: searchRarity.value,
         sockets: sockets.value,
         minLevel: levelMin.value,
