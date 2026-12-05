@@ -1343,7 +1343,7 @@ function shortStamp(value) {
       >
         {{ t('Ладдер') }} › {{ t('Персонажи') }}
       </button>
-      <header class="character-head">
+      <header class="character-head lad-profile-header">
         <div class="character-identity">
           <i :style="icon('class', hero.class)"></i>
           <div>
@@ -1408,57 +1408,68 @@ function shortStamp(value) {
             </div>
           </section>
         </div>
-        <div v-if="!buildFallback" class="headline-stats">
-          <span
-            >Guardian DPS
-            <b>{{
-              hero.guardian_dps_median != null ? shortDps(hero.guardian_dps_median) : '—'
-            }}</b></span
-          ><span
-            >{{ detailSimContext ? 'Sim DPS · ' + t('Снимок') : 'Sim DPS' }}
-            <b>{{ hero.sim_dps != null ? shortDps(hero.sim_dps) : '—' }}</b></span
-          >
+        <div v-if="!buildFallback" class="headline-stats lad-profile-metrics">
+          <div class="lad-profile-metric">
+            <span>Guardian DPS</span>
+            <b>{{ hero.guardian_dps_median != null ? shortDps(hero.guardian_dps_median) : '—' }}</b>
+          </div>
+          <div class="lad-profile-metric lad-profile-metric-sim">
+            <span>Sim DPS</span>
+            <b>{{ hero.sim_dps != null ? shortDps(hero.sim_dps) : '—' }}</b>
+            <div v-if="hero.sim_dps != null" class="lad-profile-chips">
+              <small :title="simNote(hero, build ? profileUpdated : undefined)">
+                {{ t('Расчёт Builder') }}
+              </small>
+              <small v-if="hero.sim_skill">{{ label(hero.sim_skill) }}</small>
+              <small v-if="detailSimContext" class="lad-profile-mismatch" :title="detailSimContext">
+                {{ t('Версия билда не подтверждена') }}
+              </small>
+            </div>
+          </div>
         </div>
 
-        <p
-          v-if="!buildFallback && (hero.sim_dps != null || hero.ehp != null)"
-          class="snapshot-note"
-        >
-          {{ simNote(hero, build ? profileUpdated : undefined) }}
-        </p>
-        <button v-if="!viewingArchive" class="share-build" @click="copyBuildLink">
-          {{ shareFeedback || t('Ссылка на билд') }}
-        </button>
-        <button v-if="build && !viewingArchive" class="openbuilder" @click="openBuilder">
-          {{ t('Открыть в билдере') }} ↗
-        </button>
+        <div class="lad-profile-toolbar">
+          <div v-if="snapshotDates.length" class="lad-profile-snapshot">
+            <label>
+              <span>{{ t('Срез профиля') }}</span>
+              <select
+                :value="profileSnapshotPending ?? snapshotRevision"
+                :disabled="profileSnapshotPending !== null"
+                :aria-label="t('Срез профиля') + ' (UTC)'"
+                @change="selectProfileSnapshot"
+              >
+                <option value="">{{ locale === 'ru' ? 'Последний' : 'Latest' }}</option>
+                <option
+                  v-for="entry in snapshotDates"
+                  :key="entry.revision"
+                  :value="entry.revision"
+                >
+                  {{ formatLadderSnapshotTime(entry.time) }}
+                </option>
+              </select>
+            </label>
+            <span v-if="profileSnapshotError" class="lad-profile-snapshot-alert" role="status">
+              {{
+                profileSnapshotError === 'missing'
+                  ? t('Героя нет в выбранном снимке')
+                  : t('Не удалось загрузить историю')
+              }}
+            </span>
+          </div>
+          <div v-else-if="viewingArchive" class="lad-profile-archive">
+            <span>{{ t('Архивный снимок') }}</span>
+            <strong>{{ formatLadderSnapshotTime(index.time) }}</strong>
+          </div>
+          <div v-if="!viewingArchive" class="lad-profile-actions">
+            <button class="share-build" @click="copyBuildLink">
+              {{ shareFeedback || t('Ссылка на билд') }}
+            </button>
+            <button v-if="build" class="openbuilder" @click="openBuilder">
+              {{ t('Открыть в билдере') }} ↗
+            </button>
+          </div>
+        </div>
       </header>
-      <div v-if="snapshotDates.length" class="snapshot-note">
-        <label class="lad-wayback">
-          <span>{{ locale === 'ru' ? 'Снимок' : 'Snapshot' }}</span>
-          <select
-            :value="profileSnapshotPending ?? snapshotRevision"
-            :disabled="profileSnapshotPending !== null"
-            aria-label="Profile snapshot (UTC)"
-            @change="selectProfileSnapshot"
-          >
-            <option value="">{{ locale === 'ru' ? 'Последний' : 'Latest' }}</option>
-            <option v-for="entry in snapshotDates" :key="entry.revision" :value="entry.revision">
-              {{ formatLadderSnapshotTime(entry.time) }}
-            </option>
-          </select>
-        </label>
-        <span v-if="profileSnapshotError" role="status">
-          {{
-            profileSnapshotError === 'missing'
-              ? t('Героя нет в выбранном снимке')
-              : t('Не удалось загрузить историю')
-          }}
-        </span>
-      </div>
-      <p v-if="viewingArchive" class="snapshot-note">
-        {{ t('Архивный снимок') }} · {{ formatLadderSnapshotTime(index.time) }}
-      </p>
       <section v-if="earlierBuild" class="earlier-build-note">
         <div class="earlier-build-copy" aria-live="polite">
           <div class="earlier-build-meta">
@@ -1501,30 +1512,40 @@ function shortStamp(value) {
           }}
         </button>
       </section>
-      <section v-if="build && measured" class="battle-stats">
-        <strong
-          >{{ locale === 'ru' ? 'Бои со Стражем' : 'Guardian fights' }} · {{ measured.window_days }}
-          {{ locale === 'ru' ? 'дн.' : measured.window_days === 1 ? 'day' : 'days' }}</strong
-        ><small>
-          ·
-          {{
-            measured.at
-              ? new Date(measured.at).toLocaleString(locale, {
-                  dateStyle: 'short',
-                  timeStyle: 'short',
-                })
-              : ''
-          }}</small
-        >
+      <section v-if="build && measured" class="lad-profile-battles">
+        <header :title="measured.at ? localTime(measured.at, locale) : undefined">
+          <strong>{{ t('Бои со Стражами') }}</strong>
+          <span :title="t('Окно статистики боёв')">
+            {{
+              new Intl.NumberFormat(locale, { style: 'unit', unit: 'day' }).format(
+                Math.max(1, Number(measured.window_days) || 1),
+              )
+            }}
+          </span>
+        </header>
         <p v-if="measured.guardian_kills === 0 && measured.guardian_losses === 0">
-          {{ locale === 'ru' ? 'За период нет боёв' : 'No fights in this period' }}
+          {{ t('За этот период боёв не было') }}
         </p>
-        <p v-else>
-          {{ locale === 'ru' ? 'Победы' : 'Wins' }} {{ measured.guardian_kills ?? '—' }} ·
-          {{ locale === 'ru' ? 'Поражения' : 'Losses' }} {{ measured.guardian_losses ?? '—' }} ·
-          {{ locale === 'ru' ? 'Медиана убийства' : 'Median kill' }}
-          {{ measured.guardian_kill_seconds_median ?? '—' }} s
-        </p>
+        <dl v-else>
+          <div>
+            <dt>{{ t('Победы в боях') }}</dt>
+            <dd>{{ measured.guardian_kills ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('Поражения в боях') }}</dt>
+            <dd>{{ measured.guardian_losses ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('Медианное время победы') }}</dt>
+            <dd>
+              {{
+                measured.guardian_kill_seconds_median != null
+                  ? measured.guardian_kill_seconds_median + ' s'
+                  : '—'
+              }}
+            </dd>
+          </div>
+        </dl>
       </section>
 
       <template v-if="build || archiveSummary"
@@ -3410,5 +3431,165 @@ summary {
   margin: 4px 0 0;
   color: var(--muted, #adc0cb);
   line-height: 1.4;
+}
+</style>
+
+<style scoped>
+.lad-profile-header {
+  align-items: stretch;
+  column-gap: 18px;
+  row-gap: 14px;
+}
+.lad-profile-header .character-identity {
+  align-self: center;
+  min-width: 0;
+}
+.lad-profile-metrics {
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+.lad-profile-metric {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 96px;
+  padding: 8px 11px;
+  border: 1px solid #3b505d;
+  border-radius: 7px;
+  background: #192832;
+  color: #b7cbd7;
+  font-size: 11px;
+}
+.lad-profile-metric b {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.lad-profile-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.lad-profile-chips small {
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #b3dac9;
+  background: #263d3f;
+  font-size: 10px;
+}
+.lad-profile-chips .lad-profile-mismatch {
+  color: #f0cd94;
+  background: #42382f;
+}
+.lad-profile-toolbar {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding-top: 12px;
+  border-top: 1px solid #39515c;
+  min-width: 0;
+}
+.lad-profile-snapshot {
+  min-width: 0;
+  max-width: 100%;
+}
+.lad-profile-snapshot label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 12px;
+  padding: 6px 8px 6px 11px;
+  border: 1px solid #508374;
+  border-radius: 7px;
+  background: #243d3c;
+  color: #d3eddf;
+  font-size: 12px;
+  font-weight: 650;
+}
+.lad-profile-snapshot select {
+  max-width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 1px solid #638e82;
+  border-radius: 5px;
+  background: #162a2c;
+  color: #eef9f4;
+  font: inherit;
+}
+.lad-profile-snapshot select:focus-visible {
+  outline: 2px solid #a4dcca;
+  outline-offset: 2px;
+}
+.lad-profile-snapshot-alert {
+  display: block;
+  margin-top: 5px;
+  color: #f0cd94;
+}
+.lad-profile-archive,
+.lad-profile-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lad-profile-archive {
+  color: #b7cbd7;
+}
+.lad-profile-actions {
+  margin-inline-start: auto;
+}
+.lad-profile-actions button {
+  margin: 0;
+}
+.lad-profile-battles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-block: 10px;
+  padding: 9px 12px;
+  border: 1px solid #344852;
+  border-radius: 7px;
+  background: #192832;
+  font-size: 12px;
+}
+.lad-profile-battles header,
+.lad-profile-battles dl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.lad-profile-battles p,
+.lad-profile-battles dl,
+.lad-profile-battles dd {
+  margin: 0;
+}
+.lad-profile-battles p,
+.lad-profile-battles dt {
+  color: #acc0ce;
+}
+.lad-profile-battles header span,
+.lad-profile-battles dl div {
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: #253946;
+  color: #dce8f0;
+}
+.lad-profile-battles dl div {
+  display: flex;
+  gap: 6px;
+}
+@container (max-width: 640px) {
+  .lad-profile-metrics {
+    margin-inline-start: 0;
+  }
+  .lad-profile-actions {
+    margin-inline-start: 0;
+  }
 }
 </style>
