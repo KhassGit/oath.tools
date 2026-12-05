@@ -138,7 +138,6 @@ export function exactArchivedTree(tree, profile) {
 
 const coreEquipment = new Set([
   'MainHand',
-  'OffHand',
   'Helm',
   'Chest',
   'Gloves',
@@ -148,7 +147,7 @@ const coreEquipment = new Set([
   'Ring1',
   'Ring2',
 ]);
-const otherEquipment = new Set(['Idol', 'DwarvenRune', 'Other']);
+const otherEquipment = new Set(['OffHand', 'Idol', 'DwarvenRune', 'Other']);
 export const earlierLadderLookback = 4;
 const sparseCoreSlots = 2;
 const dressedCoreSlots = 5;

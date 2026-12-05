@@ -229,3 +229,19 @@ test('fallback scans at most four prior daily snapshots and refuses a different 
     snapshots.slice(0, 4).map((source) => source.time),
   );
 });
+
+test('dressed two-hand builds need no off-hand, and accessory slots count toward main gear', async () => {
+  const { confirmedEquipmentSlots } = await import('../ladderWayback.mjs');
+  const date = sampleDate(10);
+  const extra = ['MainHand', 'Ring1', 'Ring2'].map((slot) => ({
+    base: slot.toLowerCase(),
+    unique: '',
+    rarity: 'Rare',
+    slot,
+  }));
+  const twoHanded = captured(date, [...armor, ...extra]);
+  assert.equal(confirmedEquipmentSlots(twoHanded.profile, twoHanded.row), 9);
+
+  const sparse = captured(date, [armor[0], extra[0], { ...armor[1], slot: 'OffHand' }]);
+  assert.equal(confirmedEquipmentSlots(sparse.profile, sparse.row), 2);
+});
