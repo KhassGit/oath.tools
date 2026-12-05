@@ -5,6 +5,7 @@ import {
   dailyMarketChart,
   dailyMarketDates,
   dailyMarketPeriod,
+  dailyMedianChange,
   marketCurve,
   marketDay,
 } from '../marketDailyChart.mjs';
@@ -102,4 +103,20 @@ test('live-only trailing dates are carried without changing archived or known em
   assert.equal(dailyMarketChart(dates, quoted).length, 1);
   assert.deepEqual(dailyMarketChart(dates, [row(4, 17, 0)], undefined, end), []);
   assert.deepEqual(dailyMarketChart(dates, [], undefined, end), []);
+});
+
+test('day-window change uses only observed nonempty medians displayed in the curve', () => {
+  const older = '2026-11-29T20:00:00Z';
+  const first = '2026-11-30T23:00:00Z';
+  const last = utc(6, '11:00:00');
+  const dates = dailyMarketPeriod([older, first, last], 7, Date.parse(utc(6)), false);
+  assert.deepEqual(dates, [first, last]);
+  const chart = dailyMarketChart(dates, [
+    [marketDay(older), 50, 40, 4],
+    [marketDay(first), 100, 95, 4],
+    [marketDay(last), 100, 98, 3],
+  ]);
+  assert.equal(dailyMedianChange(chart), 0);
+  assert.equal(dailyMedianChange([row(4, 17), row(6, 25, 0)]), null);
+  assert.equal(dailyMedianChange([row(4, 20, 0), row(5, 25), row(6, 50)]), 100);
 });

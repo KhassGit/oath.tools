@@ -24,6 +24,14 @@ export function dailyMarketPeriod(dates, days, now, archived) {
   );
 }
 
+export function dailyMedianChange(points = []) {
+  const valid = points.filter(
+    (point) => Number.isFinite(point[1]) && point[1] > 0 && point[3] !== 0 && !point[4]?.state,
+  );
+  if (valid.length < 2) return null;
+  return 100 * (valid.at(-1)[1] / valid[0][1] - 1);
+}
+
 // A missing series row is not a recorded zero (even when that day has a
 // league snapshot). Drop the carried baseline only on an explicit zero/invalid
 // row of this item and currency. Never attach a lot count to a carried value.

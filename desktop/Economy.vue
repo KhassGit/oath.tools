@@ -28,7 +28,7 @@ import MarketWayback from './MarketWayback.vue';
 import { marketItemQuote, selectMarketSnapshot } from './marketSnapshot.mjs';
 import { detailTrendPoints } from './pricecheck/trendSeries.mjs';
 import MarketSparkline from './MarketSparkline.vue';
-import { dailyMarketChart, dailyMarketPeriod } from './marketDailyChart.mjs';
+import { dailyMarketChart, dailyMarketPeriod, dailyMedianChange } from './marketDailyChart.mjs';
 import PriceEquivalent from './PriceEquivalent.vue';
 import {
   nextTick,
@@ -601,6 +601,8 @@ const noOfferText = computed(() => {
 });
 const periodEnd = computed(() => (archived.value ? Date.parse(last.value) : refreshTime.value));
 function change(r) {
+  if (dailyCharts.value)
+    return Number.isFinite(r[5]) ? dailyMedianChange(chartHistory.value.get(key(r))) : null;
   return medianChange(
     history.value.get(key(r)),
     r[5],
