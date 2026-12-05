@@ -92,11 +92,12 @@ watch(
 watch(tab, (section) => {
   if (section !== 'guides') profileArticle.value = null;
 });
-let closeTimer;
+let closeTimer, openPreviewTimer;
 function hold() {
   clearTimeout(closeTimer);
 }
 function leave() {
+  clearTimeout(openPreviewTimer);
   hold();
   closeTimer = setTimeout(() => (hover.value = null), 260);
 }
@@ -154,8 +155,19 @@ function goLadder(uid = '') {
 }
 
 function preview(row, e, lot = null) {
+  clearTimeout(openPreviewTimer);
+  showPreview(row, e.currentTarget, lot);
+}
+function hoverIdentity(row, event) {
+  clearTimeout(openPreviewTimer);
+  const target = event.currentTarget;
+  openPreviewTimer = setTimeout(() => {
+    if (target.isConnected) showPreview(row, target);
+  }, 180);
+}
+function showPreview(row, target, lot = null) {
   hold();
-  const rect = e.currentTarget.getBoundingClientRect();
+  const rect = target.getBoundingClientRect();
   hover.value = {
     row,
     lot,
@@ -275,6 +287,7 @@ function restoreList() {
   });
 }
 function openLots(row) {
+  clearTimeout(openPreviewTimer);
   listOrigin = null;
   detail.value = row;
   lots.value = null;
@@ -681,7 +694,11 @@ watch(
 const shown = computed(() => rows.value.slice(page.value * 50, page.value * 50 + 50));
 const fmt = (n) => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 2 }).format(n);
 let refreshTimer;
-onUnmounted(() => clearInterval(refreshTimer));
+onUnmounted(() => {
+  clearInterval(refreshTimer);
+  clearTimeout(closeTimer);
+  clearTimeout(openPreviewTimer);
+});
 async function load(background = false) {
   refreshTime.value = Date.now();
   if (!background) loading.value = true;
@@ -1289,7 +1306,7 @@ onMounted(() => {
                   tabindex="0"
                   @keydown.enter.prevent="openListItem(r)"
                   @keydown.space.prevent="openListItem(r)"
-                  @mouseenter="preview(r, $event)"
+                  @mouseenter="hoverIdentity(r, $event)"
                   @focus="preview(r, $event)"
                   @mouseleave="leave"
                   @blur="leave"
@@ -1659,6 +1676,10 @@ h1 {
   display: flex;
   align-items: center;
   gap: 9px;
+}
+.identity {
+  display: inline-flex;
+  max-width: 100%;
 }
 .money {
   justify-content: flex-end;
