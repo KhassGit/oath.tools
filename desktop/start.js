@@ -27,7 +27,10 @@ let passiveBuild = bundledPassives.build;
 wikiStatus.publicPassives = { ...bundledPassives, bundled: true };
 
 function apply(data) {
-  if (!data || !Number.isInteger(data.build) || data.build < combat.build) return;
+  if (!data || !Number.isInteger(data.build) || data.build < 1) return;
+  // Source of the local build number is Gameplay/changed_patch.json, never API latest.
+  wikiStatus.installedAffixBuild = data.build;
+  if (data.build < combat.build) return;
   const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
   if (
     ![data.recipes, data.notes, data.gems, data.supports, data.monsters, data.words].every(
@@ -83,6 +86,7 @@ function apply(data) {
   combat.monsters.monsters = data.monsters;
   if (data.scaling) combat.scaling = data.scaling;
   combat.build = data.build;
+  if (Array.isArray(data.items.mods)) wikiStatus.localAffixReferenceBuild = data.build;
   for (const [family, entries] of Object.entries(data.items))
     if (family !== 'uniques' || currentCatalog) items[family] = entries;
   if (data.build > passiveBuild && applyPassiveStatSources(passives, data.passiveStatSources)) {

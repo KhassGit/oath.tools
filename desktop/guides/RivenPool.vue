@@ -1,12 +1,92 @@
 <script setup>
 import WikiTable from './WikiTable.vue';
-import { computed, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import { locale } from '../locale';
 import AffixBadge from '../AffixBadge.vue';
 import data from './cubeItems.json';
 import { fits } from './cubeCraft.mjs';
+import { translate } from './catalog.mjs';
+import { wikiStatus } from './wikiStatus.js';
+import {
+  affixRefreshInterval,
+  createPublicAffixCatalog,
+  officialAffixRows,
+} from './publicAffixCatalog.mjs';
 
 const ru = computed(() => locale.value === 'ru');
+const msg = (line) => translate(line, locale.value);
+let storage;
+try {
+  storage = window.localStorage;
+} catch {
+  // This view still works with a memory-only snapshot.
+}
+const provider = createPublicAffixCatalog({
+  installedBuild: wikiStatus.installedAffixBuild,
+  storage,
+});
+const snapshot = shallowRef(provider.snapshot());
+const rows = computed(() =>
+  snapshot.value ? officialAffixRows(snapshot.value.rows, data.mods) : data.mods,
+);
+const source = computed(() => {
+  const s = snapshot.value?.source;
+  if (s?.kind === 'public')
+    return (
+      msg(
+        'Official catalogue · Patch|Официальный каталог · Патч|官方词缀目录 · 补丁|공식 옵션 목록 · 패치',
+      ) +
+      ' ' +
+      s.build +
+      (s.hotfix ? '.' + s.hotfix : '')
+    );
+  if (s?.kind === 'archive')
+    return (
+      msg(
+        'Official build archive · Patch|Официальный архив сборки · Патч|官方构建档案 · 补丁|공식 빌드 보관본 · 패치',
+      ) +
+      ' ' +
+      s.build +
+      ' (' +
+      msg('hotfix not specified|хотфикс не указан|未注明热修复|핫픽스 미표기') +
+      ')'
+    );
+  if (wikiStatus.localAffixReferenceBuild)
+    return (
+      msg('Local reference · Patch|Локальный справочник · Патч|本地参考 · 补丁|로컬 참고 · 패치') +
+      ' ' +
+      wikiStatus.localAffixReferenceBuild
+    );
+  return msg(
+    'Bundled reference · exact version unverified|Встроенный справочник · точная версия не подтверждена|内置参考 · 版本未确认|기본 참고 · 버전 미확인',
+  );
+});
+let timer;
+let stopped = false;
+let lastCheck = -Infinity;
+async function refresh(force = false) {
+  const now = Date.now();
+  if (document.hidden || (!force && now - lastCheck < affixRefreshInterval)) return;
+  lastCheck = now;
+  const next = await provider.refresh();
+  if (!stopped) snapshot.value = next;
+}
+const focus = () => refresh();
+const online = () => refresh(true);
+onMounted(() => {
+  refresh(true);
+  timer = setInterval(focus, affixRefreshInterval);
+  document.addEventListener('visibilitychange', focus);
+  window.addEventListener('focus', focus);
+  window.addEventListener('online', online);
+});
+onUnmounted(() => {
+  stopped = true;
+  clearInterval(timer);
+  document.removeEventListener('visibilitychange', focus);
+  window.removeEventListener('focus', focus);
+  window.removeEventListener('online', online);
+});
 const kind = ref('');
 const side = ref('');
 const availability = ref('yes');
@@ -15,33 +95,41 @@ const kinds = [...new Set(data.bases.map((b) => b.kind))].sort();
 const selectedBases = computed(() => data.bases.filter((b) => b.kind === kind.value));
 const matches = computed(() => {
   const keyword = query.value.trim().toLowerCase();
-  return data.mods.filter(
+  return rows.value.filter(
     (m) =>
       (!side.value || m.side === side.value) &&
       (!availability.value || Boolean(m.tiers[0]) === (availability.value === 'yes')) &&
       (!kind.value || selectedBases.value.some((b) => fits(m, b))) &&
-      [m.label, m.id, m.group, ...m.tags].some((v) => v.toLowerCase().includes(keyword)),
+      [m.label, m.id, m.rivenId ?? '', m.group, ...m.tags].some((v) =>
+        v.toLowerCase().includes(keyword),
+      ),
   );
 });
 function roll(tier) {
   if (!tier) return '—';
   const [lo, hi, lo2, hi2] = tier;
   const range = (a, b) => (a === b ? String(a) : a + '–' + b);
-  return range(lo, hi) + (lo2 || hi2 ? ' / ' + range(lo2, hi2) : '');
+  const secondary = snapshot.value ? lo2 != null && hi2 != null : lo2 || hi2;
+  return range(lo, hi) + (secondary ? ' / ' + range(lo2, hi2) : '');
 }
-const gemRoll = { skill_level: '+3', skill_level_bow: '+3', skill_level_2h: '+4' };
 </script>
 <template>
   <section class="pool">
     <h2>
       {{ ru ? 'Каталог аффиксов' : 'Affix catalogue' }}
-      <small>{{ matches.length }} / {{ data.mods.length }}</small>
+      <small>{{ matches.length }} / {{ rows.length }}</small>
     </h2>
+    <p class="catalog-source">
+      <strong>{{ source }}</strong>
+      <template v-if="snapshot?.cached">
+        · {{ msg('Saved snapshot|Сохранённые данные|已保存快照|저장된 스냅샷') }}
+      </template>
+    </p>
     <p>
       {{
-        ru
-          ? 'Наличие T0 сверено по ID с Items/affixes_riven95.json. Диапазоны взяты из файлов игры, значения T0 уровня гемов — с рынка. Для крафта нужна подходящая выпавшая строка T1.'
-          : 'T0 variants are matched by ID against Items/affixes_riven95.json. Ranges come from game files, with market rolls for T0 gem levels. Crafting requires an eligible naturally rolled T1 line.'
+        msg(
+          'These are declared table ranges, not bounds on final item rolls. Some defensive T0 mods can have larger final values after Riven scaling. This catalogue does not infer a Riven Tier or verify a formula.|Это диапазоны из таблиц, а не пределы значений на предметах. У некоторых защитных T0-модов итог может быть выше после масштабирования Riven. Каталог не определяет уровень Riven и не подтверждает формулы.|这里显示数据表声明的范围，不代表物品最终数值的上下限。某些防御 T0 词缀经 Riven 缩放后可超出此范围。目录不会推断 Riven 层级或验证公式。|표의 기본 범위이며 아이템 최종 수치의 상한이 아닙니다. 일부 방어 T0 옵션은 Riven 스케일링 후 더 높을 수 있습니다. 이 목록으로 Riven 단계를 추정하거나 공식을 검증하지 않습니다.',
+        )
       }}
     </p>
     <div class="filters">
@@ -69,8 +157,12 @@ const gemRoll = { skill_level: '+3', skill_level_bow: '+3', skill_level_2h: '+4'
     <div class="results">
       <WikiTable
         :rows="matches"
-        :headers="[ru ? 'Модификатор' : 'Modifier', 'T1', 'T0']"
-        :cell="(m, i) => [m.label, m.tiers[1]?.[1], gemRoll[m.id] ?? m.tiers[0]?.[1]][i]"
+        :headers="[
+          msg('Modifier|Модификатор|词缀|옵션'),
+          'T1',
+          msg('T0 · declared|T0 · по таблице|T0 · 表中范围|T0 · 표의 범위'),
+        ]"
+        :cell="(m, i) => [m.label, m.tiers[1]?.[1], m.tiers[0]?.[1]][i]"
       >
         <template #default="{ rows: sortedRows }">
           <tr v-for="m in sortedRows" :key="m.id">
@@ -84,7 +176,7 @@ const gemRoll = { skill_level: '+3', skill_level_bow: '+3', skill_level_2h: '+4'
               >
             </td>
             <td>{{ roll(m.tiers[1]) }}</td>
-            <td>{{ gemRoll[m.id] ?? roll(m.tiers[0]) }}</td>
+            <td>{{ roll(m.tiers[0]) }}</td>
           </tr>
         </template>
         <template #empty>{{
