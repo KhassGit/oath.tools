@@ -24,6 +24,22 @@ Choose the entry a player would search for. Update its existing record when a pa
 - **Show the evidence.** Cite the patch note, or give the game build, data file and record ID in the PR. A tooltip screenshot can establish its displayed bonus. For a drop-rate claim, give the roll conditions and denominator. Label player observations as observations.
 - **Check the entry.** Supply English, Russian, Chinese and Korean in the order used by its neighbours. Use the game icon where available. Frame map activity photos at 544 × 272 and keep the tooltip readable. Open the entry from its category and from search, then follow its links. Run the renderer checks below for changes to app data.
 
+### Triage new content at each game patch
+
+Keep a content queue for each patch and hotfix. Start reading the game tables when the data signal arrives. Record an official patch note or reviewed in-game Guide entry separately; do not treat a data signal or a third-party summary as the missing text. Review the matching patch note and table changes together before editing the affected pages.
+
+Use two matching official API archive folders documented in the review, or two complete game `Data` folders saved before and after the patch (add `--installed`). Pass the exact patch labels, including the hotfix where applicable. The command records file hashes; it does not authenticate folders or infer their build from their names. Use only folders with known build provenance.
+
+```sh
+node scripts/wiki-content-triage.mjs --before /path/to/old --after /path/to/new \
+  --from 102 --to 103 --notes data/wiki-patch-feed-v1.json > wiki-content-review.json
+```
+
+- **Update** a page by its stable ID; add an entry if no page exists. Preserve links and note meaningful removals in history.
+- **Research** mechanics, skills, supports, encounters, bosses, locations and item types using exact linked records. For new bosses and zones, check access, encounter behavior, drops and proper icons; public tables may lack the necessary detail. The checklist also calls out note-only subjects and missing tables.
+- **Make a new section** only if the new category does not fit an existing one. Check index navigation and search, patch-note links and links to related terms, then review translations and evidence in a PR.
+- **Keep provenance separate.** A missing/mismatched note leaves a data-only queue, a missing baseline is not proof of an addition, and a change to a mechanic table is not proof of a combat formula. Do not copy raw installed files or unreviewed content into public artifacts.
+
 ### Version history
 
 Keep the article body accurate for the current game. When a patch changes a mechanic, include a **Version history** row in the article contribution and its source in the PR. Use the Broken Oath patch or build from the evidence. Keep spelling fixes, translations and changes to oath.tools in the Git diff.
