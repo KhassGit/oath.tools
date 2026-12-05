@@ -5,6 +5,7 @@ import json
 import re
 
 WINDOW = dt.timedelta(hours=48)
+DAYS = 30
 MAX_LOTS = 10000
 MAX_BYTES = 2 * 1024 * 1024
 TOKEN = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,119}")
@@ -70,12 +71,31 @@ def utc_hour(time):
     return time.replace(minute=0, second=0, microsecond=0)
 
 
+def retain(records, stamp):
+    """Keep recent hourly observations, then the latest observed time on each UTC day."""
+    cutoff = stamp.date() - dt.timedelta(days=DAYS - 1)
+    kept = {}
+    recent_dates = set()
+    for time in sorted(records, reverse=True):
+        if time.date() < cutoff:
+            break
+        if stamp - time < WINDOW:
+            recent_dates.add(time.date())
+            bucket = utc_hour(time)
+        elif time.date() not in recent_dates:
+            bucket = time.date()
+        else:
+            continue
+        kept.setdefault(bucket, records[time])
+    return list(kept.values())
+
+
 def encode(value):
     return json.dumps(value, separators=(",", ":"), ensure_ascii=True) + "\n"
 
 
 def record_wayback(folder, league, observed_at, index, listings):
-    """Keep the latest validated observation per UTC hour. Never infer sales."""
+    """Keep bounded observations after validating a complete source capture."""
     root = folder / "wayback-v1"
     metadata_file = root / "index.json"
     try:
@@ -96,13 +116,11 @@ def record_wayback(folder, league, observed_at, index, listings):
                 return False
             if time > stamp:
                 return False
-            if stamp - time < WINDOW:
-                recent[utc_hour(time)] = record
+            recent[time] = record
     except (KeyError, ValueError, TypeError, AttributeError):
         return False
 
-    hour = utc_hour(stamp)
-    if hour in recent and recent[hour]["time"] == stamp.isoformat():
+    if stamp in recent:
         return True
     rows = [value for row in listings.values() if (value := lot(row)) is not None]
     key = stamp.strftime("%Y%m%dT%H%M%S%fZ")
@@ -122,8 +140,8 @@ def record_wayback(folder, league, observed_at, index, listings):
         return False
     root.mkdir(parents=True, exist_ok=True)
     (root / f"{key}.json").write_text(encoded, encoding="utf-8")
-    recent[hour] = entry
-    known["snapshots"] = [recent[t] for t in sorted(recent, reverse=True)][:48]
+    recent[stamp] = entry
+    known["snapshots"] = retain(recent, stamp)
     metadata_file.write_text(encode(known), encoding="utf-8")
     keep = {entry["key"] for entry in known["snapshots"]}
     for file in root.glob("*.json"):

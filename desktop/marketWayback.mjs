@@ -34,7 +34,7 @@ function snapshot(s) {
 }
 export function parseMarketWaybackIndex(doc, league) {
   scope(doc, league);
-  if (!Array.isArray(doc.snapshots) || doc.snapshots.length > 48) bad();
+  if (!Array.isArray(doc.snapshots) || doc.snapshots.length > 78) bad();
   const snapshots = doc.snapshots.map(snapshot);
   const hours = new Set(snapshots.map((s) => s.time.slice(0, 13)));
   if (

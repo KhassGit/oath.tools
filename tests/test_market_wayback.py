@@ -99,13 +99,27 @@ class MarketWaybackTests(unittest.TestCase):
             record_wayback(self.base, "am2-hc-trade", times[-1], INDEX, {})
         )
 
+    def test_older_hours_collapse_to_latest_observation_per_utc_day(self):
+        day0_old = NOW
+        day0_latest = NOW + dt.timedelta(hours=12)
+        day1_old = NOW + dt.timedelta(days=1, hours=2)
+        day1_latest = NOW + dt.timedelta(days=1, hours=13)
+        day4_latest = NOW + dt.timedelta(days=4, hours=7)
+        for time in (day0_old, day0_latest, day1_old, day1_latest, day4_latest):
+            self.assertTrue(record_wayback(self.base, LEAGUE, time, INDEX, {}))
+        self.assertEqual(
+            [x.isoformat() for x in (day4_latest, day1_latest, day0_latest)],
+            [record["time"] for record in self.read("index.json")["snapshots"]],
+        )
+        self.assertEqual(3, len(list(self.folder.glob("*Z.json"))))
+
     def test_expired_index_and_data_pruned_and_partial_capture_marked(self):
         self.assertTrue(record_wayback(self.base, LEAGUE, NOW, INDEX, {}))
         self.assertTrue(
             record_wayback(
                 self.base,
                 LEAGUE,
-                NOW + dt.timedelta(hours=48),
+                NOW + dt.timedelta(days=30),
                 {"capped": True},
                 {"first": {**item(), "base": ""}},
             )

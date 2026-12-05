@@ -21,6 +21,13 @@ const status = ref('loading'),
   data = ref(null);
 const page = ref(0),
   search = ref('');
+const latest = computed(() => entries.value[0]);
+const recent = computed(() =>
+  entries.value
+    .slice(1)
+    .filter((entry) => Date.parse(latest.value.time) - Date.parse(entry.time) < 48 * 3600000),
+);
+const daily = computed(() => entries.value.slice(1 + recent.value.length));
 let request = 0;
 
 async function refresh() {
@@ -96,8 +103,8 @@ onMounted(refresh);
     <p>
       {{
         tr(
-          'Select an observed hour. Older price charts do not contain individual lots.',
-          'Выбери время снимка. В старых графиках цен отдельных лотов нет.',
+          'Choose an hourly observation from the last 48 hours or one per UTC day for older dates.',
+          'Выбери почасовой снимок за последние 48 часов или один снимок на день за более раннюю дату.',
         )
       }}
     </p>
@@ -105,9 +112,20 @@ onMounted(refresh);
       {{ tr('Snapshot (UTC)', 'Снимок (UTC)') }}
       <select v-model="selected" :aria-label="tr('Snapshot (UTC)', 'Снимок (UTC)')" @change="show">
         <option value="">{{ tr('Choose time', 'Выбрать время') }}</option>
-        <option v-for="entry in entries" :key="entry.key" :value="entry.key">
-          {{ formatMarketWaybackTime(entry.time) }} · {{ entry.count }}
+        <option v-if="latest" :value="latest.key">
+          {{ tr('Latest', 'Последний') }} · {{ formatMarketWaybackTime(latest.time) }} ·
+          {{ latest.count }}
         </option>
+        <optgroup v-if="recent.length" :label="tr('Recent hours', 'Последние часы')">
+          <option v-for="entry in recent" :key="entry.key" :value="entry.key">
+            {{ formatMarketWaybackTime(entry.time) }} · {{ entry.count }}
+          </option>
+        </optgroup>
+        <optgroup v-if="daily.length" :label="tr('Daily observations', 'Снимки по дням')">
+          <option v-for="entry in daily" :key="entry.key" :value="entry.key">
+            {{ formatMarketWaybackTime(entry.time) }} · {{ entry.count }}
+          </option>
+        </optgroup>
       </select>
     </label>
     <p v-if="status === 'loading'" role="status">
