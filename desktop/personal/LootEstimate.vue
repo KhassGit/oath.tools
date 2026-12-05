@@ -1,6 +1,6 @@
 <script setup>
 import './hudSection.css';
-import { computed, ref, shallowRef } from 'vue';
+import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import HudDataTable from './HudDataTable.vue';
 import { locale } from '../locale';
 import { coinIcon, coinName, itemIcon } from '../marketArt';
@@ -23,9 +23,11 @@ const stats = computed(() =>
   lootEstimate(props.sessions, props.quotes, props.date, Date.now(), supported),
 );
 const history = shallowRef({});
+const details = ref(null);
 let fetching = false;
-async function openBreakdown(event) {
-  if (props.quotes?.offline || !event.target.open || fetching) return;
+let historyTimer;
+async function refreshHistory() {
+  if (props.quotes?.offline || !details.value?.open || document.hidden || fetching) return;
   fetching = true;
   try {
     history.value = historicalFloors(await loadHistory());
@@ -35,6 +37,17 @@ async function openBreakdown(event) {
     fetching = false;
   }
 }
+function openBreakdown() {
+  clearInterval(historyTimer);
+  if (!details.value?.open) return;
+  void refreshHistory();
+  historyTimer = setInterval(refreshHistory, 300000);
+}
+onMounted(() => document.addEventListener('visibilitychange', refreshHistory));
+onUnmounted(() => {
+  clearInterval(historyTimer);
+  document.removeEventListener('visibilitychange', refreshHistory);
+});
 const chase = computed(() =>
   stats.value.rows.filter(
     (r) => r.kind === 'item' && drops[r.id]?.flags?.includes('Chase') && r.hour,
@@ -120,7 +133,12 @@ function columnValue(r, k) {
     >
     <small v-if="stats.unknown">{{ tr('Unpriced', 'Без оценки') }} · {{ stats.unknown }}</small>
   </div>
-  <details v-if="!compact && stats.rows.length" class="loot-detail" @toggle="openBreakdown">
+  <details
+    v-if="!compact && stats.rows.length"
+    ref="details"
+    class="loot-detail"
+    @toggle="openBreakdown"
+  >
     <summary class="hud-section-summary">
       <img :src="coinIcon('rivenstone')" alt="" /><span>{{
         tr('Loot valuation', 'Оценка добычи')
