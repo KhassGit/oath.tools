@@ -1242,7 +1242,7 @@ def capture_foreground():
     )
 
 
-def hotkeys(events, stop):
+def hotkeys(events, stop, request_capture):
     registered = False
     msg = wintypes.MSG()
     failure = False
@@ -1279,7 +1279,7 @@ def hotkeys(events, stop):
                 registered = False
             while user.PeekMessageW(ctypes.byref(msg), None, 0x312, 0x312, 1):
                 if capture_foreground():
-                    events.put(("capture", None))
+                    request_capture()
     finally:
         if registered:
             user.UnregisterHotKey(None, 71)

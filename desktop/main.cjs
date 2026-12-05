@@ -49,6 +49,7 @@ function testPosition(area, width, height) {
 function reveal(window) {
   if (testMode) window.showInactive();
   else {
+    if (window.isMinimized()) window.restore();
     window.show();
     window.focus();
   }
@@ -905,13 +906,12 @@ else {
         return;
       }
       if (data.kind === 'prepare-capture') {
-        if (app.isQuitting || win.isDestroyed()) return;
-        const wasVisible = win.isVisible();
+        if (win.isDestroyed() || !worker?.stdin.writable) return;
+        const wasVisible = win.isVisible() && !win.isMinimized();
         if (wasVisible) win.hide();
-        if (worker?.stdin.writable)
-          worker.stdin.write(
-            JSON.stringify({ type: 'capture-ready', id: data.id, waitForGame: wasVisible }) + '\n',
-          );
+        worker.stdin.write(
+          JSON.stringify({ type: 'capture-ready', id: data.id, waitForGame: wasVisible }) + '\n',
+        );
         return;
       }
       if (data.kind === 'market-lots' || data.kind === 'appraisal') {
@@ -944,6 +944,7 @@ else {
           win.showInactive();
           return;
         }
+        if (win.isMinimized()) win.restore();
         const cursor =
           data.kind === 'scanning'
             ? screen.screenToDipPoint({ x: data.x, y: data.y })

@@ -199,6 +199,68 @@ class MarketSnapshots(unittest.TestCase):
         self.assertEqual(p.read_cache()[1], [])
         self.assertEqual(refresh_states, [True, False, True, False])
 
+    def test_hotkey_recovers_after_lost_capture_reply(self):
+        events = queue.Queue()
+        now = 0.0
+        requests = []
+        scanned = []
+
+        def start_thread(*, target, args=(), daemon):
+            if target == p.hotkeys:
+                # The previous scanner accepted every press directly into the queue.
+                requests.append(
+                    args[2] if len(args) == 3 else lambda: events.put(("capture", None))
+                )
+                requests[0]()
+            return Mock()
+
+        prepared = []
+
+        def deliver(kind, **data):
+            if kind != "prepare-capture":
+                return
+            prepared.append(data["id"])
+            if len(prepared) == 2:
+                for token in prepared:
+                    events.put(("command", {"type": "capture-ready", "id": token}))
+
+        def next_event(**kwargs):
+            nonlocal now
+            try:
+                return events.get_nowait()
+            except queue.Empty:
+                if now == 0:
+                    now = 2.0
+                    raise
+                if now == 2:
+                    now = 2.1
+                    requests[0]()
+                    return events.get_nowait()
+                return "exit", None
+
+        def scan():
+            scanned.append(True)
+            for _ in range(10):
+                requests[0]()
+
+        with (
+            patch.object(service, "queue_in", Mock(put=events.put, get=next_event)),
+            patch.object(service, "stop", Mock()),
+            patch.object(service, "threading", Mock(Thread=start_thread)),
+            patch.object(service, "load_catalog"),
+            patch.object(service, "capture", side_effect=scan),
+            patch.object(service, "emit", side_effect=deliver),
+            patch.object(service.time, "monotonic", side_effect=lambda: now),
+            patch.object(ctypes, "windll", create=True),
+            patch.object(p, "MARKET_LEAGUE", "offline"),
+            patch.object(p, "foreground_game", return_value=False),
+            patch.object(sys, "argv", ["service.py"]),
+        ):
+            service.main()
+        self.assertEqual(len(prepared), 2)
+        self.assertNotEqual(*prepared)
+        self.assertEqual(scanned, [True])
+
     def test_growth_source_is_optional_and_never_rescales_the_market_roll(self):
         offer = listing("grown-life")
         offer.update(base="silk_helm_4", rarity="Rare", slot="Helm")

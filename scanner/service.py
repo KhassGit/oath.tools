@@ -33,6 +33,7 @@ if (
 
 import hud_drag
 import pricecheck as p
+from capture_requests import CaptureRequests
 from catalog import (
     AFFIX_DEFS,
     BASE_FILTERS,
@@ -739,10 +740,14 @@ def capture():
             message="Наведи курсор на предмет в Broken Oath.",
         )
         return
-    from catalog import CATALOG_MODE
-    from clipboard_item import fresh_text, parse_item
+    try:
+        from catalog import CATALOG_MODE
+        from clipboard_item import fresh_text, parse_item
 
-    text = fresh_text(p.user, p.capture_binding)
+        text = fresh_text(p.user, p.capture_binding)
+    finally:
+        # Do not focus the overlay until the game has answered Ctrl+C.
+        emit("scanning", x=point.x, y=point.y)
     diagnostics = {}
     copied = parse_item(
         text,
@@ -757,7 +762,6 @@ def capture():
         unique_aliases=UNIQUE_NAME_ALIASES,
         diagnostics=diagnostics,
     )
-    emit("scanning", x=point.x, y=point.y)
     if copied:
         from clipboard_item import observed_base_grade, roll_bonus
 
@@ -783,6 +787,14 @@ def capture():
             else None,
             message="Игра не передала распознаваемый предмет. Наведи курсор и повтори проверку.",
         )
+
+
+def capture_ready(wait_for_game):
+    if wait_for_game:
+        until = time.monotonic() + 0.25
+        while not p.foreground_game() and time.monotonic() < until:
+            time.sleep(0.008)
+    capture()
 
 
 def scan(path, image, cursor):
@@ -939,7 +951,12 @@ def read_commands():
 def main():
     global market, market_origin, next_market_check
     ctypes.windll.shcore.SetProcessDpiAwareness(2)
-    threading.Thread(target=p.hotkeys, args=(queue_in, stop), daemon=True).start()
+    captures = CaptureRequests(
+        lambda: queue_in.put(("capture", None)), now=time.monotonic
+    )
+    threading.Thread(
+        target=p.hotkeys, args=(queue_in, stop, captures.request), daemon=True
+    ).start()
     threading.Thread(target=read_commands, daemon=True).start()
     threading.Thread(target=hud_drag.watch, args=(emit,), daemon=True).start()
     load_catalog()
@@ -949,13 +966,13 @@ def main():
         path = pathlib.Path(sys.argv[2]).resolve()
         with Image.open(path) as img:
             scan(path, img, (45, 65))
-    pending_capture = None
     refreshing = False
     refresh_started = None
     market_failed = False
     previous_foreground = None
     while True:
         try:
+            captures.expire()
             foreground = p.foreground_game()
             if foreground != previous_foreground:
                 rect = wintypes.RECT()
@@ -990,21 +1007,13 @@ def main():
                 hud_drag.set_price_window(v.get("searchWindow", p.capture_overlay))
             if k == "command" and v.get("type") == "hud-window":
                 hud_drag.window = int(v.get("id", 0))
-            if k == "capture" and pending_capture is None:
-                pending_capture = time.monotonic_ns() // 1000
-                emit("prepare-capture", id=pending_capture)
-            if (
-                k == "command"
-                and v.get("type") == "capture-ready"
-                and pending_capture is not None
-                and v.get("id") == pending_capture
-            ):
-                pending_capture = None
-                if v.get("waitForGame"):
-                    until = time.monotonic() + 0.25
-                    while not p.foreground_game() and time.monotonic() < until:
-                        time.sleep(0.008)
-                capture()
+            if k == "capture":
+                captures.prepare(lambda token: emit("prepare-capture", id=token))
+            if k == "command" and v.get("type") == "capture-ready":
+                captures.complete(
+                    v.get("id"),
+                    lambda command=v: capture_ready(command.get("waitForGame")),
+                )
             if k == "command" and v.get("type") == "scan-evidence":
                 if last_capture:
                     img, rows = last_capture
