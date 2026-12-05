@@ -23,6 +23,7 @@ import MarketDropInfo from './MarketDropInfo.vue';
 import MarketItemCard from './MarketItemCard.vue';
 import { exactNoOfferMatch, offerAbsence } from './marketCatalogMatch.mjs';
 import { useListingAge } from './useListingAge.js';
+import RecentMarketOffers from './RecentMarketOffers.vue';
 import { marketItemQuote, selectMarketSnapshot } from './marketSnapshot.mjs';
 import { detailTrendPoints } from './pricecheck/trendSeries.mjs';
 import MarketSparkline from './MarketSparkline.vue';
@@ -1141,7 +1142,8 @@ onMounted(() => {
           }}<button :disabled="(lotPage + 1) * 50 >= ordered.length" @click="lotPage++">
             {{ t('Следующая') }}
           </button>
-        </nav></template
+        </nav>
+        <RecentMarketOffers :offers="lots?.previous" /> </template
       ><template v-else
         ><div class="crumb">
           <button

@@ -2,7 +2,7 @@ import { onMounted, onUnmounted, ref } from 'vue';
 import { listingAge } from './listingAge.mjs';
 import { locale } from './locale';
 
-export function useListingAge() {
+export function useListingClock() {
   const now = ref(Date.now());
   let timer;
   function refresh() {
@@ -16,5 +16,10 @@ export function useListingAge() {
     clearInterval(timer);
     document.removeEventListener('visibilitychange', refresh);
   });
+  return now;
+}
+
+export function useListingAge() {
+  const now = useListingClock();
   return (value) => listingAge(value, now.value, locale.value);
 }

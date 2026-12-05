@@ -218,7 +218,7 @@ def download(cache):
             cached_time == generated
             and len(cache[1]) == total
             and all(len(row) >= 15 for row in cache[1])
-            and cache[2] == idx.get("capped", False)
+            and cache[2] == idx.get("capped")
             and cache[4] == league["starts_at"]
         ):
             return cache, "live"
@@ -248,7 +248,7 @@ def download(cache):
     result = [
         idx["generated_at"],
         list(unique.values()),
-        idx.get("capped", False),
+        idx.get("capped"),
         league["id"],
         league["starts_at"],
     ]

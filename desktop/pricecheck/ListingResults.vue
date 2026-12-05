@@ -2,6 +2,7 @@
 import { LISTING_LISTED_AT } from '../listingAge.mjs';
 import { localTime } from '../localTime.mjs';
 import { useListingAge } from '../useListingAge.js';
+import RecentMarketOffers from '../RecentMarketOffers.vue';
 import { computed, ref, shallowRef, watch, onBeforeUnmount } from 'vue';
 import { coinIcon, coinName } from '../marketArt';
 import SearchChoice from '../SearchChoice.vue';
@@ -17,6 +18,7 @@ const referenceLabel = computed(() =>
 const listingAge = useListingAge();
 const props = defineProps({
   display: { type: Array, default: undefined },
+  previousOffers: { type: Array, default: undefined },
   emptyPriceReason: { type: String, default: '' },
   selectedCount: { type: Number, default: undefined },
   exactCount: { type: Number, default: undefined },
@@ -245,6 +247,7 @@ function inspectLot(row, event) {
       </button>
       <span v-else-if="catalog.capped">{{ t('Лимит API') }}</span>
     </p>
+    <RecentMarketOffers :offers="previousOffers" />
   </section>
 </template>
 <style scoped src="./ListingResults.css"></style>

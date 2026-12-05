@@ -359,6 +359,8 @@ Ctrl+D занят другим приложением.|Ctrl+D is in use by anoth
 Цена за шт.|Unit price|单价|개당 가격
 Продавец|Seller|卖家|판매자
 Выставлен|Listed|上架时间|등록 시점
+Недавно исчезли с рынка|Recently missing from the market|近期不再显示的挂单|최근 시장에서 사라진 매물
+Этих лотов нет в последнем полном снимке. Продажа не подтверждена.|These offers are absent from the last complete snapshot. A sale is not confirmed.|这些挂单未出现在最新完整快照中，无法确认是否已售出。|최신 전체 스냅샷에 없는 매물입니다. 판매 여부는 확인되지 않았습니다.
 Показать ещё лоты|Show more listings|显示更多挂单|매물 더 보기
 Лотов в снимке рынка|Market snapshot listings|市场快照中的挂单数|시장 스냅샷 매물 수
 Снимок рынка ещё не получен|Market snapshot not received yet|尚未收到市场快照|아직 시장 데이터를 받지 못했습니다

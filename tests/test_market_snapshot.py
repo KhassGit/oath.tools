@@ -57,6 +57,7 @@ class MarketSnapshots(unittest.TestCase):
             PREFIX + "index.json": {
                 "league": LEAGUE,
                 "generated_at": NEW,
+                "capped": False,
                 "total": 2,
                 "files": ["page-1.json", "page-2.json"],
             },

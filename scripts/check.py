@@ -37,6 +37,7 @@ with tempfile.TemporaryDirectory(prefix="oath-check-") as directory:
         (ROOT, [PYTHON, "tests/test_base_grade.py"]),
         (ROOT, [PYTHON, "tests/test_item_identity.py"]),
         (ROOT, [PYTHON, "tests/test_market_transport.py"]),
+        (ROOT, [PYTHON, "tests/test_recent_market_lots.py"]),
         (
             ROOT,
             [

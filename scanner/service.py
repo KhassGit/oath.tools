@@ -54,12 +54,14 @@ from comparison_cards import hovered_item_lines
 from currency_quotes import exchange_rates, silver_price
 from hud_market import hud_market
 from market_transport import next_refresh_at
+from recent_market_lots import RecentMarketLots
 from zoom_ocr import enlarged_tooltip_lines
 
 queue_in = queue.Queue()
 stop = threading.Event()
 market = p.read_cache()
 market_origin = "cached" if len(market) >= 5 else None
+recent_market_lots = RecentMarketLots()
 next_market_check = 0
 current = None
 last_capture = None
@@ -134,21 +136,38 @@ def listing_card(row):
     }
 
 
+def matches_listing_identity(row, identity):
+    return (
+        row[:2] == identity[:2]
+        and (not identity[2] or row[2] == identity[2])
+        and len(row) >= 10
+    )
+
+
 def listing_details(selection):
     identity = [selection[k] for k in ("base", "uid", "rarity")]
-    listings = []
-    for row in market[1]:
-        if (
-            row[:2] != identity[:2]
-            or (identity[2] and row[2] != identity[2])
-            or len(row) < 10
-        ):
-            continue
-        listings.append(listing_card(row))
+    listings = [
+        listing_card(row)
+        for row in market[1]
+        if matches_listing_identity(row, identity)
+    ]
+    previous = [
+        {
+            "id": row[9][0],
+            "title": row[9][1],
+            "seller": row[5],
+            "prices": row[4],
+            "count": row[7],
+            "missingAt": missing_at,
+        }
+        for row, missing_at in recent_market_lots.visible()
+        if matches_listing_identity(row, identity)
+    ]
     emit(
         "market-lots",
         identity=identity,
         listings=listings,
+        previous=previous,
         date=market[0],
         capped=market[2],
         snapshotOrigin=market_origin,
@@ -471,6 +490,37 @@ def clipboard_sockets(text):
     }
 
 
+def comparable_listing(row, groups=None, compact=False):
+    affixes = {}
+    for mid, values in row[3].items():
+        key = f"{row[1]}/{mid}" if mid.startswith("unique:") else mid
+        if groups is not None:
+            name = search_template(p.label(row[1], mid))
+            if name:
+                groups[name].add(key)
+        affixes[key] = values
+    affixes.update(listing_runes(row))
+    return [
+        *row[:3],
+        affixes,
+        *row[4:9],
+        ([row[9][0]] if compact else row[9]) if len(row) > 9 else None,
+        listing_ranks(row),
+        row[10] if len(row) > 10 else None,
+        row[12] if len(row) > 12 else {},
+        row[13] if len(row) > 13 else None,
+        row[14] if len(row) > 14 else None,
+    ]
+
+
+def previous_comparables(base="", uid=""):
+    return [
+        [*comparable_listing(row), missing_at]
+        for row, missing_at in recent_market_lots.visible()
+        if not base or base == row[0] or (uid and uid == row[1])
+    ]
+
+
 def item(
     base,
     uid,
@@ -577,29 +627,7 @@ def item(
         ):
             del rolls[name]
     groups = collections.defaultdict(set)
-    scoped_rows = []
-    for row in rows:
-        affixes = {}
-        for mid, values in row[3].items():
-            key = f"{row[1]}/{mid}" if mid.startswith("unique:") else mid
-            name = search_template(p.label(row[1], mid))
-            if name:
-                groups[name].add(key)
-            affixes[key] = values
-        affixes.update(listing_runes(row))
-        scoped_rows.append(
-            [
-                *row[:3],
-                affixes,
-                *row[4:9],
-                row[9] if len(row) > 9 else None,
-                listing_ranks(row),
-                row[10] if len(row) > 10 else None,
-                row[12] if len(row) > 12 else {},
-                row[13] if len(row) > 13 else None,
-                row[14] if len(row) > 14 else None,
-            ]
-        )
+    scoped_rows = [comparable_listing(row, groups=groups) for row in rows]
     for name, ids in catalog.items():
         if name in rolls or any(mid.startswith("riven95_") for mid in ids):
             groups[name].update(ids)
@@ -665,6 +693,7 @@ def item(
         title=title,
         ilvl=ilvl,
         rows=scoped_rows,
+        previousRows=previous_comparables(base, uid),
         mods={k: sorted(v) for k, v in groups.items()},
         tiers={
             k: info
@@ -993,6 +1022,8 @@ def main():
                 next_market, next_origin = v
                 changed = next_market is not market
                 if changed or next_origin != market_origin:
+                    if changed and next_origin == "live":
+                        recent_market_lots.observe(market, next_market)
                     market, market_origin = next_market, next_origin
                     load_catalog()
                     if changed and current:
@@ -1030,27 +1061,12 @@ def main():
             if k == "command" and v.get("type") == "trade-search":
                 item("", "", "", "Item search", [], [], "trade")
             if k == "command" and v.get("type") == "search-rows":
-                rows = []
-                for row in market[1]:
-                    mods = {
-                        (f"{row[1]}/{key}" if key.startswith("unique:") else key): value
-                        for key, value in row[3].items()
-                    }
-                    mods.update(listing_runes(row))
-                    rows.append(
-                        [
-                            *row[:3],
-                            mods,
-                            *row[4:9],
-                            [row[9][0]] if len(row) > 9 else None,
-                            listing_ranks(row),
-                            row[10] if len(row) > 10 else None,
-                            row[12] if len(row) > 12 else {},
-                            row[13] if len(row) > 13 else None,
-                            row[14] if len(row) > 14 else None,
-                        ]
-                    )
-                emit("search-rows", rows=rows, date=market[0])
+                emit(
+                    "search-rows",
+                    rows=[comparable_listing(row, compact=True) for row in market[1]],
+                    previousRows=previous_comparables(),
+                    date=market[0],
+                )
             if k == "command" and v.get("type") == "appraise":
                 appraise(v)
             if k == "command" and v.get("type") == "listing-card":
