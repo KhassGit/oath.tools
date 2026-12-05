@@ -12,13 +12,18 @@ import statistics
 import sys
 import time
 import zlib
+from io import BytesIO
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+
+import brotli
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scanner"))
 from currency_quotes import exchange_rates, silver_price
 
 API = "https://api.playbrokenoath.com/v1/"
+MAX_WIRE_BYTES = 16 * 1024 * 1024
+MAX_JSON_BYTES = 32 * 1024 * 1024
 
 
 class SnapshotChanged(ValueError):
@@ -26,11 +31,29 @@ class SnapshotChanged(ValueError):
 
 
 def fetch(path):
-    request = Request(API + path, headers={"Accept-Encoding": "identity"})
+    request = Request(API + path, headers={"Accept-Encoding": "gzip, br"})
     with urlopen(request, timeout=45) as response:
-        payload = response.read()
-        if response.headers.get("Content-Encoding", "").lower() == "gzip":
-            payload = gzip.decompress(payload)
+        payload = response.read(MAX_WIRE_BYTES + 1)
+        if len(payload) > MAX_WIRE_BYTES:
+            raise SnapshotChanged("Market response too large")
+        encoding = response.headers.get("Content-Encoding", "").strip().lower()
+        if encoding == "br":
+            decoder = brotli.Decompressor()
+            output = bytearray()
+            for start in range(0, len(payload), 4096):
+                output.extend(decoder.process(payload[start : start + 4096]))
+                if len(output) > MAX_JSON_BYTES:
+                    raise SnapshotChanged("Market JSON too large")
+            if not decoder.is_finished():
+                raise EOFError("Incomplete Brotli market response")
+            payload = output
+        elif encoding == "gzip":
+            with gzip.GzipFile(fileobj=BytesIO(payload)) as source:
+                payload = source.read(MAX_JSON_BYTES + 1)
+        elif encoding not in ("", "identity"):
+            raise SnapshotChanged("Unsupported market content encoding")
+        if len(payload) > MAX_JSON_BYTES:
+            raise SnapshotChanged("Market JSON too large")
         return json.loads(payload)
 
 
@@ -106,6 +129,7 @@ def read_snapshot(league):
             TimeoutError,
             http.client.IncompleteRead,
             gzip.BadGzipFile,
+            brotli.error,
             zlib.error,
             EOFError,
         ) as exc:

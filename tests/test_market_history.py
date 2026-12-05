@@ -10,6 +10,8 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
 
+import brotli
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import market_history as history
 
@@ -114,13 +116,31 @@ class MarketHistory(unittest.TestCase):
         history.record(self.folder, LEAGUE)
         self.assertEqual(file.read_bytes(), previous)
 
-    def test_transport_requests_identity_but_supports_advertised_gzip(self):
-        response = BytesIO(gzip.compress(json.dumps(index()).encode()))
-        response.headers = {"Content-Encoding": "gzip"}
-        with patch.object(history, "urlopen", return_value=response) as urlopen:
-            self.assertEqual(fetch_transport(f"market/{LEAGUE}/index.json"), index())
-        request = urlopen.call_args.args[0]
-        self.assertEqual(request.get_header("Accept-encoding"), "identity")
+    def test_transport_reads_all_supported_http_encodings(self):
+        raw = json.dumps(index()).encode()
+        for encoding, body in (
+            ("identity", raw),
+            ("gzip", gzip.compress(raw)),
+            ("br", brotli.compress(raw)),
+        ):
+            with self.subTest(encoding=encoding):
+                response = BytesIO(body)
+                response.headers = {"Content-Encoding": encoding}
+                with patch.object(history, "urlopen", return_value=response) as urlopen:
+                    self.assertEqual(
+                        fetch_transport(f"market/{LEAGUE}/index.json"), index()
+                    )
+                request = urlopen.call_args.args[0]
+                self.assertEqual(request.get_header("Accept-encoding"), "gzip, br")
+
+    def test_transport_rejects_truncated_brotli(self):
+        response = BytesIO(brotli.compress(json.dumps(index()).encode())[:-1])
+        response.headers = {"Content-Encoding": "br"}
+        with (
+            patch.object(history, "urlopen", return_value=response),
+            self.assertRaises((brotli.error, EOFError)),
+        ):
+            fetch_transport(f"market/{LEAGUE}/index.json")
 
 
 if __name__ == "__main__":
