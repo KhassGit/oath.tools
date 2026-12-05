@@ -6,6 +6,17 @@ import unittest
 from scripts import ladder_profile_archive as archive
 
 
+def import_index():
+    import sys
+
+    sys.path.insert(0, str(pathlib.Path.cwd() / "scripts"))
+    try:
+        import ladder_index
+    finally:
+        sys.path.pop(0)
+    return ladder_index
+
+
 class ProfileCaptureTests(unittest.TestCase):
     def setUp(self):
         self.league = "am2-sc-trade"
@@ -123,14 +134,9 @@ class ProfileCaptureTests(unittest.TestCase):
         self.assertEqual(visited, set(old))
 
     def test_index_keeps_every_rank_when_public_profiles_move_or_disappear(self):
-        import sys
         from unittest.mock import patch
 
-        sys.path.insert(0, str(pathlib.Path.cwd() / "scripts"))
-        try:
-            import ladder_index
-        finally:
-            sys.path.pop(0)
+        ladder_index = import_index()
         rows = [
             self.row | {"rank": 1, "build": "source-one", "has_build": True},
             self.row
@@ -192,3 +198,103 @@ class ProfileCaptureTests(unittest.TestCase):
             self.assertEqual(document["heroes"][1]["archive_state"], "unverified")
             self.assertEqual(document["heroes"][2]["archive_state"], "unavailable")
             self.assertNotIn("profile_archive", document["heroes"][3])
+
+    def run_index(self, rows, profiles, previous=None):
+        """Use an in-memory staging file and stub all public reads."""
+        from unittest.mock import patch
+
+        ladder_index = import_index()
+        stamp = "2026-12-05T13:00:00Z"
+
+        def read(path):
+            if path.startswith("ladder/"):
+                return {"generated_at": stamp, "heroes": rows}
+            if path.startswith("meta/"):
+                return {"keystones": []}
+            if path in profiles:
+                return profiles[path]
+            raise OSError("Temporary public profile outage")
+
+        with (
+            patch.object(ladder_index, "read", side_effect=read),
+            patch.object(pathlib.Path, "exists", return_value=previous is not None),
+            patch.object(pathlib.Path, "read_text", return_value=json.dumps(previous)),
+            patch.object(pathlib.Path, "write_text") as write,
+        ):
+            try:
+                ladder_index.index("test-no-write", self.league)
+            except ValueError:
+                write.assert_not_called()
+                raise
+            write.assert_called_once()
+            return json.loads(write.call_args.args[0])
+
+    def test_incomplete_archival_schema_still_refreshes_exact_ordinary_summary(self):
+        row = self.row | {"rank": 1, "build": "source-one", "has_build": True}
+        build = self.profile["build"] | {
+            "items": [
+                {"base": "corona", "rarity": "Unique", "unique": "ash", "affixes": None}
+            ]
+        }
+        build.pop("passive_nodes")
+        data = self.run_index([row], {"source-one": self.profile | {"build": build}})
+        [hero] = data["heroes"]
+        self.assertEqual(data["covered"], 1)
+        self.assertEqual(data["profile_archive_coverage"], {"saved": 0, "public": 1})
+        self.assertEqual(hero["gear_keys"], [["corona", "ash", "Unique"]])
+        self.assertEqual(hero["skill_links"], {"arc": ["bolt"]})
+        self.assertEqual(hero["archive_state"], "unverified")
+
+    def test_partial_outage_keeps_exact_coverage_without_borrowing_old_changed_gear(
+        self,
+    ):
+        row = self.row | {"rank": 1, "build": "source-one", "has_build": True}
+        changed = row | {"rank": 2, "hero": "changed", "build": "source-two"}
+        old = changed | {
+            "updated_at": "2026-12-05T10:00:00Z",
+            "worn": ["wrong old gear"],
+            "skill_links": {"obsolete": []},
+        }
+        partial = self.profile | {
+            "build": self.profile["build"] | {"passive_nodes": None}
+        }
+        data = self.run_index(
+            [row, changed], {"source-one": partial}, {"heroes": [old]}
+        )
+        self.assertEqual(data["covered"], 1)
+        self.assertEqual([hero["rank"] for hero in data["heroes"]], [1, 2])
+        self.assertNotIn("worn", data["heroes"][1])
+        self.assertNotIn("skill_links", data["heroes"][1])
+
+    def test_total_outage_never_replaces_usable_index_but_first_start_has_ranks(self):
+        row = self.row | {"rank": 1, "build": "source-one", "has_build": True}
+        old = row | {
+            "updated_at": "2026-12-05T10:00:00Z",
+            "worn": ["good old index"],
+            "skill_links": {"arc": []},
+        }
+        previous = {"heroes": [old]}
+        with self.assertRaisesRegex(ValueError, "keeping the last usable index"):
+            self.run_index([row], {}, previous)
+        self.assertEqual(self.run_index([row], {})["covered"], 0)
+
+        data = self.run_index([row | {"has_build": False, "build": None}], {}, previous)
+        self.assertEqual(data["profile_archive_coverage"], {"saved": 0, "public": 0})
+        self.assertNotIn("worn", data["heroes"][0])
+        self.assertEqual(self.run_index([], {}, previous)["heroes"], [])
+
+    def test_no_reuse_when_same_timestamp_points_to_different_profile(self):
+        row = self.row | {"rank": 1, "build": "source-one", "has_build": True}
+        old = row | {"build": "old-source", "worn": ["wrong gear"], "skill_links": {}}
+        with self.assertRaisesRegex(ValueError, "keeping the last usable index"):
+            self.run_index([row], {}, {"heroes": [old]})
+
+        for mismatch in (
+            {"hero": "other"},
+            {"league": "am2-hc-trade"},
+            {"updated_at": "2026-12-05T12:00:00.0123451Z"},
+        ):
+            with self.subTest(mismatch=mismatch):
+                data = self.run_index([row], {"source-one": self.profile | mismatch})
+                self.assertEqual(data["covered"], 0)
+                self.assertEqual(data["heroes"][0]["archive_state"], "unverified")

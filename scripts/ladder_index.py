@@ -3,6 +3,7 @@
 import concurrent.futures
 import json
 import pathlib
+import re
 import sys
 import threading
 import time
@@ -12,6 +13,7 @@ from ladder_profile_archive import (
     carry_capture,
     equal_time,
     matching_tree,
+    number,
     project,
     retry_set,
     tree_data,
@@ -32,6 +34,83 @@ def read(path):
             if attempt == 2:
                 raise
             time.sleep(2**attempt)
+
+
+def exact_profile_time(profile_time, row_time):
+    # Python's datetime comparison truncates fractional digits after microseconds.
+    # The immutable capture must use the same exact fraction the desktop checks.
+    def fraction(value):
+        match = re.search(r"[.,](\d+)(?:Z|[+-]\d{2}:?\d{2})$", value, re.IGNORECASE)
+        return match.group(1).rstrip("0") if match else ""
+
+    return equal_time(profile_time, row_time) and fraction(profile_time) == fraction(
+        row_time
+    )
+
+
+def ordinary_equipment(build, keystones):
+    """Use only the public fields needed by current ranking filters and values."""
+    items, skills = build.get("items"), build.get("skills")
+    if not isinstance(items, list) or not isinstance(skills, list):
+        raise TypeError("Missing public equipment or skills")
+    gear_keys = []
+    for item in items:
+        if not isinstance(item, dict):
+            raise TypeError("Invalid public item")
+        base, unique, rarity = (
+            item.get("base"),
+            item.get("unique") or "",
+            item.get("rarity"),
+        )
+        if not (
+            isinstance(base, str)
+            and base
+            and isinstance(unique, str)
+            and isinstance(rarity, str)
+            and rarity
+        ):
+            raise ValueError("Invalid public item identity")
+        gear_keys.append([base.lower(), unique.lower(), rarity])
+
+    def array(key):
+        value = build.get(key)
+        return value if isinstance(value, list) else []
+
+    active = {skill for skill in array("hotbar") if isinstance(skill, str) and skill}
+    damage = build.get("skill_damage")
+    if isinstance(damage, dict):
+        active |= {key for key, value in damage.items() if number(value) and value > 0}
+    skill_links = {}
+    for skill in skills:
+        if not isinstance(skill, dict):
+            raise TypeError("Invalid public skill")
+        key = skill.get("skill")
+        if not isinstance(key, str) or not key or key.lower() in {"hidden", "none"}:
+            continue
+        if active and key not in active:
+            continue
+        links = skill_links.setdefault(key, set())
+        supports = skill.get("supports", [])
+        if not isinstance(supports, list):
+            raise TypeError("Invalid public supports")
+        links.update(
+            support
+            for support in supports
+            if isinstance(support, str)
+            and support
+            and support.lower() not in {"hidden", "none"}
+        )
+    return {
+        "skill_links": {key: sorted(links) for key, links in skill_links.items()},
+        "gear_keys": gear_keys,
+        "gems": sorted(set(skill_links) | set().union(*skill_links.values())),
+        "bases": sorted({item["base"] for item in items}),
+        "keys": sorted(
+            {node for node in array("passive_nodes") if isinstance(node, str)}
+            & keystones
+        ),
+        "worn": sorted({unique for _, unique, _ in gear_keys if unique}),
+    }
 
 
 def index(folder, league="bt1-sc-trade"):
@@ -72,7 +151,9 @@ def index(folder, league="bt1-sc-trade"):
             return hero
         old = cached.get(hero["hero"], {})
         unchanged = (
-            old.get("updated_at") == hero.get("updated_at") and "skill_links" in old
+            old.get("updated_at") == hero.get("updated_at")
+            and old.get("build") == hero.get("build")
+            and "skill_links" in old
         )
 
         def previous_summary():
@@ -108,72 +189,35 @@ def index(folder, league="bt1-sc-trade"):
             not isinstance(build, dict)
             or profile.get("hero") != hero["hero"]
             or profile.get("league") != league
-            or not equal_time(profile.get("updated_at"), hero.get("updated_at"))
+            or not exact_profile_time(profile.get("updated_at"), hero.get("updated_at"))
         ):
             return dict(previous_summary(), **state, archive_state="unverified")
         try:
-            snapshot = project(profile, hero, league)
-        except (ValueError, KeyError, TypeError, AttributeError):
-            return dict(previous_summary(), **state, archive_state="unverified")
+            summary = dict(hero, **ordinary_equipment(build, keystones))
+        except (ValueError, KeyError, TypeError):
+            summary = previous_summary()
+
+        # Full archives have stricter requirements than the ordinary Ladder index.
+        # An absent passive map or malformed optional item detail never erases
+        # exact, validated public item identities and linked skills.
         try:
+            snapshot = project(profile, hero, league)
             snapshot["tree_archive"] = save_tree(snapshot)
             state["profile_archive"] = write_object(folder, snapshot)
             state["archive_state"] = "saved"
-        except ValueError:
+        except (ValueError, KeyError, TypeError, AttributeError):
             state["archive_state"] = "unverified"
-        build = snapshot["build"]
-        used = set(build.get("hotbar", [])) | {
-            k for k, v in build.get("skill_damage", {}).items() if v > 0
-        }
-        gems = {
-            gem
-            for skill in build["skills"]
-            if not used or skill["skill"] in used
-            for gem in [skill["skill"], *skill.get("supports", [])]
-            if gem and gem.lower() not in ("hidden", "none")
-        }
-        return dict(
-            hero,
-            **state,
-            skill_links={
-                skill: sorted(
-                    {
-                        support
-                        for row in build["skills"]
-                        if row["skill"] == skill
-                        for support in row.get("supports", [])
-                        if support and support.lower() not in ("hidden", "none")
-                    }
-                )
-                for skill in {
-                    row["skill"]
-                    for row in build["skills"]
-                    if row.get("skill")
-                    and row["skill"].lower() not in ("hidden", "none")
-                    and (not used or row["skill"] in used)
-                }
-            },
-            gear_keys=[
-                [i["base"].lower(), (i.get("unique") or "").lower(), i["rarity"]]
-                for i in build["items"]
-            ],
-            gems=sorted(gems),
-            bases=sorted({i["base"] for i in build["items"]}),
-            keys=sorted(set(build.get("passive_nodes", [])) & keystones),
-            worn=sorted(
-                {
-                    item["unique"].lower()
-                    for item in build["items"]
-                    if item.get("unique")
-                }
-            ),
-        )
+        return dict(summary, **state)
 
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
         heroes = list(pool.map(equipment, ladder["heroes"]))
     covered = sum("worn" in h for h in heroes)
-    if not covered and any(h.get("build") for h in heroes):
-        print("No matching public equipment profiles; preserving ranking rows")
+    if not covered and any(h.get("has_build") and h.get("build") for h in heroes):
+        if any(isinstance(h.get("worn"), list) for h in cached.values()):
+            raise ValueError(
+                "No matching public equipment profiles; keeping the last usable index"
+            )
+        print("No matching public equipment profiles; initial ranking rows only")
     file.write_text(
         json.dumps(
             {
