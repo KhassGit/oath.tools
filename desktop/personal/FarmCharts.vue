@@ -35,6 +35,7 @@ const exchangeLabel = computed(
       manual: ru.value ? 'Ручной курс' : 'Manual rate',
       saved: ru.value ? 'Сохранённый курс' : 'Saved quote',
       empty: ru.value ? 'Нет лотов' : 'No offers',
+      sample: ru.value ? 'Неполная выборка' : 'Incomplete sample',
       unavailable: ru.value ? 'Нет данных рынка' : 'No market data',
     })[exchange.value.status],
 );

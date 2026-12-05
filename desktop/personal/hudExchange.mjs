@@ -8,7 +8,10 @@ export function hudExchange(book, quotes, timestamp, now = Date.now()) {
   const at = typeof timestamp === 'string' ? Date.parse(timestamp) : NaN;
   if (!quotes?.league || quotes.offline || !Number.isFinite(at) || at > now)
     return { status: 'unavailable', rate: null, timestamp: null };
-  if (quotes.snapshotOrigin === 'cached' || !quoteIsFresh(timestamp, now))
+  if (quotes.snapshotOrigin !== 'live' || !quoteIsFresh(timestamp, now))
     return { status: rate === null ? 'unavailable' : 'saved', rate, timestamp };
-  return { status: rate === null ? 'empty' : 'live', rate, timestamp };
+  if (rate !== null) return { status: 'live', rate, timestamp };
+  const status =
+    quotes.capped === true ? 'sample' : quotes.capped === false ? 'empty' : 'unavailable';
+  return { status, rate, timestamp };
 }
