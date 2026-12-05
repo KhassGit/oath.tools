@@ -1,0 +1,127 @@
+"""Protect the published history against transient pages and partial updates."""
+
+import gzip
+import json
+import sys
+import tempfile
+import unittest
+from io import BytesIO
+from pathlib import Path
+from unittest.mock import patch
+from urllib.error import HTTPError
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import market_history as history
+
+LEAGUE = "am2-sc-trade"
+OLD = "2026-12-05T05:30:00+00:00"
+NEW = "2026-12-05T05:35:00+00:00"
+fetch_transport = history.fetch
+
+
+def index(stamp=NEW, files=None):
+    files = ["page-1.json"] if files is None else files
+    return {
+        "league": LEAGUE,
+        "generated_at": stamp,
+        "total": len(files),
+        "files": files,
+        "capped": False,
+    }
+
+
+def page(stamp=NEW, league=LEAGUE, number=1, key="listing-a"):
+    return {
+        "league": league,
+        "generated_at": stamp,
+        "page": number,
+        "count": 1,
+        "listings": [
+            {
+                "id": key,
+                "base": "ring",
+                "rarity": "Magic",
+                "seller": "fixture",
+                "price_resources": {"gloomsilver": 1},
+                "price_gold": 0,
+                "item": {},
+            }
+        ],
+    }
+
+
+class MarketHistory(unittest.TestCase):
+    def setUp(self):
+        self.sleep = self.enterContext(patch.object(history.time, "sleep"))
+        self.fetch = self.enterContext(patch.object(history, "fetch"))
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+
+    def test_bad_bytes_retry_entire_generation_and_archive_once(self):
+        bad = UnicodeDecodeError("utf-8", b"\x83", 0, 1, "invalid start byte")
+        self.fetch.side_effect = [index(OLD), bad, index(), page(), index()]
+        history.record(self.folder, LEAGUE)
+        self.sleep.assert_called_once_with(2)
+        self.assertEqual(self.fetch.call_args_list[0], self.fetch.call_args_list[2])
+        paths = list(self.folder.glob("hours/*/*.json"))
+        self.assertEqual(len(paths), 1)
+        newest = json.loads(paths[0].read_text())
+        self.assertEqual(newest["time"], NEW)
+        self.assertEqual(newest["rows"][0][5:8], [1, 1, 1])
+
+    def test_mixed_pages_at_identical_total_never_publish(self):
+        self.fetch.side_effect = [index(), page(OLD)] * 3
+        with self.assertRaises(history.SnapshotChanged):
+            history.record(self.folder, LEAGUE)
+        self.assertEqual(list(self.folder.iterdir()), [])
+        self.assertEqual(self.sleep.call_count, 2)
+
+    def test_rollover_after_last_page_restarts_at_new_index(self):
+        old = index(OLD)
+        fresh = index()
+        self.fetch.side_effect = [old, page(OLD), fresh, fresh, page(), fresh]
+        history.record(self.folder, LEAGUE)
+        self.sleep.assert_called_once_with(2)
+        daily = json.loads((self.folder / "history.json").read_text())
+        self.assertEqual(daily["2026-12-05"]["time"], NEW)
+
+    def test_reject_foreign_page_and_duplicate_ids(self):
+        for replies in (
+            [index(), page(league="am2-hc-trade")],
+            [index(files=["page-1.json", "page-2.json"]), page(), page(number=2)],
+        ):
+            with self.subTest(replies=replies):
+                self.fetch.side_effect = replies
+                with self.assertRaises(history.SnapshotChanged):
+                    history.load_snapshot(LEAGUE)
+
+    def test_rate_limit_is_not_retried(self):
+        self.fetch.side_effect = HTTPError(
+            "https://example.test/market", 429, "rate limit", {}, None
+        )
+        with self.assertRaises(HTTPError):
+            history.read_snapshot(LEAGUE)
+        self.sleep.assert_not_called()
+
+    def test_empty_snapshot_archives_and_stale_index_cannot_replace_it(self):
+        fresh = index(files=[])
+        self.fetch.side_effect = [fresh, fresh]
+        history.record(self.folder, LEAGUE)
+        file = self.folder / "history.json"
+        previous = file.read_bytes()
+        self.assertEqual(json.loads(previous)["2026-12-05"]["rows"], [])
+        stale = index(OLD)
+        self.fetch.side_effect = [stale, page(OLD), stale]
+        history.record(self.folder, LEAGUE)
+        self.assertEqual(file.read_bytes(), previous)
+
+    def test_transport_requests_identity_but_supports_advertised_gzip(self):
+        response = BytesIO(gzip.compress(json.dumps(index()).encode()))
+        response.headers = {"Content-Encoding": "gzip"}
+        with patch.object(history, "urlopen", return_value=response) as urlopen:
+            self.assertEqual(fetch_transport(f"market/{LEAGUE}/index.json"), index())
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.get_header("Accept-encoding"), "identity")
+
+
+if __name__ == "__main__":
+    unittest.main()
