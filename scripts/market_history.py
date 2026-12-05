@@ -3,38 +3,149 @@
 import collections
 import concurrent.futures
 import datetime as dt
+import gzip
+import http.client
 import json
 import pathlib
 import re
 import statistics
 import sys
-from urllib.request import urlopen
+import time
+import zlib
+from io import BytesIO
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+import brotli
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scanner"))
 from currency_quotes import exchange_rates, silver_price
 
 API = "https://api.playbrokenoath.com/v1/"
+MAX_WIRE_BYTES = 16 * 1024 * 1024
+MAX_JSON_BYTES = 32 * 1024 * 1024
+
+
+class SnapshotChanged(ValueError):
+    """Snapshot metadata or pages are incomplete or inconsistent."""
 
 
 def fetch(path):
-    with urlopen(API + path, timeout=45) as response:
-        return json.load(response)
+    request = Request(API + path, headers={"Accept-Encoding": "gzip, br"})
+    with urlopen(request, timeout=45) as response:
+        payload = response.read(MAX_WIRE_BYTES + 1)
+        if len(payload) > MAX_WIRE_BYTES:
+            raise SnapshotChanged("Market response too large")
+        encoding = response.headers.get("Content-Encoding", "").strip().lower()
+        if encoding == "br":
+            decoder = brotli.Decompressor()
+            output = bytearray()
+            for start in range(0, len(payload), 4096):
+                output.extend(decoder.process(payload[start : start + 4096]))
+                if len(output) > MAX_JSON_BYTES:
+                    raise SnapshotChanged("Market JSON too large")
+            if not decoder.is_finished():
+                raise EOFError("Incomplete Brotli market response")
+            payload = output
+        elif encoding == "gzip":
+            with gzip.GzipFile(fileobj=BytesIO(payload)) as source:
+                payload = source.read(MAX_JSON_BYTES + 1)
+        elif encoding not in ("", "identity"):
+            raise SnapshotChanged("Unsupported market content encoding")
+        if len(payload) > MAX_JSON_BYTES:
+            raise SnapshotChanged("Market JSON too large")
+        return json.loads(payload)
 
 
-def record(folder, league):
+def snapshot_time(value):
+    try:
+        stamp = dt.datetime.fromisoformat(value)
+        if stamp.tzinfo is not None:
+            return stamp.astimezone(dt.UTC)
+    except (TypeError, ValueError):
+        pass
+    raise SnapshotChanged("Invalid market snapshot timestamp")
+
+
+def load_snapshot(league):
     def market(path):
         return fetch(f"market/{league}/{path}")
 
     index = market("index.json")
-    stamp = index["generated_at"]
-    day = dt.date.fromisoformat(stamp[:10])
+    stamp = snapshot_time(index.get("generated_at"))
+    files, total = index.get("files"), index.get("total")
+    if (
+        index.get("league") != league
+        or type(total) is not int
+        or total < 0
+        or not isinstance(files, list)
+        or not all(
+            isinstance(f, str) and re.fullmatch(r"page-[1-9]\d*\.json", f)
+            for f in files
+        )
+        or len(set(files)) != len(files)
+    ):
+        raise SnapshotChanged("Invalid market snapshot index")
+
+    def read_page(file):
+        page = market(file)
+        rows = page.get("listings")
+        if (
+            page.get("league") != league
+            or snapshot_time(page.get("generated_at")) != stamp
+            or page.get("page") != int(file[5:-5])
+            or not isinstance(rows, list)
+            or page.get("count") != len(rows)
+        ):
+            raise SnapshotChanged("Market page did not match its index")
+        return rows
+
     listings = {}
     with concurrent.futures.ThreadPoolExecutor(5) as pool:
-        for page in pool.map(market, index["files"]):
-            for row in page["listings"]:
-                listings[row["id"]] = row
-    if len(listings) != index["total"] or market("index.json")["generated_at"] != stamp:
-        raise RuntimeError("Market snapshot changed; retry later")
+        for page in pool.map(read_page, files):
+            for row in page:
+                key = row["id"]
+                if key in listings:
+                    raise SnapshotChanged("Duplicate listing in market snapshot")
+                listings[key] = row
+    if len(listings) != total or market("index.json") != index:
+        raise SnapshotChanged("Market snapshot changed before completion")
+    return index, stamp, listings
+
+
+def read_snapshot(league):
+    for delay in (2, 5, None):
+        try:
+            return load_snapshot(league)
+        except HTTPError as exc:
+            if delay is None or exc.code not in {404, 500, 502, 503, 504}:
+                raise
+            reason = f"HTTP {exc.code}"
+        except (
+            SnapshotChanged,
+            UnicodeDecodeError,
+            json.JSONDecodeError,
+            URLError,
+            TimeoutError,
+            http.client.IncompleteRead,
+            gzip.BadGzipFile,
+            brotli.error,
+            zlib.error,
+            EOFError,
+        ) as exc:
+            if delay is None:
+                raise
+            reason = type(exc).__name__
+        print(
+            f"Retrying {league} market snapshot in {delay}s ({reason})", file=sys.stderr
+        )
+        time.sleep(delay)
+
+
+def record(folder, league):
+    index, observed_at, listings = read_snapshot(league)
+    stamp = observed_at.isoformat()
+    day = observed_at.date()
     groups = collections.defaultdict(list)
 
     def order(row):
@@ -83,6 +194,9 @@ def record(folder, league):
     pathlib.Path(folder).mkdir(parents=True, exist_ok=True)
     file = pathlib.Path(folder) / "history.json"
     days = json.loads(file.read_text()) if file.exists() else {}
+    if any(snapshot_time(entry["time"]) > observed_at for entry in days.values()):
+        print(f"{league}: retaining newer market history")
+        return
     days = {
         k: v
         for k, v in days.items()

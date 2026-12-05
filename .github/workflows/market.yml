@@ -7,6 +7,7 @@ permissions:
   contents: write
 concurrency:
   group: market-history
+  queue: max
   cancel-in-progress: false
 jobs:
   leagues:
@@ -15,6 +16,7 @@ jobs:
       ids: ${{ steps.list.outputs.ids }}
     steps:
       - uses: actions/checkout@v4
+      - run: python3 -m pip install -r scanner/requirements-runtime.txt
       - id: list
         run: |
           ids=$(python3 scripts/market_history.py --list)
@@ -37,6 +39,7 @@ jobs:
         with:
           ref: market-history
           path: market-data
+      - run: python3 -m pip install -r scanner/requirements-runtime.txt
       - run: python3 scripts/market_history.py market-data "$MARKET_LEAGUE"
       - working-directory: market-data
         run: |
