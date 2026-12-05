@@ -1,0 +1,138 @@
+import json
+import pathlib
+import tempfile
+import unittest
+
+from scripts import ladder_profile_archive as archive
+
+
+class ProfileCaptureTests(unittest.TestCase):
+    def setUp(self):
+        self.league = "am2-sc-trade"
+        self.row = {"hero": "abcdef", "updated_at": "2026-12-05T12:00:00.012345Z"}
+        self.profile = {
+            **self.row,
+            "league": self.league,
+            "saved_on_build": 103,
+            "session": "never keep this",
+            "build": {
+                "tree_version": 27,
+                "passive_nodes": ["foo"],
+                "skills": [{"skill": "arc", "supports": ["bolt"], "session": "omit"}],
+                "items": [
+                    {
+                        "base": "corona",
+                        "rarity": "Unique",
+                        "affixes": [
+                            {"id": "life", "value": 82.4, "ip": "not for archive"}
+                        ],
+                    }
+                ],
+                "ascendancy": {"nodes": ["bar"], "tree_version": 13},
+                "gem_levels": {"arc": 12},
+                "account": "never keep this",
+            },
+        }
+
+    def test_strict_same_profile_and_projection(self):
+        data = archive.project(self.profile, self.row, self.league)
+        self.assertEqual(
+            data["build"]["items"][0]["affixes"], [{"id": "life", "value": 82.4}]
+        )
+        self.assertEqual(data["build"]["passive_nodes"], ["foo"])
+        self.assertEqual(data["build"]["gem_levels"], {"arc": 12})
+        self.assertNotIn("never keep this", str(data))
+        self.assertNotIn("omit", str(data))
+        self.assertNotIn("not for archive", str(data))
+        with tempfile.TemporaryDirectory() as root:
+            a = archive.write_object(root, data)
+            self.assertEqual(a, archive.write_object(root, data))
+            path = pathlib.Path(root) / "ladder-profiles" / (a + ".json")
+            self.assertEqual(data, json.loads(path.read_text()))
+        for changed in (
+            {"hero": "wrong"},
+            {"league": "am2-hc-trade"},
+            {"updated_at": "2026-12-05T12:00:00.012346Z"},
+        ):
+            with self.assertRaises(ValueError):
+                archive.project(self.profile | changed, self.row, self.league)
+
+    def test_tree_requires_saved_game_revision_and_allocation_match(self):
+        exact = archive.project(self.profile, self.row, self.league)
+        raw = {"Version": 27, "nodes": [{"Id": "foo", "X": 12, "Y": 34}]}
+        matching = archive.tree_data(raw, 103)
+        older_same_revision = archive.tree_data(raw, 102)
+        unknown = archive.project(
+            self.profile | {"saved_on_build": None, "game_build": 103},
+            self.row,
+            self.league,
+        )
+        self.assertTrue(archive.matching_tree(matching, exact))
+        self.assertFalse(archive.matching_tree(older_same_revision, exact))
+        self.assertFalse(archive.matching_tree(matching, unknown))
+        self.assertFalse(archive.matching_tree(matching | {"nodes": []}, exact))
+
+    def test_bootstrap_budget_walks_entire_population_not_top_ranks(self):
+        rows = [
+            self.row | {"hero": str(i), "has_build": True, "build": "some"}
+            for i in range(157)
+        ]
+        old = {r["hero"]: r | {"skill_links": {}} for r in rows}
+        visited = set()
+        for hour in range(3):
+            selected = archive.retry_set(rows, old)
+            visited |= selected
+            for key in selected:
+                old[key]["archive_attempt"] = f"01:{hour}Z"
+        self.assertEqual(visited, set(old))
+
+    def test_index_keeps_every_rank_when_public_profiles_move_or_disappear(self):
+        import sys
+        from unittest.mock import patch
+
+        sys.path.insert(0, str(pathlib.Path.cwd() / "scripts"))
+        try:
+            import ladder_index
+        finally:
+            sys.path.pop(0)
+        rows = [
+            self.row | {"rank": 1, "build": "source-one", "has_build": True},
+            self.row
+            | {"rank": 2, "hero": "changed", "build": "source-two", "has_build": True},
+            self.row
+            | {
+                "rank": 3,
+                "hero": "missing",
+                "build": "source-three",
+                "has_build": True,
+            },
+            self.row | {"rank": 4, "hero": "private", "has_build": False},
+        ]
+
+        def read(path):
+            if path.startswith("ladder/"):
+                return {"generated_at": self.row["updated_at"], "heroes": rows}
+            if path.startswith("meta/"):
+                return {"keystones": []}
+            if path == "source-one":
+                return self.profile
+            if path == "source-two":
+                return self.profile | {
+                    "hero": "changed",
+                    "updated_at": "2026-12-05T13:00:00Z",
+                }
+            raise OSError("Unpublished")
+
+        with tempfile.TemporaryDirectory() as root:
+            with patch.object(ladder_index, "read", side_effect=read):
+                ladder_index.index(root, self.league)
+            document = json.loads((pathlib.Path(root) / "ladder.json").read_text())
+            self.assertEqual(
+                [hero["rank"] for hero in document["heroes"]], [1, 2, 3, 4]
+            )
+            self.assertEqual(
+                document["profile_archive_coverage"], {"saved": 1, "public": 3}
+            )
+            self.assertEqual(document["heroes"][1]["archive_state"], "unverified")
+            self.assertEqual(document["heroes"][2]["archive_state"], "unavailable")
+            self.assertNotIn("profile_archive", document["heroes"][3])

@@ -31,3 +31,28 @@ The character table estimates gear in Rivenstones using the latest available sna
 Click **Gear value** for the most expensive builds across every page of the filtered ladder. Click again for ascending order. Characters without a priced item stay at the end. The shared ladder index includes equipment keys for immediate ranking.
 
 ![Full ladder sorted by gear value](ladder-value-sort.png)
+
+## Wayback
+
+Choose a saved UTC date next to the league selector. The list shows the latest indexed capture
+actually available before UTC midnight, not the current build seen through an old ranking.
+The archive timestamps use UTC everywhere so the same capture can be compared on any device.
+Use Current view for the ongoing UTC day; daily history only lists completed days.
+The timestamp below the header is the actual UTC capture time, not an assumed end-of-day time. The last 45
+available dates are listed separately for each league; an omitted date has no indexed capture.
+
+Old index rows store ranks, equipment identities, skills and supports when available, not full
+item rolls, gem levels or complete passive allocations. Full equipment and skills are shown
+only when the public profile still matches the archived hero, league and update timestamp.
+Historical tree rendering also requires a known saved build version. Live prices and the
+current Builder are disabled in this view.
+
+New captures also retain allowlisted public profile fields, including exact item
+rolls, gem levels and all allocated passive/ascendancy node IDs. The archived
+ranking includes everyone even if their full profile is absent or changed between
+requests. The full-profile coverage counter is relative to rows with a public
+build link. The indexer saves changed public profiles as it reads them and spends
+up to 64 extra requests per league per run backfilling unchanged public builds.
+A missing game version or unresolvable node never falls back to a live tree.
+When the exact saved revision exists, its rendered tree data is preserved once
+as a content-addressed asset. Earlier days are not filled from modern builds.

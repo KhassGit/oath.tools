@@ -10,6 +10,7 @@ import {
 } from './ladderTreeSource.mjs';
 const props = defineProps({
   build: { type: Object, default: undefined },
+  archivedTree: { type: Object, default: null },
   savedOnBuild: { type: Number, default: null },
   heroClass: { type: String, default: undefined },
   icon: { type: Function, default: undefined },
@@ -28,6 +29,13 @@ async function load() {
   source.value = null;
   nodes.value = [];
   branches.value = [];
+  if (props.archivedTree) {
+    source.value = { build: props.archivedTree.saved_on_build, reference: false };
+    nodes.value = props.archivedTree.nodes;
+    // The historical capture stores exact ascendancy allocation IDs, not a live graph.
+    branchFailed.value = Boolean(props.build.ascendancy?.nodes?.length);
+    return;
+  }
   let revision;
   try {
     revision = await resolveLadderTreeSource(props.savedOnBuild, leagueFile);
@@ -143,7 +151,7 @@ const matches = (n) =>
                 ? 'Подходящее дерево восхождения недоступно.'
                 : 'Matching ascendancy unavailable.'
             }}
-            <button @click="load">{{ t('Повторить') }}</button>
+            <button v-if="!archivedTree" @click="load">{{ t('Повторить') }}</button>
           </p>
           <ul v-if="branchFailed || (failed && !source)">
             <li v-for="id in build.ascendancy.nodes" :key="id">{{ id }}</li>
