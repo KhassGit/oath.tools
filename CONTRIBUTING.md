@@ -55,6 +55,13 @@ npm run check
 
 For a filter change, run `npm run test:watch` in `desktop/` with a reproducing listing. The tests do not require API credentials.
 
+### Preserve Price Check across game patches
+
+Keep the original game exports in `scripts/fixtures`; add new exports instead of replacing old ones. Run `python scripts/check_game_exports.py` and `python tests/test_item_identity.py`. They exercise old exports, a renamed item with a stable ID, an incompatible installed catalog and a synthetic change in clipboard layout. Keep captured exports distinct from generated cases.
+
+The scanner packages a read-only item identity catalog. It remembers validated installed names on the device so a renamed item can still be resolved after an update. Do not copy old modifier positions or tier ranges into the active catalog, or merge identities by name alone. An unfamiliar layout with a proven identity should start with identity-only pricing. Ambiguous identities should remain unresolved, and ordinary, Emberforged and Primal prices must not be mixed.
+
+
 The check runs frontend formatting, JavaScript and Vue lint, Node tests, a temporary production build, Python formatting, lint, compilation, clipboard replay and HUD quote tests. On Windows with the local game catalog, the check also runs the OCR suite, which needs the scanner dependencies. Run it separately with `python tests/test_ocr_word_boundaries.py` on a configured Windows machine.
 
 Apply formatting separately with `npm --prefix desktop run format` or `python -m ruff format scanner scripts tests`. Test Ctrl+D in the packaged Windows app using a hovered item and its game-generated clipboard text. For changes to in-game market search, also verify that Windows OCR locates the form controls.

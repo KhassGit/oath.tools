@@ -3,6 +3,7 @@ import concurrent.futures
 import ctypes
 import gzip
 import json
+import logging
 import os
 import pathlib
 import re
@@ -13,8 +14,8 @@ from bisect import bisect_right
 from ctypes import wintypes
 from datetime import datetime
 from functools import lru_cache
-from urllib.request import urlopen
 
+from market_transport import PAGE_PARALLELISM, MarketTransport, fetch_pages, retry_after
 from tier_badges import read_badges
 from verify_badges import verify_badges
 
@@ -124,9 +125,7 @@ def compact(x):
     ]
 
 
-def get(file):
-    with urlopen(API + file, timeout=24) as response:
-        return json.load(response)
+get = MarketTransport(API).get
 
 
 def market_time(value):
@@ -163,21 +162,33 @@ def valid_market_cache(cache, league):
 
 def download(cache):
     if MARKET_LEAGUE == "offline":
-        return ["", [], False]
-    schedule = get("leagues.json")
+        return ["", [], False], None
+    directory = "market/" + MARKET_LEAGUE + "/"
+    with concurrent.futures.ThreadPoolExecutor(2) as workers:
+        schedule_request = workers.submit(get, "leagues.json")
+        index_request = workers.submit(get, directory + "index.json")
+        failures = [
+            error
+            for future in (schedule_request, index_request)
+            if (error := future.exception()) is not None
+        ]
+        if failures:
+            raise max(failures, key=lambda error: retry_after(error) or 0)
+        schedule = schedule_request.result()
+        idx = index_request.result()
     league = next(
-        row
-        for row in schedule["leagues"]
-        if row["id"] == MARKET_LEAGUE and row["trade"]
+        (
+            row
+            for row in schedule["leagues"]
+            if row["id"] == MARKET_LEAGUE and row["trade"]
+        ),
+        None,
     )
-    directory = "market/" + league["id"] + "/"
-    idx = get(directory + "index.json")
+    if league is None:
+        raise ValueError("Selected public trade league is unavailable")
     generated = market_time(idx.get("generated_at"))
     if idx.get("league") != league["id"] or generated is None:
         raise ValueError("Invalid market index league or timestamp")
-    if valid_market_cache(cache, league["id"]) and market_time(cache[0]) >= generated:
-        return cache
-
     files = idx["files"]
     if (
         not isinstance(files, list)
@@ -188,6 +199,22 @@ def download(cache):
         or len(set(files)) != len(files)
     ):
         raise ValueError("Invalid market index page list")
+
+    total = idx.get("total")
+    if type(total) is not int or total < 0:
+        raise ValueError("Invalid market index listing count")
+
+    if valid_market_cache(cache, league["id"]):
+        cached_time = market_time(cache[0])
+        if cached_time > generated:
+            return cache, "cached"
+        if (
+            cached_time == generated
+            and len(cache[1]) == total
+            and cache[2] == idx.get("capped", False)
+            and cache[4] == league["starts_at"]
+        ):
+            return cache, "live"
 
     def read_page(file):
         page = get(directory + file)
@@ -201,15 +228,15 @@ def download(cache):
             raise ValueError("Market page does not match the current index")
         return page["listings"]
 
-    with concurrent.futures.ThreadPoolExecutor(6) as workers:
+    with concurrent.futures.ThreadPoolExecutor(PAGE_PARALLELISM) as workers:
         unique = {}
-        for page in workers.map(read_page, files):
+        for page in fetch_pages(files, read_page, workers):
             for listing in page:
                 key = listing["id"]
                 if key in unique:
                     raise ValueError("Duplicate listing in market snapshot")
                 unique[key] = compact(listing)
-    if len(unique) != idx["total"]:
+    if len(unique) != total:
         raise ValueError("Market snapshot listing count does not match the index")
     result = [
         idx["generated_at"],
@@ -218,11 +245,27 @@ def download(cache):
         league["id"],
         league["starts_at"],
     ]
+    try:
+        save_cache(result)
+    except OSError:
+        logging.getLogger(__name__).debug(
+            "Market disk cache unavailable", exc_info=True
+        )
+    return result, "live"
+
+
+def save_cache(result):
     CACHE.mkdir(exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=CACHE, delete=False) as f:
-        f.write(gzip.compress(json.dumps(result, separators=(",", ":")).encode()))
-    os.replace(f.name, CACHE / CACHE_FILE)
-    return result
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=CACHE, delete=False) as f:
+            temporary = pathlib.Path(f.name)
+            payload = json.dumps(result, separators=(",", ":")).encode()
+            f.write(gzip.compress(payload, compresslevel=3))
+        os.replace(temporary, CACHE / CACHE_FILE)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def read_cache():

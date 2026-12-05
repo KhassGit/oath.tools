@@ -1145,6 +1145,9 @@ onMounted(() => {
           <template v-if="quoteSnapshot?.source === 'archive'"
             >{{ t('Архивный снимок') }} ·
           </template>
+          <template v-else-if="quoteSnapshot?.source === 'scanner-cache'"
+            >{{ t('Сохранённый снимок') }} ·
+          </template>
           {{ t('Цены выставления') }} · {{ localTime(quoteSnapshot?.time, locale) }} ·
           {{ t('Снимков за период') }}: {{ period.length }}
           <span v-if="archived && last">

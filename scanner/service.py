@@ -21,6 +21,16 @@ if __name__ == "__main__" and sys.argv[1:] == ["--wiki-data"]:
     print(json.dumps(installed(), separators=(",", ":")))
     sys.exit(0)
 
+if (
+    __name__ == "__main__"
+    and len(sys.argv) == 3
+    and sys.argv[1] == "--check-pricecheck-bundle"
+):
+    from bundle_check import verify
+
+    print(json.dumps(verify(sys.argv[2]), separators=(",", ":")))
+    sys.exit(0)
+
 import hud_drag
 import pricecheck as p
 from catalog import (
@@ -28,10 +38,12 @@ from catalog import (
     BASE_FILTERS,
     BASE_HINTS,
     BASE_IMPLICITS,
+    BASE_NAME_ALIASES,
     BASE_TAGS,
     BASE_TYPES,
     SOCKET_RUNES,
     UNIQUE_FLAVOUR,
+    UNIQUE_NAME_ALIASES,
     display_number,
     is_socket_rune,
     item_dir,
@@ -41,12 +53,14 @@ from catalog import (
 from comparison_cards import hovered_item_lines
 from currency_quotes import exchange_rates, silver_price
 from hud_market import hud_market
+from market_transport import next_refresh_at
 from zoom_ocr import enlarged_tooltip_lines
 
 queue_in = queue.Queue()
 stop = threading.Event()
 market = p.read_cache()
-last_check = 0
+market_origin = "cached" if len(market) >= 5 else None
+next_market_check = 0
 current = None
 last_capture = None
 
@@ -347,6 +361,7 @@ def load_catalog():
         uniques={k: v[:2] for k, v in p.UNIQUE.items()},
         primalUniques=sorted(p.PRIMAL_UNIQUES),
         date=market[0],
+        snapshotOrigin=market_origin,
         count=len(market[1]),
         capped=market[2],
     )
@@ -462,6 +477,8 @@ def item(
     roll_bonus=0,
     older_roll=False,
     base_grade=None,
+    identity_only=False,
+    legacy_base="",
     background=False,
 ):
     global current
@@ -479,6 +496,8 @@ def item(
         roll_bonus,
         older_roll,
         base_grade,
+        identity_only,
+        legacy_base,
     )
     rows = [r for r in market[1] if not base or base == r[0] or (uid and uid == r[1])]
     catalog = collections.defaultdict(set)
@@ -656,6 +675,8 @@ def item(
         rolls=rolls,
         implicit=implicits,
         olderRoll=older_roll,
+        identityOnly=identity_only,
+        legacyIdentityBase=legacy_base,
         baseGrade=base_grade,
         scanWarnings=warnings or [],
         lines=lines,
@@ -677,9 +698,11 @@ def capture():
             message="Наведи курсор на предмет в Broken Oath.",
         )
         return
+    from catalog import CATALOG_MODE
     from clipboard_item import fresh_text, parse_item
 
     text = fresh_text(p.user, p.capture_binding)
+    diagnostics = {}
     copied = parse_item(
         text,
         p.BASE,
@@ -689,6 +712,9 @@ def capture():
         p.PRIMAL_UNIQUES,
         UNIQUE_FLAVOUR,
         base_types=BASE_TYPES,
+        base_aliases=BASE_NAME_ALIASES,
+        unique_aliases=UNIQUE_NAME_ALIASES,
+        diagnostics=diagnostics,
     )
     emit("scanning", x=point.x, y=point.y)
     if copied:
@@ -700,6 +726,8 @@ def capture():
             roll_bonus=roll_bonus(text),
             base_grade=observed_base_grade(text),
             older_roll=bool(re.search(r"(?im)^\s*older roll:", text)),
+            identity_only=bool(diagnostics.get("identity_only"))
+            or CATALOG_MODE == "saved",
         )
     else:
         emit(
@@ -854,7 +882,7 @@ def refresh():
         queue_in.put(("market", p.download(market)))
     except Exception as exc:
         logging.getLogger(__name__).debug("Market refresh failed", exc_info=True)
-        queue_in.put(("status", "Ошибка обновления рынка: " + str(exc)))
+        queue_in.put(("market-refresh-failed", exc))
 
 
 def read_commands():
@@ -868,7 +896,7 @@ def read_commands():
 
 
 def main():
-    global market, last_check
+    global market, market_origin, next_market_check
     ctypes.windll.shcore.SetProcessDpiAwareness(2)
     threading.Thread(target=p.hotkeys, args=(queue_in, stop), daemon=True).start()
     threading.Thread(target=read_commands, daemon=True).start()
@@ -882,6 +910,8 @@ def main():
             scan(path, img, (45, 65))
     pending_capture = None
     refreshing = False
+    refresh_started = None
+    market_failed = False
     previous_foreground = None
     while True:
         try:
@@ -901,10 +931,11 @@ def main():
             if (
                 p.MARKET_LEAGUE != "offline"
                 and not refreshing
-                and (not last_check or time.monotonic() - last_check > 310)
+                and time.monotonic() >= next_market_check
             ):
                 refreshing = True
-                last_check = time.monotonic()
+                refresh_started = time.monotonic()
+                next_market_check = next_refresh_at(refresh_started)
                 threading.Thread(target=refresh, daemon=True).start()
             try:
                 k, v = queue_in.get(timeout=1)
@@ -950,13 +981,29 @@ def main():
                     emit("scan-evidence")
             if k == "market":
                 refreshing = False
-                market = v
-                load_catalog()
-                if current:
-                    item(*current, background=True)
+                next_market, next_origin = v
+                changed = next_market is not market
+                if changed or next_origin != market_origin:
+                    market, market_origin = next_market, next_origin
+                    load_catalog()
+                    if changed and current:
+                        item(*current, background=True)
+                if next_origin == "live" and market_failed:
+                    market_failed = False
+                    emit("market-refresh-state", failed=False)
+            if k == "market-refresh-failed":
+                refreshing = False
+                if refresh_started is not None:
+                    next_market_check = next_refresh_at(
+                        refresh_started, time.monotonic(), v
+                    )
+                if market_origin == "live":
+                    market_origin = "cached"
+                    load_catalog()
+                if not market_failed:
+                    market_failed = True
+                    emit("market-refresh-state", failed=True)
             if k == "status":
-                if v.startswith("Ошибка обновления"):
-                    refreshing = False
                 emit("status", message=v)
             if k == "command" and v.get("type") == "game-search":
                 from game_search import apply

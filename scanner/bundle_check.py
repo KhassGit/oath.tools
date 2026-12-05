@@ -1,0 +1,41 @@
+"""Offline gate for the actual packaged scanner used by the installer."""
+
+import json
+from pathlib import Path
+
+import brotli
+import catalog
+from clipboard_item import parse_item
+from market_transport import decode_market_json
+
+EXPECTED = {
+    "core-prismatic-ring": ("ct_poison_prismatic_ring", "", "Magic"),
+    "sellswords-coat-of-the-adder": ("brigandine_chest_9", "", "Magic"),
+    "emberforged-deepwarden-lantern": ("onyx_amulet", "deepwarden_lantern", "Unique"),
+}
+
+
+def verify(fixture_folder):
+    bases, uniques, _ = catalog.load(bundled_only=True)
+    for filename, expected in EXPECTED.items():
+        export = (Path(fixture_folder) / (filename + ".txt")).read_text(
+            encoding="utf-8"
+        )
+        item = parse_item(
+            export,
+            bases,
+            uniques,
+            catalog.BASE_IMPLICITS,
+            catalog.BASE_FILTERS,
+            catalog.PRIMAL_UNIQUES,
+            base_types=catalog.BASE_TYPES,
+        )
+        if not item or item[:3] != expected:
+            raise ValueError(f"Packaged item identity check failed: {filename}")
+    payload = {"listings": [{"base": "onyx_amulet"}]}
+    if (
+        decode_market_json(brotli.compress(json.dumps(payload).encode()), "br")
+        != payload
+    ):
+        raise ValueError("Packaged Brotli market decoder check failed")
+    return {"pricecheck_bundle": "ok", "exports": len(EXPECTED)}

@@ -1,0 +1,15 @@
+Emberforged Deepwarden's Lantern
+Onyx Amulet  ·  Unique
+Catacombs red: drops only in the Ancient Catacombs
+Emberforged: raised to the Core's measure
+--------
++12 to all Attributes
+--------
++100 to maximum Life
+89% increased Area Damage  · adds
++18% to all Elemental Resistances
+Enemies you kill have a 30% chance to explode in a fire nova for 50% of the killing hit within 3.5 metres
+Older roll: Reroll a red rolls it again in today's ranges
+Changed in Patch 102
+--------
+The wardens carried one light into the Deep. The light came back.

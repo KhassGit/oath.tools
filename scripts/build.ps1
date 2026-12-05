@@ -37,7 +37,9 @@ try {
   node -e "require(process.argv[1])" "$ui/wiki-passive-channel.cjs";Check
   Move-Item "$ui/dist/updater.cjs" "$ui/updater.cjs"
   Copy-Item "$root/scripts/app-update.yml" "$app/resources/app-update.yml"
-  & $Python -m PyInstaller --onedir --console --noconfirm --name scanner --workpath "$build/py" --specpath $build --distpath "$app/resources" --add-data "$root/scanner/ocr.ps1;." "$root/scanner/service.py";Check
+  & $Python -m PyInstaller --onedir --console --noconfirm --name scanner --workpath "$build/py" --specpath $build --distpath "$app/resources" --add-data "$root/scanner/ocr.ps1;." --add-data "$root/desktop/guides/cubeItems.json;." "$root/scanner/service.py";Check
+  # Exercise the actual frozen scanner before either Windows package is published.
+  & "$app/resources/scanner/scanner.exe" --check-pricecheck-bundle "$root/scripts/fixtures";Check
   $licenses=Join-Path $app 'licenses'
   New-Item -ItemType Directory $licenses|Out-Null
   Copy-Item "$root/desktop/vendor/LICENSE.txt" "$licenses/Awakened-PoE-Trade.txt"
@@ -48,7 +50,7 @@ try {
   $basePrefix=& $Python -c 'import sys;print(sys.base_prefix)'
   Get-ChildItem $basePrefix -Filter 'LICENSE*'|Copy-Item -Destination $licenses
   $site=& $Python -c 'import sysconfig;print(sysconfig.get_path("purelib"))'
-  foreach($dist in (Get-ChildItem $site -Directory |Where-Object Name -Match '^(pillow|pyinstaller)-.*dist-info$')){
+  foreach($dist in (Get-ChildItem $site -Directory |Where-Object Name -Match '^(brotli|pillow|pyinstaller)-.*dist-info$')){
    $target=Join-Path $licenses $dist.Name;New-Item -ItemType Directory $target|Out-Null
    Get-ChildItem $dist.FullName|Where-Object Name -Match '^(LICENSE|COPYING)'|Copy-Item -Destination $target -Recurse
   }

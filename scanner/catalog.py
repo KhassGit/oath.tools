@@ -1,10 +1,13 @@
 """Read English item names, affixes and stat templates from the player's game."""
 
 import json
+import logging
 import os
 import re
 import winreg
 from pathlib import Path
+
+from item_identity import identity_rows, load_identity_history, save_identity_history
 
 
 def item_dir():
@@ -65,6 +68,20 @@ BASE_IMPLICITS = {}
 AFFIX_DEFS = {}
 SOCKET_RUNES = {}
 UNIQUE_FLAVOUR = {}
+BASE_NAME_ALIASES = {}
+UNIQUE_NAME_ALIASES = {}
+CATALOG_MODE = "unavailable"
+MUTABLE_CATALOG = (
+    PRIMAL_UNIQUES,
+    BASE_TAGS,
+    BASE_TYPES,
+    BASE_HINTS,
+    BASE_FILTERS,
+    BASE_IMPLICITS,
+    AFFIX_DEFS,
+    SOCKET_RUNES,
+    UNIQUE_FLAVOUR,
+)
 
 
 def is_socket_rune(base):
@@ -97,11 +114,8 @@ def render_mod(template, first, second=0):
     )
 
 
-def load():
+def _load_installed(folder):
     bases, uniques, labels = {}, {}, {}
-    folder = item_dir()
-    if not folder:
-        return bases, uniques, labels
 
     def read(name):
         p = folder / (name + ".json")
@@ -145,7 +159,15 @@ def load():
             ).split()
         )
 
-    for b in read("item_bases").get("bases", []):
+    base_rows = read("item_bases").get("bases")
+    unique_rows = read("uniques").get("uniques")
+    if (
+        not isinstance(base_rows, list)
+        or not base_rows
+        or not isinstance(unique_rows, list)
+    ):
+        raise ValueError("Unsupported local item catalog layout")
+    for b in base_rows:
         bases[b["Id"].lower()] = b["Name"]
         kind = b.get("TypeName") or b.get("Class") or b.get("Slot", "")
         BASE_TYPES[b["Id"].lower()] = kind
@@ -190,7 +212,7 @@ def load():
             for m in b.get("Implicits", [])
         ]
         BASE_TAGS[b["Id"].lower()] = set(b.get("Tags", []))
-    for u in read("uniques").get("uniques", []):
+    for u in unique_rows:
         UNIQUE_FLAVOUR[u["Id"].lower()] = u.get("Flavour", "")
         if u.get("Primal"):
             PRIMAL_UNIQUES.add(u["Id"].lower())
@@ -227,4 +249,117 @@ def load():
                 for kind in ("Weapon", "Armour")
             },
         }
+    return bases, uniques, labels
+
+
+def _bundled_catalog():
+    here = Path(__file__).resolve().parent
+    for candidate in (
+        here / "cubeItems.json",
+        here.parent / "desktop/guides/cubeItems.json",
+    ):
+        try:
+            data = json.loads(candidate.read_bytes())
+            if isinstance(data, dict) and all(
+                isinstance(data.get(key), list)
+                and all(isinstance(row, dict) for row in data[key])
+                for key in ("bases", "uniques")
+            ):
+                return data
+        except (OSError, ValueError):
+            continue
+    return {}
+
+
+def load(*, bundled_only=False):
+    """Prefer current data and keep old names without reusing obsolete mod indices."""
+    global CATALOG_MODE
+    for table in MUTABLE_CATALOG:
+        table.clear()
+    bases, uniques, labels = {}, {}, {}
+    folder = None if bundled_only else item_dir()
+    CATALOG_MODE = "unavailable"
+    if folder:
+        try:
+            bases, uniques, labels = _load_installed(folder)
+            CATALOG_MODE = "installed"
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            for table in MUTABLE_CATALOG:
+                table.clear()
+            logging.getLogger(__name__).debug(
+                "Installed item catalog unavailable", exc_info=True
+            )
+
+    installed_bases, installed_uniques = identity_rows(
+        (
+            (key, name, BASE_FILTERS.get(key, [""])[0], BASE_TYPES.get(key, ""))
+            for key, name in bases.items()
+        ),
+        (
+            (key, name, base, key in PRIMAL_UNIQUES)
+            for key, (name, base, _) in uniques.items()
+        ),
+    )
+    bundle = _bundled_catalog()
+    bundled_bases, bundled_uniques = identity_rows(
+        (
+            (r["id"], r["name"], r.get("slot", ""), r.get("kind", ""))
+            for r in bundle.get("bases", [])
+        ),
+        (
+            (
+                r["id"],
+                r["name"],
+                r["base"],
+                bool(r.get("primal") or r["id"].endswith("_primal")),
+            )
+            for r in bundle.get("uniques", [])
+        ),
+    )
+    appdata = None if bundled_only else os.environ.get("LOCALAPPDATA")
+    history = (
+        Path(appdata) / "BrokenOathPricecheck/item-identity-v1.json"
+        if appdata
+        else None
+    )
+    remembered_bases, remembered_uniques = (
+        load_identity_history(history) if history else (set(), set())
+    )
+    if history and folder and CATALOG_MODE == "installed":
+        new_bases = remembered_bases | installed_bases
+        new_uniques = remembered_uniques | installed_uniques
+        if (new_bases, new_uniques) != (remembered_bases, remembered_uniques):
+            save_identity_history(history, new_bases, new_uniques)
+    for record in bundle.get("bases", []):
+        key = record["id"]
+        if key in bases:
+            continue
+        BASE_TAGS.setdefault(key, set(record.get("tags", [])))
+        BASE_IMPLICITS.setdefault(key, record.get("implicit", []))
+        defences = [
+            stat
+            for stat in ("Armour", "Evasion", "EnergyShield")
+            if stat in BASE_TAGS[key]
+        ]
+        BASE_FILTERS.setdefault(key, [record.get("slot", ""), defences, {}])
+    BASE_NAME_ALIASES.clear()
+    UNIQUE_NAME_ALIASES.clear()
+    for source in (bundled_bases, remembered_bases, installed_bases):
+        for key, name, slot, kind in sorted(source):
+            bases.setdefault(key, name)
+            BASE_TYPES.setdefault(key, kind)
+            BASE_FILTERS.setdefault(key, [slot, [], {}])
+            BASE_NAME_ALIASES.setdefault(key, set()).add(name)
+    for source in (bundled_uniques, remembered_uniques, installed_uniques):
+        for key, name, base, primal in sorted(source):
+            if base not in bases:
+                continue
+            if key not in uniques and primal:
+                PRIMAL_UNIQUES.add(key)
+            uniques.setdefault(key, [name, base, []])
+            UNIQUE_NAME_ALIASES.setdefault(key, set()).add((name, base))
+    for record in bundle.get("uniques", []):
+        UNIQUE_FLAVOUR.setdefault(record["id"], record.get("flavour", ""))
+    if CATALOG_MODE == "unavailable" and bases:
+        CATALOG_MODE = "saved"
     return bases, uniques, labels

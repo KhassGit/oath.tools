@@ -180,6 +180,7 @@ for (const line of `
 Суффиксы|Suffixes|后缀|접미사
 Золото за единицу|Gold per unit|每单位金币|개당 골드
 Старый ролл: значения предмета могут отличаться от текущих диапазонов.|Older roll: item values may differ from current ranges.|旧版词缀：物品数值可能与当前范围不同。|이전 수치: 아이템 수치가 현재 범위와 다를 수 있습니다.
+Предмет распознан. Из-за формата или версии каталога моды не применены автоматически.|Item recognized. Its format or catalog version prevented automatic modifier filters.|已识别物品。由于格式或目录版本不同，未自动应用词缀筛选。|아이템을 인식했습니다. 형식 또는 카탈로그 버전 차이로 속성 필터를 자동 적용하지 않았습니다.
 Проверь строки тултипа|Check tooltip rows|检查提示行|툴팁 행 확인
 Текст не прочитан|Unreadable text|无法读取文字|텍스트 판독 실패
 Стоимость снаряжения|Gear value|装备估值|장비 추정가
@@ -318,6 +319,7 @@ Ctrl+D занят другим приложением.|Ctrl+D is in use by anoth
 Минимальная цена|Lowest ask|最低挂单价|최저 판매가
 Архив|Archive|归档|보관함
 Архивный снимок|Archived snapshot|历史快照|보관된 스냅샷
+Сохранённый снимок|Saved snapshot|已保存的快照|저장된 스냅샷
 Умения и поддержки|Skills and supports|技能与辅助|스킬 및 보조
 Экипировка отсутствует в снимке.|No equipment recorded in this snapshot.|此快照未记录装备。|이 스냅샷에 기록된 장비가 없습니다.
 В снимке нет данных об умениях.|No skills recorded in this snapshot.|此快照未记录技能。|이 스냅샷에 기록된 스킬이 없습니다.
@@ -361,6 +363,7 @@ Ctrl+D занят другим приложением.|Ctrl+D is in use by anoth
 Показать все лоты этого уника|Show all listings for this unique|显示此暗金物品的所有挂单|이 고유 아이템의 모든 매물 보기
 Для подходящих лотов указана другая валюта.|No matching listing quotes the selected currency.|没有匹配的挂单使用所选货币报价。|선택한 화폐로 표시된 매물이 없습니다.
 Фильтр цены исключил все подходящие лоты.|The price filter excludes all matching listings.|价格筛选排除了所有匹配挂单。|가격 필터로 인해 일치하는 매물이 모두 제외되었습니다.
+В снимке рынка нет предложений именно для этой Emberforged-версии.|No listings for this Emberforged variant in the market snapshot.|市场快照中没有此 Emberforged 变体的挂单。|시장 스냅샷에 이 Emberforged 변형 매물이 없습니다.
 В полученном снимке нет совпадений.|No matching listings in this snapshot.|当前快照没有匹配结果。|이 스냅샷에 일치하는 매물이 없습니다.
 API ограничил выдачу. На рынке могут быть другие лоты.|The API capped this snapshot. Other listings may exist.|接口限制了快照大小，市场可能还有其他挂单。|API 한도로 일부 매물이 빠질 수 있습니다.
 Нет распознанных строк для фильтрации. Можно выбрать мод вручную.|No modifiers recognized. Select a modifier manually.|未识别到词缀。可手动选择。|인식된 속성이 없습니다. 직접 선택할 수 있습니다.

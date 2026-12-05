@@ -6,6 +6,8 @@ Open **Market** from the title bar. Browse by category, search by name and compa
 
 ![Market categories and prices](market.png)
 
+Market and Price Check check the public feed when the scanner starts and then every five minutes. Unchanged files are revalidated without downloading the listings again. Temporary page errors are retried; the last complete snapshot remains visible with its original time if the update fails. The game's API refreshes about every five minutes and caches market files for up to two minutes. [Broken Oath public API](https://playbrokenoath.com/api#market-read-only)
+
 ## Read a price chart
 
 - **Compare offers.** Hover an item to inspect a sample. Open its card for listings, sellers and exact modifier rolls.

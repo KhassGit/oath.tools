@@ -109,6 +109,7 @@ function guardDragClick(e) {
   e.stopPropagation();
 }
 const wideSearch = ref(false);
+const marketRefreshFailed = ref(false);
 const windowLayout = () => window.oath.control(wideSearch.value ? 'compact-search' : 'wide-search');
 
 const updateState = ref({ message: 'Проверить GitHub', action: 'check' });
@@ -201,6 +202,11 @@ const unreadModifierRows = computed(() =>
   ),
 );
 function receive(data) {
+  if (data.kind === 'market-refresh-state') {
+    marketRefreshFailed.value = data.failed === true;
+    return;
+  }
+  if (data.kind === 'catalog' && data.snapshotOrigin === 'live') marketRefreshFailed.value = false;
   if (data.kind === 'show-favorites') {
     favoritesOpen.value = true;
     return;
@@ -426,6 +432,13 @@ onMounted(() => {
                   {{ t('Сбросить фильтры') }}
                 </button>
               </nav>
+              <aside v-if="item.identityOnly" class="scan-warnings" role="note">
+                {{
+                  t(
+                    'Предмет распознан. Из-за формата или версии каталога моды не применены автоматически.',
+                  )
+                }}
+              </aside>
               <aside v-if="item.olderRoll" class="scan-warnings" role="note">
                 {{ t('Старый ролл: значения предмета могут отличаться от текущих диапазонов.') }}
               </aside>
@@ -656,10 +669,16 @@ onMounted(() => {
           :display="display"
           :empty-price-reason="emptyPriceReason"
           :selected-count="selectedCount"
+          :emberforged-only="Boolean(exactUnique && /^Emberforged /i.test(item.title))"
           :exact-count="
             item.uid && !display.length
               ? item.rows?.filter((row) =>
-                  matchesUnique(row, item.uid, /^Emberforged /i.test(item.title)),
+                  matchesUnique(
+                    row,
+                    item.uid,
+                    /^Emberforged /i.test(item.title),
+                    item.legacyIdentityBase,
+                  ),
                 ).length
               : 0
           "
@@ -675,14 +694,20 @@ onMounted(() => {
       </div>
       <footer>
         <span v-if="catalog.date">
-          <b aria-hidden="true">●</b> {{ t('Лотов в снимке рынка') }} ·
-          {{ catalog.count?.toLocaleString(locale) ?? '—' }} ·
+          <b aria-hidden="true">●</b>
+          <template v-if="catalog.snapshotOrigin === 'cached'"
+            >{{ t('Сохранённый снимок') }} ·
+          </template>
+          {{ t('Лотов в снимке рынка') }} · {{ catalog.count?.toLocaleString(locale) ?? '—' }} ·
           <time :datetime="catalog.date">{{ localTime(catalog.date, locale) }}</time><span
             v-if="catalog.capped"
           >
             · {{ t('лимит выдачи API') }}</span
           >
         </span>
+        <span v-else-if="marketRefreshFailed" role="status">{{
+          t('Ошибка обновления рынка')
+        }}</span>
         <span v-else>{{ t('Снимок рынка ещё не получен') }}</span>
         <button
           v-if="updateState.action !== 'install'"

@@ -1,13 +1,17 @@
+import ctypes
 import gzip
 import json
+import queue
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scanner"))
+import market_transport
 import pricecheck as p
+import service
 
 LEAGUE = "am2-sc-trade"
 STARTED = "2026-12-01T10:00:00Z"
@@ -69,7 +73,8 @@ class MarketSnapshots(unittest.TestCase):
         self.path.write_bytes(gzip.compress(json.dumps(data).encode()))
 
     def test_completed_same_generation_pages_round_trip_to_disk(self):
-        result = p.download([])
+        result, origin = p.download([])
+        self.assertEqual(origin, "live")
         self.assertEqual(result, p.read_cache())
         self.assertEqual([row[9][0] for row in result[1]], ["listing-a", "listing-b"])
         self.assertEqual((result[0], result[3]), (NEW, LEAGUE))
@@ -90,12 +95,105 @@ class MarketSnapshots(unittest.TestCase):
                     p.download(old)
                 self.assertEqual(p.read_cache(), old)
 
+    def test_transient_bad_bytes_retry_only_that_page_and_publish_complete_data(self):
+        failed = False
+
+        def once(path):
+            nonlocal failed
+            if path == PREFIX + "page-2.json" and not failed:
+                failed = True
+                raise UnicodeDecodeError("utf-8", b"\x83", 0, 1, "bad fixture")
+            return self.responses[path]
+
+        self.api.side_effect = once
+        with patch.object(market_transport.time, "sleep") as pause:
+            result, origin = p.download([])
+        self.assertEqual(origin, "live")
+        pause.assert_called_once_with(2)
+        paths = [call.args[0] for call in self.api.call_args_list]
+        self.assertEqual(paths.count(PREFIX + "index.json"), 1)
+        self.assertEqual(paths.count(PREFIX + "page-1.json"), 1)
+        self.assertEqual(paths.count(PREFIX + "page-2.json"), 2)
+        self.assertEqual(p.read_cache(), result)
+
+    def test_disk_failure_does_not_discard_live_market_data(self):
+        with patch.object(p, "save_cache", side_effect=PermissionError):
+            result, origin = p.download([])
+        self.assertEqual((len(result[1]), origin), (2, "live"))
+        self.assertFalse(self.path.exists())
+
     def test_a_stale_index_cannot_replace_a_newer_same_league_cache(self):
         current = [NEW, [], False, LEAGUE, STARTED]
         self.save(current)
         self.responses[PREFIX + "index.json"]["generated_at"] = OLD
-        self.assertEqual(p.download(current), current)
+        self.assertEqual(p.download(current), (current, "cached"))
         self.assertEqual(self.api.call_count, 2)
+
+    def test_scanner_reports_snapshot_provenance_without_changing_the_quote_time(self):
+        old = [OLD, [p.compact(listing("old"))], False, LEAGUE, STARTED]
+        self.save(old)
+        snapshots = []
+        refresh_states = []
+        events = queue.Queue()
+        get_event = events.get
+
+        def deliver(kind, **fields):
+            if kind == "market-refresh-state":
+                refresh_states.append(fields["failed"])
+            if kind == "catalog":
+                snapshots.append(
+                    (fields["snapshotOrigin"], fields["date"], fields["count"])
+                )
+
+        def refresh():
+            service.refresh()
+            return get_event(timeout=0)
+
+        def disconnected():
+            with patch.object(p, "get", side_effect=OSError("offline fixture")):
+                return refresh()
+
+        def rollover():
+            self.responses[PREFIX + "index.json"].update(
+                generated_at=NEW, total=0, files=[]
+            )
+            return refresh()
+
+        self.responses[PREFIX + "index.json"].update(
+            generated_at=OLD, total=1, files=["page-1.json"]
+        )
+        with (
+            patch.object(service, "market", p.read_cache()),
+            patch.object(service, "market_origin", "cached"),
+            patch.object(service, "next_market_check", 301),
+            patch.object(service, "stop", Mock()),
+            patch.object(service.time, "monotonic", return_value=1),
+            patch.object(service, "threading", Mock()),
+            patch.object(ctypes, "windll", create=True),
+            patch.object(p, "foreground_game", return_value=False),
+            patch.object(service, "emit", side_effect=deliver),
+            patch.object(service, "queue_in", events),
+            patch.object(
+                events,
+                "get",
+                side_effect=lambda **_: next(sequence)(),
+            ),
+        ):
+            sequence = iter(
+                [disconnected, refresh, disconnected, rollover, lambda: ("exit", None)]
+            )
+            service.main()
+        self.assertEqual(
+            snapshots,
+            [
+                ("cached", OLD, 1),
+                ("live", OLD, 1),
+                ("cached", OLD, 1),
+                ("live", NEW, 0),
+            ],
+        )
+        self.assertEqual(p.read_cache()[1], [])
+        self.assertEqual(refresh_states, [True, False, True, False])
 
     def test_wrong_league_corrupt_and_legacy_caches_do_not_supply_offers(self):
         row = p.compact(listing("old"))

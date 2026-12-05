@@ -11,8 +11,9 @@ export function selectMarketSnapshot(catalog, saved, leagueId) {
   const stored = leagueId ? snapshot(saved?.time, saved?.rows, saved?.capped, 'archive') : null;
   const source = catalog?.lootQuotes;
   if (leagueId && source?.league === leagueId && !source.offline) {
-    const live = snapshot(catalog.date, catalog.marketRows, catalog.capped, 'scanner');
-    if (live && (!stored || Date.parse(live.time) >= Date.parse(stored.time))) return live;
+    const origin = catalog.snapshotOrigin === 'cached' ? 'scanner-cache' : 'scanner';
+    const current = snapshot(catalog.date, catalog.marketRows, catalog.capped, origin);
+    if (current && (!stored || Date.parse(current.time) >= Date.parse(stored.time))) return current;
   }
   return stored;
 }
