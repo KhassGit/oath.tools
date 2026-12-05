@@ -337,6 +337,7 @@ RT источника мода (оценка)|Mod source RT (estimate)|词缀来
 Не удалось загрузить билд|Could not load build|无法加载角色构筑|빌드를 불러오지 못했습니다
 Не удалось загрузить рейтинг|Could not load rankings|无法加载排行榜|순위를 불러오지 못했습니다
 Не удалось загрузить историю|Could not load history|无法加载历史|기록을 불러오지 못했습니다
+Героя нет в выбранном снимке|This character is not in the selected snapshot|所选快照中没有此角色|선택한 스냅샷에 이 캐릭터가 없습니다
 Архив рынка недоступен|Market history unavailable|市场历史不可用|시장 기록을 불러올 수 없음
 Архив рынка отстаёт|Market history delayed|市场历史更新延迟|시장 기록 업데이트 지연
 Последний снимок архива|Latest history snapshot|最新历史快照|최신 기록 스냅샷

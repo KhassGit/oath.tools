@@ -21,6 +21,7 @@ import {
   exactArchivedTree,
   findEarlierEquippedLadderBuild,
   formatLadderSnapshotTime,
+  readLadderProfileView,
   isExactLadderProfile,
   readLadderObject,
   ladderHistoryUrl,
@@ -88,9 +89,56 @@ async function loadSnapshotDates() {
 function selectSnapshot(event) {
   snapshotRevision.value = event.target.value;
   index.value = hero.value = selectedBuild.value = null;
-  reset();
   page.value = 0;
   load();
+}
+const profileSnapshotPending = ref(null);
+const profileSnapshotError = ref('');
+function clearProfileSnapshotSwitch() {
+  profileSnapshotPending.value = null;
+  profileSnapshotError.value = '';
+}
+async function selectProfileSnapshot(event) {
+  const revision = event.target.value;
+  const league = ladderLeague.value;
+  const heroId = hero.value?.hero;
+  if (!heroId || revision === snapshotRevision.value) return;
+  const next = revision ? snapshotDates.value.find((entry) => entry.revision === revision) : null;
+  if (revision && !next) return;
+  clearProfileSnapshotSwitch();
+  profileSnapshotPending.value = revision;
+  const request = profileRequestVersion;
+  const stillOpen = () =>
+    request === profileRequestVersion &&
+    league === ladderLeague.value &&
+    hero.value?.hero === heroId &&
+    profileSnapshotPending.value === revision;
+  try {
+    const result = await readLadderProfileView(heroId, () => readRankings(league, next));
+    if (!stillOpen()) return;
+    if (!result) {
+      profileSnapshotError.value = 'missing';
+      return;
+    }
+    requestVersion++;
+    gearHover.value?.close();
+    gearTip.value?.close();
+    if (next && !snapshotDates.value.some((entry) => entry.revision === revision)) {
+      snapshotDates.value = [
+        next,
+        ...snapshotDates.value.filter((entry) => entry.day !== next.day),
+      ].sort((a, b) => b.day.localeCompare(a.day));
+    }
+    snapshotRevision.value = revision;
+    index.value = result.index;
+    indexError.value = false;
+    page.value = 0;
+    void open(result.hero);
+  } catch {
+    if (stillOpen()) profileSnapshotError.value = 'unavailable';
+  } finally {
+    if (stillOpen()) profileSnapshotPending.value = null;
+  }
 }
 let requestVersion = 0;
 function switchLadder(event) {
@@ -291,62 +339,53 @@ function sharedIndex(snapshot) {
     heroes: snapshot.heroes.map((row) => withSimSource(snapshot.sim_provenance, row)),
   };
 }
+async function readRankings(league, row) {
+  if (row) {
+    const snapshot = await leagueFile(ladderSnapshotUrl(league.id, row.revision), 86400000);
+    return sharedIndex(validateLadderSnapshot(snapshot, row));
+  }
+  if (league.snapshot) return sharedIndex(await leagueFile(league.snapshot, 86400000));
+  const [shared, latest] = await Promise.allSettled([
+    leagueIndex(league),
+    leagueFile('https://api.playbrokenoath.com/v1/ladder/' + league.id + '.json', 900000),
+  ]);
+  const snapshot = shared.value,
+    live = latest.value;
+  if (!live && !snapshot) throw Error('Snapshot unavailable');
+  if (
+    !live ||
+    useArchivedLadder(league, snapshot, live) ||
+    (snapshot && Date.parse(snapshot.time) >= Date.parse(live.generated_at))
+  )
+    return sharedIndex(snapshot);
+  const byId = new Map((snapshot?.heroes || []).map((h) => [h.hero, h]));
+  const heroes = live.heroes.map((h) =>
+    withSimSource(snapshot?.sim_provenance, byId.get(h.hero), {
+      ...h,
+      riven_tier: h.riven_tier,
+      class_rank: h.class_rank,
+      name: h.name,
+    }),
+  );
+  return {
+    time: live.generated_at,
+    equipmentTime: snapshot?.time,
+    heroes,
+    covered: heroes.filter((h) => Array.isArray(h.worn)).length,
+  };
+}
 async function load() {
   const version = ++requestVersion;
-  if (!ladderLeague.value) return;
+  const league = ladderLeague.value;
+  if (!league) return;
+  const snapshot = selectedSnapshot.value;
   indexError.value = false;
   try {
-    if (selectedSnapshot.value) {
-      const row = selectedSnapshot.value;
-      const snapshot = await leagueFile(
-        ladderSnapshotUrl(ladderLeague.value.id, row.revision),
-        86400000,
-      );
-      if (version === requestVersion)
-        index.value = sharedIndex(validateLadderSnapshot(snapshot, row));
-      return;
-    }
-    if (ladderLeague.value.snapshot) {
-      const snapshot = await leagueFile(ladderLeague.value.snapshot, 86400000);
-      if (version === requestVersion) index.value = sharedIndex(snapshot);
-      return;
-    }
-    const [shared, latest] = await Promise.allSettled([
-      leagueIndex(ladderLeague.value),
-      leagueFile(
-        'https://api.playbrokenoath.com/v1/ladder/' + ladderLeague.value.id + '.json',
-        900000,
-      ),
-    ]);
+    const rankings = await readRankings(league, snapshot);
     if (version !== requestVersion) return;
-    const snapshot = shared.value,
-      live = latest.value;
-    if (!live && !snapshot) throw Error('Snapshot unavailable');
-    if (
-      !live ||
-      useArchivedLadder(ladderLeague.value, snapshot, live) ||
-      (snapshot && Date.parse(snapshot.time) >= Date.parse(live.generated_at))
-    )
-      index.value = sharedIndex(snapshot);
-    else {
-      const byId = new Map((snapshot?.heroes || []).map((h) => [h.hero, h]));
-      const heroes = live.heroes.map((h) =>
-        withSimSource(snapshot?.sim_provenance, byId.get(h.hero), {
-          ...h,
-          riven_tier: h.riven_tier,
-          class_rank: h.class_rank,
-          name: h.name,
-        }),
-      );
-      index.value = {
-        time: live.generated_at,
-        equipmentTime: snapshot?.time,
-        heroes,
-        covered: heroes.filter((h) => Array.isArray(h.worn)).length,
-      };
-    }
-    if (hero.value)
-      hero.value = index.value.heroes.find((h) => h.hero === hero.value.hero) || hero.value;
+    index.value = rankings;
+    if (!snapshot && !league.snapshot && hero.value)
+      hero.value = rankings.heroes.find((h) => h.hero === hero.value.hero) || hero.value;
   } catch {
     if (version === requestVersion) indexError.value = true;
   }
@@ -373,6 +412,7 @@ async function loadBuild(h) {
 }
 let profileRequestVersion = 0;
 async function open(h) {
+  clearProfileSnapshotSwitch();
   const version = ++profileRequestVersion;
   missingSharedBuild.value = false;
   shareFeedback.value = '';
@@ -888,6 +928,7 @@ function itemSubtitle(item) {
 watch(
   () => props.worn,
   () => {
+    clearProfileSnapshotSwitch();
     hero.value = null;
     selectedBuild.value = null;
     page.value = 0;
@@ -926,6 +967,7 @@ onUnmounted(() => {
   document.removeEventListener('visibilitychange', refreshVisible);
 });
 function stepBack() {
+  clearProfileSnapshotSwitch();
   if (!hero.value) return false;
   hero.value = null;
   selectedBuild.value = null;
@@ -1388,6 +1430,29 @@ function shortStamp(value) {
           {{ t('Открыть в билдере') }} ↗
         </button>
       </header>
+      <div v-if="snapshotDates.length" class="snapshot-note">
+        <label class="lad-wayback">
+          <span>{{ locale === 'ru' ? 'Снимок' : 'Snapshot' }}</span>
+          <select
+            :value="profileSnapshotPending ?? snapshotRevision"
+            :disabled="profileSnapshotPending !== null"
+            aria-label="Profile snapshot (UTC)"
+            @change="selectProfileSnapshot"
+          >
+            <option value="">{{ locale === 'ru' ? 'Последний' : 'Latest' }}</option>
+            <option v-for="entry in snapshotDates" :key="entry.revision" :value="entry.revision">
+              {{ formatLadderSnapshotTime(entry.time) }}
+            </option>
+          </select>
+        </label>
+        <span v-if="profileSnapshotError" role="status">
+          {{
+            profileSnapshotError === 'missing'
+              ? t('Героя нет в выбранном снимке')
+              : t('Не удалось загрузить историю')
+          }}
+        </span>
+      </div>
       <p v-if="viewingArchive" class="snapshot-note">
         {{ t('Архивный снимок') }} · {{ formatLadderSnapshotTime(index.time) }}
       </p>
