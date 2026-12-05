@@ -16,6 +16,7 @@ from datetime import datetime
 from functools import lru_cache
 
 from market_transport import PAGE_PARALLELISM, MarketTransport, fetch_pages, retry_after
+from riven_growth import growth_factor
 from tier_badges import read_badges
 from verify_badges import verify_badges
 
@@ -123,6 +124,11 @@ def compact(x):
         },
         it.get("forged79"),
         normalized_listing_time(x.get("listed_at")),
+        {
+            a["affixId"].lower(): factor
+            for a in it.get("affixes", [])
+            if (factor := growth_factor(a["affixId"], a.get("rivenGrowNG"))) is not None
+        },
     ]
 
 
@@ -217,7 +223,7 @@ def download(cache):
         if (
             cached_time == generated
             and len(cache[1]) == total
-            and all(len(row) >= 15 for row in cache[1])
+            and all(len(row) >= 16 for row in cache[1])
             and cache[2] == idx.get("capped")
             and cache[4] == league["starts_at"]
         ):
