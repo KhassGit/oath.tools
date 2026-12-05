@@ -134,14 +134,7 @@ class GameExports(unittest.TestCase):
             with self.subTest(file=file):
                 sample = fixture(file)
                 first, tail = sample.split("\n", 1)
-                if " · " in tail.splitlines()[0] and not tail.startswith("Rarity:"):
-                    # Unique compact header stays intact; new body sections alone
-                    # must not erase the proven identity.
-                    changed = sample
-                else:
-                    changed = (
-                        first + "\nFormat revision: 104.2\nDisplay schema: 3\n" + tail
-                    )
+                changed = first + "\nFormat revision: 104.2\nDisplay schema: 3\n" + tail
                 changed += "\n--------\nUnexpected game section\n--------\nAnother future block\n"
                 notes = {}
                 result = parse_item(

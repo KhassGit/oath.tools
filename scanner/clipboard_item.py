@@ -170,9 +170,15 @@ def parse_item(
         return (next(iter(stack)), "", "", title, [], [], "clipboard", None)
     if len(lines) < 2:
         return
-    header = re.fullmatch(
-        r"(.+?)\s*·\s*(Normal|Magic|Rare|Unique)(?:\s+(.+))?", lines[1], re.IGNORECASE
-    )
+
+    def compact_header(index):
+        return re.fullmatch(
+            r"(.+?)\s*·\s*(Normal|Magic|Rare|Unique)(?:\s+(.+))?",
+            lines[index],
+            re.IGNORECASE,
+        )
+
+    header = compact_header(1)
     body_start = 2
     unfamiliar = False
 
@@ -210,23 +216,32 @@ def parse_item(
                 (i for i, row in enumerate(lines) if re.fullmatch(r"[-─—]{3,}", row)),
                 len(lines),
             )
-            later = [
-                (i, match) for i in range(1, min(6, stop)) if (match := rarity_at(i))
-            ]
+            known_names = {identity(value) for _, value in base_names}
+            later = []
+            for index in range(1, min(6, stop)):
+                if match := rarity_at(index):
+                    later.append((index, None, match))
+                elif (match := compact_header(index)) and identity(
+                    match[1]
+                ) in known_names:
+                    later.append((index, match, None))
             if len(later) != 1:
                 return
-            index, rarity_line = later[0]
+            index, header, rarity_line = later[0]
             accepted = {
-                identity(row)
-                for row in lines[1:index]
-                if any(identity(name) == identity(row) for _, name in base_names)
+                identity(row) for row in lines[1:index] if identity(row) in known_names
             }
+            if header:
+                name, rarity, slot = header.groups()
+                accepted.add(identity(name))
+            else:
+                name = next(iter(accepted), title)
             if len(accepted) > 1:
                 return
-            name = next(iter(accepted), title)
             body_start = index + 1
             unfamiliar = True
-        rarity, slot = rarity_line.groups()
+        if not header:
+            rarity, slot = rarity_line.groups()
     candidates = sorted({key for key, v in base_names if identity(v) == identity(name)})
     if (
         not candidates
