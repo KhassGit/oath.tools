@@ -2,13 +2,20 @@
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 from game_data_monitor import BASELINE, GAME, fetch, utc
 
 SCHEMA = "patch-data-v1"
-BRANCH = "wiki-patch-data"
-CAP = 192 * 1024
+CAP = 256 * 1024
+MAX_ROWS = 200
+TABLES = {
+    "skills": {"skills.json", "late2.json"},
+    "supports": {"supports.json"},
+    "passives": {"passive_tree.json"},
+    "oath_masteries": {"oath_masteries.json"},
+}
 
 
 def build(value):
@@ -34,6 +41,57 @@ def target(version, index):
     return current
 
 
+def text(value, limit):
+    return (
+        isinstance(value, str)
+        and 0 < len(value) <= limit
+        and not any(ord(char) < 32 or ord(char) == 127 for char in value)
+    )
+
+
+def scalar(value):
+    return (
+        type(value) is bool
+        or (type(value) in (float, int) and math.isfinite(value))
+        or value == ""
+        or text(value, 1200)
+    )
+
+
+def check_rows(data):
+    rows = data.get("changes")
+    total = data.get("totalChanges")
+    if (
+        not isinstance(rows, list)
+        or len(rows) > MAX_ROWS
+        or type(total) is not int
+        or total < len(rows)
+        or data.get("truncated") is not (total > len(rows))
+    ):
+        raise ValueError("Malformed archive comparison totals")
+    seen = set()
+    for row in rows:
+        if (
+            not isinstance(row, dict)
+            or not set(row).issubset(
+                {"table", "file", "id", "name", "field", "before", "after"}
+            )
+            or row.get("table") not in TABLES
+            or row.get("file") not in TABLES[row["table"]]
+            or not text(row.get("id"), 160)
+            or not text(row.get("field"), 200)
+            or ("name" in row and not text(row["name"], 240))
+            or not scalar(row.get("before"))
+            or not scalar(row.get("after"))
+            or row["before"] == row["after"]
+        ):
+            raise ValueError("Malformed archive comparison row")
+        key = row["table"], row["file"], row["id"], row["field"]
+        if key in seen:
+            raise ValueError("Duplicate archive comparison row")
+        seen.add(key)
+
+
 def publication(path):
     if path is None or not path.is_file():
         return None
@@ -43,24 +101,36 @@ def publication(path):
         raise ValueError("Archive comparison exceeds the public size limit")
     data = json.loads(raw)
     if (
-        data.get("schema") != SCHEMA
+        not isinstance(data, dict)
+        or set(data)
+        != {
+            "schema",
+            "source",
+            "granularity",
+            "from",
+            "to",
+            "changes",
+            "totalChanges",
+            "truncated",
+        }
+        or data.get("schema") != SCHEMA
         or data.get("source") != "official-game-archive"
         or data.get("granularity") != "archive-endpoints"
-        or not isinstance(data.get("changes"), list)
-        or not len(data["changes"]) <= 64
     ):
         raise ValueError("Unsupported archive comparison")
+    check_rows(data)
     before = build(data["from"]["build"])
     after = build(data["to"]["build"])
     if before >= after:
         raise ValueError("Archive comparison did not advance")
     for endpoint, number in (("from", before), ("to", after)):
-        if data[endpoint].get("url") not in (
-            f"{GAME}static/b{number}",
-            f"{GAME}static/b{number}/",
-            f"{GAME}static/b{number}/game_data/",
+        item = data[endpoint]
+        if (
+            set(item) != {"build", "url", "hotfix"}
+            or item["hotfix"] is not None
+            or item["url"] != f"{GAME}static/b{number}/game_data/"
         ):
-            raise ValueError("Unexpected archive URL")
+            raise ValueError("Unexpected archive URL or hotfix")
     return before, after
 
 

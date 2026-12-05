@@ -22,7 +22,9 @@ class WikiPatchPublicationTest(unittest.TestCase):
         }
 
     def test_build_archive_baseline_and_hotfix_distinction(self):
-        self.assertEqual(plan(self.version, self.index, None, self.baseline), (102, 103))
+        self.assertEqual(
+            plan(self.version, self.index, None, self.baseline), (102, 103)
+        )
         self.index["hotfix"] = 1
         self.assertIsNone(plan(self.version, self.index, (102, 103), self.baseline))
         with self.assertRaisesRegex(ValueError, "regress"):
@@ -42,14 +44,43 @@ class WikiPatchPublicationTest(unittest.TestCase):
             "schema": "patch-data-v1",
             "source": "official-game-archive",
             "granularity": "archive-endpoints",
-            "from": {"build": 102, "url": "https://api.playbrokenoath.com/v1/static/b102/"},
-            "to": {"build": 103, "url": "https://api.playbrokenoath.com/v1/static/b103/"},
-            "changes": [],
+            "from": {
+                "build": 102,
+                "url": "https://api.playbrokenoath.com/v1/static/b102/game_data/",
+                "hotfix": None,
+            },
+            "to": {
+                "build": 103,
+                "url": "https://api.playbrokenoath.com/v1/static/b103/game_data/",
+                "hotfix": None,
+            },
+            "changes": [
+                {
+                    "table": "skills",
+                    "file": "late2.json",
+                    "id": "winter_orb",
+                    "field": "From",
+                    "before": 18,
+                    "after": 13,
+                }
+            ],
+            "totalChanges": 1,
+            "truncated": False,
         }
         with tempfile.TemporaryDirectory() as folder:
             entry = Path(folder) / "patch-data-v1.json"
             entry.write_text(json.dumps(item), encoding="utf-8")
             self.assertEqual(publication(entry), (102, 103))
+            item["changes"][0].update(before="", after="New explanation")
+            entry.write_text(json.dumps(item), encoding="utf-8")
+            self.assertEqual(publication(entry), (102, 103))
+            item["changes"] *= 2
+            item["totalChanges"] = 2
+            entry.write_text(json.dumps(item), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Duplicate"):
+                publication(entry)
+            item["changes"] = item["changes"][:1]
+            item["totalChanges"] = 1
             item["to"]["url"] = "https://elsewhere.invalid/103/"
             entry.write_text(json.dumps(item), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "archive URL"):
