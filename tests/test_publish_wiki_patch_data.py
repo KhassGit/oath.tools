@@ -1,0 +1,56 @@
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from publish_wiki_patch_data import plan, publication
+
+
+class WikiPatchPublicationTest(unittest.TestCase):
+    def setUp(self):
+        self.baseline = {"game_build": 102}
+        self.version = {"schema": 1, "game_data": {"game_build": 103, "patch": "103"}}
+        self.index = {
+            "schema": 2,
+            "game_build": 103,
+            "hotfix": 0,
+            "patch": "103",
+            "archive": "v1/static/b103",
+            "game_data_updated_at": "2026-12-05T12:36:20Z",
+        }
+
+    def test_build_archive_baseline_and_hotfix_distinction(self):
+        self.assertEqual(plan(self.version, self.index, None, self.baseline), (102, 103))
+        self.index["hotfix"] = 1
+        self.assertIsNone(plan(self.version, self.index, (102, 103), self.baseline))
+        with self.assertRaisesRegex(ValueError, "regress"):
+            plan(self.version, self.index, (103, 104), self.baseline)
+
+    def test_unsettled_or_untrusted_archive_path_is_rejected(self):
+        self.version["game_data"]["game_build"] = 102
+        with self.assertRaisesRegex(ValueError, "not converged"):
+            plan(self.version, self.index, None, self.baseline)
+        self.version["game_data"]["game_build"] = 103
+        self.index["archive"] = "v1/static/b70"
+        with self.assertRaisesRegex(ValueError, "not converged"):
+            plan(self.version, self.index, None, self.baseline)
+
+    def test_checked_file_uses_fixed_official_archive_paths(self):
+        item = {
+            "schema": "patch-data-v1",
+            "source": "official-game-archive",
+            "granularity": "archive-endpoints",
+            "from": {"build": 102, "url": "https://api.playbrokenoath.com/v1/static/b102/"},
+            "to": {"build": 103, "url": "https://api.playbrokenoath.com/v1/static/b103/"},
+            "changes": [],
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            entry = Path(folder) / "patch-data-v1.json"
+            entry.write_text(json.dumps(item), encoding="utf-8")
+            self.assertEqual(publication(entry), (102, 103))
+            item["to"]["url"] = "https://elsewhere.invalid/103/"
+            entry.write_text(json.dumps(item), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "archive URL"):
+                publication(entry)
