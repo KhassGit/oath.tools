@@ -1,8 +1,11 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
-import { localTime } from './localTime.mjs';
 import { coinIcon, coinName } from './marketArt';
-import { fetchMarketWaybackIndex, fetchMarketWaybackSnapshot } from './marketWayback.mjs';
+import {
+  fetchMarketWaybackIndex,
+  fetchMarketWaybackSnapshot,
+  formatMarketWaybackTime,
+} from './marketWayback.mjs';
 
 const props = defineProps({
   league: { type: String, required: true },
@@ -12,7 +15,6 @@ const props = defineProps({
 });
 const ru = computed(() => props.locale === 'ru');
 const tr = (en, localized) => (ru.value ? localized : en);
-const formatTime = (time) => localTime(time, props.locale);
 const status = ref('loading'),
   entries = ref([]),
   selected = ref(''),
@@ -100,11 +102,11 @@ onMounted(refresh);
       }}
     </p>
     <label v-if="entries.length">
-      {{ tr('Snapshot', 'Снимок') }}
-      <select v-model="selected" :aria-label="tr('Snapshot', 'Снимок')" @change="show">
+      {{ tr('Snapshot (UTC)', 'Снимок (UTC)') }}
+      <select v-model="selected" :aria-label="tr('Snapshot (UTC)', 'Снимок (UTC)')" @change="show">
         <option value="">{{ tr('Choose time', 'Выбрать время') }}</option>
         <option v-for="entry in entries" :key="entry.key" :value="entry.key">
-          {{ formatTime(entry.time) }} · {{ entry.count }}
+          {{ formatMarketWaybackTime(entry.time) }} · {{ entry.count }}
         </option>
       </select>
     </label>
@@ -149,7 +151,7 @@ onMounted(refresh);
             <th>{{ tr('Item', 'Предмет') }}</th>
             <th>ilvl</th>
             <th>×</th>
-            <th>{{ tr('Listed', 'Выставлен') }}</th>
+            <th>{{ tr('Listed (UTC)', 'Выставлен (UTC)') }}</th>
             <th>{{ tr('Asking price (lot)', 'Запрошенная цена (за лот)') }}</th>
           </tr>
         </thead>
@@ -161,9 +163,9 @@ onMounted(refresh);
             <td>{{ row[5] ?? '—' }}</td>
             <td>{{ row[4] }}</td>
             <td>
-              <time v-if="row[6]" :datetime="row[6]">{{ formatTime(row[6]) }}</time><span v-else
-                >—</span
-              >
+              <time v-if="row[6]" :datetime="row[6]">{{
+                formatMarketWaybackTime(row[6])
+              }}</time><span v-else>—</span>
             </td>
             <td>
               <span v-for="(amount, coin) in row[7]" :key="coin" class="price">

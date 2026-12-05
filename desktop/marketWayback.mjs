@@ -11,6 +11,11 @@ const bad = () => {
 const match = (pattern, value) => typeof value === 'string' && pattern.test(value);
 const object = (o) => o && typeof o === 'object' && !Array.isArray(o);
 
+// Archive labels must identify the same date and time in every time zone.
+export function formatMarketWaybackTime(value) {
+  return utc(value) ? value.slice(0, 19).replace('T', ' ') + ' UTC' : '—';
+}
+
 function scope(doc, league) {
   if (!object(doc) || doc.schema !== 1 || doc.league !== league || !leagueId.test(league)) bad();
 }

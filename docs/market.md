@@ -48,6 +48,6 @@ Personal stats and the HUD value positive pouch receipts in Rivenstones using th
 
 ## Market Wayback
 
-Open **Market → Market Wayback** and select an observation time from the league shown above the table. The archive stores individual asks from the same verified public API capture as the price chart, but not seller names, friend codes, listing IDs, exact mods or raw items. Prices are total per lot in the original currencies. The archived table cannot be used to contact anyone or purchase anything.
+Open **Market → Market Wayback** and select an observation time in UTC from the league shown above the table. Both the observation and original listing timestamps use UTC in this archive; live Market keeps using the player’s local time. The archive stores individual asks from the same verified public API capture as the price chart, but not seller names, friend codes, listing IDs, exact mods or raw items. Prices are total per lot in the original currencies. The archived table cannot be used to contact anyone or purchase anything.
 
 The selectable feed keeps the latest successful observation per UTC hour, at most 48 observations per league. It starts when collection is deployed. Older chart points contain only aggregates, so individual historical asks cannot be reconstructed. Source caps and omitted invalid or unpriced rows are labeled as partial. No comparison turns disappearance into proof of a sale. The 48-hour limit controls the active feed; Git keeps its ordinary revision history.

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   fetchMarketWaybackIndex,
   fetchMarketWaybackSnapshot,
+  formatMarketWaybackTime,
   parseMarketWaybackIndex,
   parseMarketWaybackSnapshot,
 } from '../marketWayback.mjs';
@@ -57,4 +58,9 @@ test('scoped, credentialless file reads and no fabricated results for missing sn
   await assert.rejects(
     fetchMarketWaybackIndex(league, async () => new Response('x'.repeat(16385))),
   );
+});
+
+test('labels the same UTC date for players on either side of midnight', () => {
+  assert.equal(formatMarketWaybackTime(entry.time), '2026-12-05 05:33:21 UTC');
+  assert.equal(formatMarketWaybackTime(null), '—');
 });
