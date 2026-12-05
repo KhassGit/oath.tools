@@ -14,6 +14,7 @@ const readline = require('node:readline');
 const path = require('node:path');
 const gameArt = require('./local-game-art.cjs');
 const { createLoginStartup, isLoginStartupUninstall } = require('./personal/loginStartup.cjs');
+const { lotPreviewBounds } = require('./personal/lotPreviewBounds.cjs');
 const { hasBuildLink, shouldRunStartupUpdate } = require('./personal/startupLaunch.cjs');
 protocol.registerSchemesAsPrivileged([
   { scheme: gameArt.scheme, privileges: { standard: true, secure: true } },
@@ -211,22 +212,24 @@ else {
     };
     const positionPreview = (height) => {
       if (!currentPreview || !previewReady || !win.isVisible()) return;
-      const owner = win.getContentBounds(),
-        area = screen.getDisplayMatching(owner).workArea;
-      const right = area.x + area.width - owner.x - owner.width - 5,
-        left = owner.x - area.x - 5;
-      const width = Math.min(368, Math.max(left, right));
-      if (width < 155) {
+      const owner = win.getContentBounds();
+      const display = screen.getDisplayMatching(owner);
+      const fullscreenHub =
+        marketWindow?.isFullScreen() &&
+        screen.getDisplayMatching(marketWindow.getBounds()).id === display.id;
+      const bounds = lotPreviewBounds({
+        owner,
+        area: display.workArea,
+        anchor: currentPreview,
+        height,
+        zoom: win.webContents.getZoomFactor(),
+        preferInside: Boolean(fullscreenHub || searchRestoreBounds),
+      });
+      if (!bounds) {
         preview.hide();
         return;
       }
-      const h = Math.max(32, Math.min(area.height, Math.ceil(height)));
-      const x = right >= width ? owner.x + owner.width + 5 : owner.x - width - 5;
-      const y = Math.max(
-        area.y,
-        Math.min(area.y + area.height - h, Math.round(owner.y + currentPreview.y)),
-      );
-      preview.setBounds({ x, y, width, height: h });
+      preview.setBounds(bounds);
       preview.showInactive();
     };
     ipcMain.on('lot-ready', (event) => {

@@ -1,6 +1,6 @@
 <script setup>
 import ItemArtwork from '../ItemArtwork.vue';
-import { computed, shallowRef, nextTick, onMounted } from 'vue';
+import { computed, shallowRef, nextTick, onBeforeUnmount, onMounted } from 'vue';
 import { locale, t } from '../locale';
 import { itemIcon } from '../marketArt';
 import AffixBadge from '../AffixBadge.vue';
@@ -17,14 +17,28 @@ const subtitle = computed(() => {
     .filter(Boolean)
     .join(' · ');
 });
+let measured;
+function measure() {
+  const data = payload.value;
+  const tip = document.querySelector('aside');
+  if (!tip || !data) return;
+  const height = tip.scrollHeight + 2;
+  const next = data.serial + ':' + height;
+  if (next === measured) return;
+  measured = next;
+  window.oath.previewHeight(data.serial, height);
+}
 window.oath.listen(async (data) => {
   if (data.kind !== 'lot-preview') return;
   payload.value = data;
   await nextTick();
-  const tip = document.querySelector('aside');
-  if (tip && payload.value === data) window.oath.previewHeight(data.serial, tip.scrollHeight + 2);
+  if (payload.value === data) measure();
 });
-onMounted(() => window.oath.lotReady());
+onMounted(() => {
+  window.addEventListener('resize', measure);
+  window.oath.lotReady();
+});
+onBeforeUnmount(() => window.removeEventListener('resize', measure));
 </script>
 <template>
   <aside
