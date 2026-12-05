@@ -332,6 +332,9 @@ RT источника мода (оценка)|Mod source RT (estimate)|词缀来
 Сохранённый снимок|Saved snapshot|已保存的快照|저장된 스냅샷
 Умения и поддержки|Skills and supports|技能与辅助|스킬 및 보조
 Экипировка отсутствует в снимке.|No equipment recorded in this snapshot.|此快照未记录装备。|이 스냅샷에 기록된 장비가 없습니다.
+Основная экипировка не записана|No main equipment recorded|未记录主要装备|주요 장비가 기록되지 않았습니다
+Идолы и другие записанные предметы показаны отдельно ниже.|Idols and other recorded items are listed separately below.|神像和其他已记录的物品在下方单独列出。|우상과 기록된 기타 아이템은 아래에 따로 표시됩니다.
+Эта запись не содержит предметов в основных слотах.|This record has no items in the main equipment slots.|此记录的主要装备栏中没有物品。|이 기록의 주요 장비 슬롯에는 아이템이 없습니다.
 В снимке нет данных об умениях.|No skills recorded in this snapshot.|此快照未记录技能。|이 스냅샷에 기록된 스킬이 없습니다.
 Снимок билда отсутствует|No build snapshot available|暂无角色构筑快照|빌드 스냅샷이 없습니다
 Не удалось загрузить билд|Could not load build|无法加载角色构筑|빌드를 불러오지 못했습니다
