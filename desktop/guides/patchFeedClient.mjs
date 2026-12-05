@@ -2,7 +2,17 @@ import { PATCH_FEED_MAX_BYTES, parsePatchFeed } from './patchFeedContract.mjs';
 
 export const PATCH_FEED_POLL_MS = 15 * 60 * 1000;
 const TIMEOUT_MS = 5000;
-const storageKey = 'oath-wiki-patch-feed-v1';
+const editorProtocol = {
+  storageKey: 'oath-wiki-patch-feed-v1',
+  maxBytes: PATCH_FEED_MAX_BYTES,
+  parse: parsePatchFeed,
+  judge(next, prior) {
+    if (next.revision < prior.revision || next.generatedAt < prior.generatedAt) return 'reject';
+    if (next.revision === prior.revision)
+      return JSON.stringify(next) === JSON.stringify(prior) ? 'same' : 'reject';
+    return 'replace';
+  },
+};
 
 export function patchFeedEndpoint(config) {
   try {
@@ -20,23 +30,25 @@ export function patchFeedEndpoint(config) {
     return null;
   }
 }
-function lastGood(storage, endpoint) {
+function lastGood(storage, endpoint, protocol) {
   try {
     if (!endpoint) return null;
-    const raw = storage?.getItem(storageKey);
-    if (!raw || raw.length > PATCH_FEED_MAX_BYTES + 1024) return null;
+    const raw = storage?.getItem(protocol.storageKey);
+    if (!raw || raw.length > protocol.maxBytes + 1024) return null;
     const cached = JSON.parse(raw);
-    return cached?.endpoint === endpoint ? parsePatchFeed(cached.feed) : null;
+    return cached?.endpoint === endpoint ? protocol.parse(cached.feed) : null;
   } catch {
     return null;
   }
 }
-async function responseBody(response, signal, maxBytes) {
+async function responseBody(response, signal, protocol) {
+  const { maxBytes } = protocol;
+  const mime = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
   if (
     !response.ok ||
     response.redirected ||
     !response.body ||
-    !/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type') || '')
+    (mime !== 'application/json' && !(protocol.rawText && mime === 'text/plain'))
   )
     throw new TypeError('Unexpected patch feed response');
   const declared = response.headers.get('content-length');
@@ -64,7 +76,7 @@ async function responseBody(response, signal, maxBytes) {
 }
 
 export async function readPatchJson(response, signal, maxBytes = PATCH_FEED_MAX_BYTES) {
-  return JSON.parse(await responseBody(response, signal, maxBytes));
+  return JSON.parse(await responseBody(response, signal, { maxBytes }));
 }
 
 export function createPatchFeed({
@@ -77,9 +89,10 @@ export function createPatchFeed({
   retryMs = 15000,
   retryMaxMs = 120000,
   now = Date.now,
+  protocol = editorProtocol,
 } = {}) {
   const endpoint = patchFeedEndpoint(config);
-  let snapshot = lastGood(storage, endpoint),
+  let snapshot = lastGood(storage, endpoint, protocol),
     running = false,
     timer,
     request,
@@ -117,27 +130,26 @@ export function createPatchFeed({
             headers: { Accept: 'application/json' },
           });
           if (response.url !== endpoint) throw new TypeError('Unexpected patch feed response URL');
-          return parsePatchFeed(await readPatchJson(response, controller.signal));
+          if (protocol.optional && response.status === 404 && !response.redirected) return false;
+          return protocol.parse(await responseBody(response, controller.signal, protocol));
         }),
         expired,
       ]);
-      if (
-        !result ||
-        controller.signal.aborted ||
-        !running ||
-        request !== controller ||
-        (snapshot &&
-          (result.revision < snapshot.revision || result.generatedAt < snapshot.generatedAt))
-      )
+      if (result === null || controller.signal.aborted || !running || request !== controller)
         return;
-      if (snapshot && result.revision === snapshot.revision) {
-        healthy = JSON.stringify(result) === JSON.stringify(snapshot);
+      if (result === false) {
+        healthy = true;
+        return;
+      }
+      const judgment = snapshot ? protocol.judge(result, snapshot) : 'replace';
+      if (judgment !== 'replace') {
+        healthy = judgment === 'same';
         return;
       }
       snapshot = result;
       healthy = true;
       try {
-        storage?.setItem(storageKey, JSON.stringify({ endpoint, feed: snapshot }));
+        storage?.setItem(protocol.storageKey, JSON.stringify({ endpoint, feed: snapshot }));
       } catch {
         // A locked or full cache does not invalidate this in-memory snapshot.
       }

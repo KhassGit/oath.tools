@@ -66,6 +66,13 @@ import {
 } from 'vue';
 import { locale, t } from './locale';
 import PatchHistory from './guides/PatchHistory.vue';
+import PatchArchiveComparison from './guides/PatchArchiveComparison.vue';
+import {
+  createPatchArchiveFeed,
+  archiveAppliesToArticle,
+  parsePatchArchive,
+} from './guides/patchArchiveFeed.mjs';
+import bundledArchiveJson from './guides/patch-archive-102-103.json';
 import { patchDataWithoutNotes } from './guides/patchDataStatus.mjs';
 import { createOfficialPatchStatus } from './guides/officialPatchClient.mjs';
 import PatchNote from './guides/PatchNote.vue';
@@ -282,6 +289,19 @@ const patchFeed = createPatchFeed({
   },
 });
 feedSnapshot.value = patchFeed.snapshot();
+const bundledArchive = parsePatchArchive(bundledArchiveJson);
+const archivedFeedSnapshot = shallowRef(null);
+const archiveComparison = computed(() => {
+  const snapshot = archivedFeedSnapshot.value;
+  return snapshot?.to.build >= bundledArchive.to.build ? snapshot : bundledArchive;
+});
+const patchArchiveFeed = createPatchArchiveFeed({
+  storage: localPatchStorage(),
+  onChange: (snapshot) => {
+    archivedFeedSnapshot.value = snapshot;
+  },
+});
+archivedFeedSnapshot.value = patchArchiveFeed.snapshot();
 const patchArticles = computed(() => mergePatchFeed(patchNotes, feedSnapshot.value));
 const latestPatchNoteId = computed(() => sortPatchHistory(patchArticles.value)[0]?.id || '');
 const officialPatchSnapshot = shallowRef(null);
@@ -466,19 +486,19 @@ const patchVisible = computed(
 );
 let wikiActive = false;
 function syncPatchFeed() {
-  if (wikiActive && patchVisible.value && !document.hidden) {
-    patchFeed.activate();
-    officialPatch.activate();
-  } else {
-    patchFeed.deactivate();
-    officialPatch.deactivate();
+  for (const feed of [patchFeed, officialPatch, patchArchiveFeed]) {
+    if (wikiActive && patchVisible.value && !document.hidden) feed.activate();
+    else feed.deactivate();
   }
 }
 function activateWiki() {
   wikiActive = true;
   syncPatchFeed();
 }
-const patchFeedOnline = () => patchFeed.networkOnline();
+const patchFeedOnline = () => {
+  patchFeed.networkOnline();
+  patchArchiveFeed.networkOnline();
+};
 onMounted(() => {
   document.addEventListener('visibilitychange', syncPatchFeed);
   window.addEventListener('online', patchFeedOnline);
@@ -1433,6 +1453,12 @@ function dismissNav(event) {
               <h1 id="patch-note-title">{{ msg(article.title) }}</h1>
             </header>
             <PatchNote :entry="article" :catalog="wikiDatabase" @read="follow" />
+            <PatchArchiveComparison
+              v-if="archiveAppliesToArticle(archiveComparison, article)"
+              :snapshot="archiveComparison"
+              :catalog="wikiDatabase"
+              @read="follow"
+            />
           </article>
           <article v-else-if="article.category === 'codex'" class="record loot-record">
             <header class="record-title">
@@ -1591,6 +1617,16 @@ function dismissNav(event) {
             }}
           </p>
         </aside>
+        <PatchArchiveComparison
+          v-if="showPatchHistory && archiveComparison"
+          :snapshot="archiveComparison"
+          :catalog="wikiDatabase"
+          :notes-pending="
+            !unseenPatchData &&
+            !patchArticles.some((note) => archiveAppliesToArticle(archiveComparison, note))
+          "
+          @read="follow"
+        />
         <PatchHistory
           v-if="showPatchHistory && results.length"
           :entries="results.slice(0, limit)"

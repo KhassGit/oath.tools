@@ -309,106 +309,6 @@ const shownSections = computed(() =>
   outline: 2px solid #a6ddcc;
   outline-offset: 2px;
 }
-.patch-comparison-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-  gap: 8px;
-}
-.patch-change {
-  --accent: #d4b578;
-  padding: 10px;
-  min-width: 0;
-  background: #1b2c37;
-  border: 1px solid #3a5261;
-  border-inline-start: 3px solid var(--accent);
-  border-radius: 5px;
-}
-.patch-change[data-kind='buff'] {
-  --accent: #9ee2c1;
-}
-.patch-change[data-kind='nerf'] {
-  --accent: #f0ad9e;
-}
-.patch-change[data-kind='disputed'] {
-  --accent: #e0c397;
-}
-.patch-change[data-kind='files'] {
-  --accent: #9dc5e5;
-}
-.patch-version-range {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  align-items: center;
-}
-.patch-version-range > span:not(.patch-version-arrow) {
-  display: grid;
-  padding: 5px 9px;
-  background: #182b3a;
-  border: 1px solid #3a566b;
-  border-radius: 5px;
-}
-.patch-version-range small {
-  color: #b2c7d7;
-}
-.patch-version-arrow {
-  color: #9dc5e5;
-}
-.patch-change-title .patch-entry-art,
-.patch-entry-symbol {
-  width: 23px;
-  height: 23px;
-  display: inline-grid;
-  place-content: center;
-  margin-inline-end: 6px;
-  vertical-align: middle;
-  border-radius: 4px;
-}
-.patch-entry-symbol {
-  color: #b6c8d1;
-  background: #142532;
-  border: 1px solid #405967;
-}
-.patch-change-title,
-.patch-change-measure {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px 10px;
-  align-items: baseline;
-  justify-content: space-between;
-}
-.patch-change-title h3 {
-  margin: 0;
-  font-size: 13px;
-  color: #edf4f8;
-  overflow-wrap: anywhere;
-}
-.patch-change-measure {
-  margin-top: 6px;
-  color: #c1d3df;
-  font-size: 12px;
-}
-.patch-badge {
-  color: var(--accent);
-  border: 1px solid currentColor;
-  border-radius: 4px;
-  padding: 2px 5px;
-  font-size: 10px;
-  font-weight: 650;
-}
-.patch-values {
-  display: inline-flex;
-  gap: 6px;
-  align-items: baseline;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.patch-values del {
-  color: #b5c5ce;
-}
-.patch-values strong {
-  color: var(--accent);
-}
 .patch-source,
 .patch-empty {
   color: #aac0cd;
@@ -430,17 +330,6 @@ const shownSections = computed(() =>
   padding-inline-start: 20px;
   list-style: disc;
 }
-.patch-term {
-  display: inline;
-  color: #a6ddcc;
-  font: inherit;
-  background: transparent;
-  border: 0;
-  padding: 0;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
 .patch-note-body li + li {
   margin-top: 6px;
 }
@@ -449,3 +338,5 @@ const shownSections = computed(() =>
   font-size: 12px;
 }
 </style>
+
+<style scoped src="./patchComparison.css"></style>

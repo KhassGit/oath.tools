@@ -1,0 +1,415 @@
+{
+  "schema": "patch-data-v1",
+  "source": "official-game-archive",
+  "from": {
+    "build": 102,
+    "url": "https://api.playbrokenoath.com/v1/static/b102/game_data/",
+    "hotfix": null
+  },
+  "to": {
+    "build": 103,
+    "url": "https://api.playbrokenoath.com/v1/static/b103/game_data/",
+    "hotfix": null
+  },
+  "granularity": "archive-endpoints",
+  "changes": [
+    {
+      "table": "skills",
+      "file": "skills.json",
+      "id": "grave_reap",
+      "field": "Minion.LevelDamage",
+      "before": 0.0,
+      "after": 0.1155,
+      "name": "Gravereap"
+    },
+    {
+      "table": "skills",
+      "file": "skills.json",
+      "id": "marrow_lance",
+      "field": "Minion.LevelDamage",
+      "before": 0.0,
+      "after": 0.1155,
+      "name": "Marrow Lance"
+    },
+    {
+      "table": "skills",
+      "file": "skills.json",
+      "id": "summon_skeletons",
+      "field": "Minion.LevelDamage",
+      "before": 0.02,
+      "after": 0.1155,
+      "name": "Summon Skeletons"
+    },
+    {
+      "table": "skills",
+      "file": "late2.json",
+      "id": "arc",
+      "field": "From",
+      "before": 18,
+      "after": 16,
+      "name": "Chain Lightning"
+    },
+    {
+      "table": "skills",
+      "file": "late2.json",
+      "id": "drain_life",
+      "field": "From",
+      "before": 18,
+      "after": 17,
+      "name": "Drain Life"
+    },
+    {
+      "table": "skills",
+      "file": "late2.json",
+      "id": "ember_bolt",
+      "field": "From",
+      "before": 18,
+      "after": 16,
+      "name": "Ember Bolt"
+    },
+    {
+      "table": "skills",
+      "file": "late2.json",
+      "id": "frost_nova",
+      "field": "From",
+      "before": 18,
+      "after": 15,
+      "name": "Frost Nova"
+    },
+    {
+      "table": "skills",
+      "file": "late2.json",
+      "id": "pyre_of_faith",
+      "field": "From",
+      "before": 18,
+      "after": 17,
+      "name": "Pyre of Faith"
+    },
+    {
+      "table": "skills",
+      "file": "late2.json",
+      "id": "rime_spark",
+      "field": "From",
+      "before": 18,
+      "after": 16,
+      "name": "Rime Spark"
+    },
+    {
+      "table": "skills",
+      "file": "late2.json",
+      "id": "summon_skeletons",
+      "field": "From",
+      "before": 18,
+      "after": 17,
+      "name": "Summon Skeletons"
+    },
+    {
+      "table": "skills",
+      "file": "late2.json",
+      "id": "summon_zombie",
+      "field": "From",
+      "before": 18,
+      "after": 17,
+      "name": "Raise Zombie"
+    },
+    {
+      "table": "skills",
+      "file": "late2.json",
+      "id": "winter_orb",
+      "field": "From",
+      "before": 18,
+      "after": 13,
+      "name": "Winter Orb"
+    },
+    {
+      "table": "supports",
+      "file": "supports.json",
+      "id": "brutality",
+      "field": "Description",
+      "before": "22% more physical damage and 125% increased Physical Attack damage (minions: 10% increased physical damage). Deals no elemental damage, so converted damage is lost. Heralds of Embers, Rime and Storms add nothing; Herald of Rot still works.",
+      "after": "22% more physical damage and 125% increased Physical Attack damage (minions: 10% increased physical damage). Deals no elemental damage: damage that would convert to an element stays Physical. Heralds of Embers, Rime and Storms add nothing; Herald of Rot still works.",
+      "name": "Brutality"
+    },
+    {
+      "table": "supports",
+      "file": "supports.json",
+      "id": "cast_on_crit",
+      "field": "Description",
+      "before": "Link a spell: it casts when this skill crits. Link nothing: a spell casts itself when another skill crits (once per 0.3 s), an attack strikes again (once per 0.75 s, 50% less damage in all; Cyclone hits all around). All Cast on Crit together fire once per 0.15 s at most. Triggered skills must be on your skill bar, pay full mana, deal 10% less damage and never spend your last 20% of mana. On a totem or Ballista: its linked spell only, once per second. Traps on the linked spell are ignored.",
+      "after": "Link a spell: it casts when this skill crits. Link nothing: a spell casts itself when another skill crits (once per 0.3 s), an attack strikes again (once per 0.75 s, 50% less damage in all; Cyclone hits all around). Your own hits fire Cast on Crit at most once per 0.15 s; a triggered spell's crits fire its own Cast on Crit, so one hit can chain several skills, each once. Triggered skills must be on your skill bar, pay full mana, deal 10% less damage and never spend your last 20% of mana. On a totem or Ballista: its linked spell only, once per second. Traps on the linked spell are ignored.",
+      "name": "Cast on Crit"
+    },
+    {
+      "table": "supports",
+      "file": "supports.json",
+      "id": "deep_wounds",
+      "field": "Description",
+      "before": "+40% to Damage over Time Multiplier for this skill: its Ignites, Poisons and Bleeding deal more; hits are unchanged. Slams and crits deal 50% of the next 4 s of Bleeding at once. Minion skills: half strength.",
+      "after": "+40% to Damage over Time Multiplier for this skill: its Ignites, Poisons, Bleeding and the cold a Crack stores deal more; hits are unchanged. Slams and crits deal 50% of the next 4 s of Bleeding at once. Minion skills: half strength.",
+      "name": "Deep Wounds"
+    },
+    {
+      "table": "supports",
+      "file": "supports.json",
+      "id": "grave_conscription",
+      "field": "Description",
+      "before": "Enemies killed by this attack have a 25% chance to rise as your Zombie while you are below your Zombie limit (at most once every 0.5 seconds). Your minion damage and life apply to them.",
+      "after": "Enemies killed by this attack have a 25% chance to rise as your Zombie while you are below your Zombie limit. Your minion damage and life apply to them.",
+      "name": "Grave Conscription"
+    },
+    {
+      "table": "supports",
+      "file": "supports.json",
+      "id": "multistrike",
+      "field": "Description",
+      "before": "Melee attacks strike 3 times, 56% less damage each. Multi-blow skills repeat every blow; a melee minion's blows each strike 2 more times. Stacks with repeats from gear and the tree; the smaller source's repeats deal 50% less damage.",
+      "after": "Melee attacks strike 3 times, 56% less damage each. Multi-blow skills repeat every blow; a minion's blows and volleys each strike 2 more times. Stacks with repeats from gear and the tree; the smaller source's repeats deal 50% less damage.",
+      "name": "Multistrike"
+    },
+    {
+      "table": "supports",
+      "file": "supports.json",
+      "id": "pale_apprentices",
+      "field": "Description",
+      "before": "Enemies the linked spell kills have a 20% chance to rise as your Skeletal Mage (up to your Skeletal Mage limit, at most every 0.5 s). They use your minion damage and life, and the supports linked to Summon Skeletal Mage.",
+      "after": "Enemies the linked spell kills have a 20% chance to rise as your Skeletal Mage, up to your Skeletal Mage limit. They use your minion damage and life, and the supports linked to Summon Skeletal Mage.",
+      "name": "Pale Apprentices"
+    },
+    {
+      "table": "supports",
+      "file": "supports.json",
+      "id": "rimewake",
+      "field": "Description",
+      "before": "The linked Movement skill ends in a frost burst: enemies within 3 m of the target take 25% of the hit as Cold damage (once per 0.5 s). Its Chill has 20% increased effect.",
+      "after": "The linked Movement skill ends in a frost burst: enemies within 3 m of the target take 25% of the hit as Cold damage. Its Chill has 20% increased effect.",
+      "name": "Rimewake"
+    },
+    {
+      "table": "supports",
+      "file": "supports.json",
+      "id": "skyward_oath",
+      "field": "Mods[Trigger,Trigger,Count=,Crit,Delay=,Melee,Pct=,Radius=,SkySwords].Tags.Pct",
+      "before": 24,
+      "after": 12,
+      "name": "Skyward Oath"
+    },
+    {
+      "table": "supports",
+      "file": "supports.json",
+      "id": "skyward_oath",
+      "field": "Description",
+      "before": "Critical strikes of the linked Melee attack call down 2 Sky Swords on the enemy (once a second), each dealing 24% of that hit within 2.5 m. The swords are not hits of the attack and trigger nothing.",
+      "after": "Critical strikes of the linked Melee attack call down 2 Sky Swords on the enemy (once per cast), each dealing 12% of that hit within 2.5 m. The swords are not hits of the attack and trigger nothing.",
+      "name": "Skyward Oath"
+    },
+    {
+      "table": "supports",
+      "file": "supports.json",
+      "id": "venom_bloom",
+      "field": "Description",
+      "before": "Every fourth hit of the linked Poison attack bursts (at most every 0.2 s): enemies within 2.5 m take 45% of the hit as Poison damage, each at most once every 0.5 s.",
+      "after": "Every fourth hit of the linked Poison attack bursts: enemies within 2.5 m take 40% of the hit as Poison damage.",
+      "name": "Venom Bloom"
+    },
+    {
+      "table": "passives",
+      "file": "passive_tree.json",
+      "id": "ancestral_host",
+      "field": "Text",
+      "before": "Ballistas and Totems deal 60% more damage and have 40% increased Life.",
+      "after": "+2 to the maximum number of Ballistas and Totems, and they have 40% increased Life.",
+      "name": "Ancestral Host"
+    },
+    {
+      "table": "passives",
+      "file": "passive_tree.json",
+      "id": "choir_of_bones",
+      "field": "Text",
+      "before": "Minion Projectiles, like Skeletal Mage bolts, get a free Chain support (2 more jumps, 5% less damage) and deal 12% more Damage.",
+      "after": "Minion Projectiles, like Skeletal Mage bolts, get a free Chain support (2 more jumps, 5% less damage). +1 to the maximum number of Skeletal Mages.",
+      "name": "Choir of Bones"
+    },
+    {
+      "table": "passives",
+      "file": "passive_tree.json",
+      "id": "dawnstorm_covenant",
+      "field": "Text",
+      "before": "Spell Critical Strikes call a pillar of dawn for 45% of the hit as Fire damage (once a second per enemy). Glacial Shards and Thunderfall count as Spells.",
+      "after": "Spell Critical Strikes call a pillar of dawn for 35% of the hit as Fire damage. Glacial Shards and Thunderfall count as Spells.",
+      "name": "Dawnstorm Covenant"
+    },
+    {
+      "table": "passives",
+      "file": "passive_tree.json",
+      "id": "deadeye_n1",
+      "field": "Mods[Damage,Inc,Projectile].Value",
+      "before": 29,
+      "after": 15,
+      "name": "Volley"
+    },
+    {
+      "table": "passives",
+      "file": "passive_tree.json",
+      "id": "eng_mage_n0",
+      "field": "Mods[MarkEffect,Inc].Value",
+      "before": 20,
+      "after": 10,
+      "name": "Widening Gap"
+    },
+    {
+      "table": "passives",
+      "file": "passive_tree.json",
+      "id": "eng_ranger_n0",
+      "field": "Mods[MarkEffect,Inc].Value",
+      "before": 20,
+      "after": 10,
+      "name": "Widening Gap"
+    },
+    {
+      "table": "passives",
+      "file": "passive_tree.json",
+      "id": "evasion_n0",
+      "field": "Text",
+      "before": "When your roll ends, enemies within 2.5 metres take 30% of your best hit in the last 4 seconds (once every 2 seconds).",
+      "after": "When your roll ends, enemies within 2.5 metres take 30% of your best hit in the last 4 seconds.",
+      "name": "Fleet Shadow"
+    },
+    {
+      "table": "passives",
+      "file": "passive_tree.json",
+      "id": "hammer_of_judgement",
+      "field": "Text",
+      "before": "Every other Slam drops 3 Sky Swords where it lands, each for 55% of the Slam's hit (once every 0.6 seconds). Slams deal 0.375% more damage per 1,000 Armour (adds with similar bonuses).",
+      "after": "Every other Slam drops 3 Sky Swords where it lands, each for 55% of the Slam's hit. Slams deal 0.375% more damage per 1,000 Armour (adds with similar bonuses).",
+      "name": "Hammer of Judgement"
+    },
+    {
+      "table": "passives",
+      "file": "passive_tree.json",
+      "id": "mirrorblade_c1",
+      "field": "Text",
+      "before": "Movement skills repeat once (channelled skills do not). Flame Dash and Vampire Dash blink twice.",
+      "after": "Movement skills hit again once at 75% damage (channelled skills do not): 150% per use in total. Flame Dash and Vampire Dash blink twice.",
+      "name": "Echo Cut"
+    },
+    {
+      "table": "passives",
+      "file": "passive_tree.json",
+      "id": "one_breath",
+      "field": "Mods[Trigger,Trigger,Attack,Crit,Element=Physical,Nova,Pct=,Radius=].Tags.Pct",
+      "before": 25,
+      "after": 18,
+      "name": "One Breath"
+    },
+    {
+      "table": "passives",
+      "file": "passive_tree.json",
+      "id": "one_breath",
+      "field": "Text",
+      "before": "Attack Critical Strikes deal 20% more damage and also hit enemies within 2 metres for 25% of the hit, at most twice a second.",
+      "after": "Attack Critical Strikes deal 20% more damage and also hit enemies within 2 metres for 18% of the hit.",
+      "name": "One Breath"
+    },
+    {
+      "table": "passives",
+      "file": "passive_tree.json",
+      "id": "ossuary_n1",
+      "field": "Text",
+      "before": "",
+      "after": "Minions have 25% increased Life and you have 18% increased Life. +1 to the maximum number of Zombies, and Zombies have 10% less Life. When one of your Minions dies, you and your Minions recover 3% of Life.",
+      "name": "Marrow Wall"
+    },
+    {
+      "table": "passives",
+      "file": "passive_tree.json",
+      "id": "p85_open_hand",
+      "field": "Text",
+      "before": "These bonuses work Unarmed too.",
+      "after": "Melee attacks with Fists and Claws hit again once at 75% damage: 142% per attack in total. These bonuses work Unarmed too.",
+      "name": "Open Hand"
+    },
+    {
+      "table": "passives",
+      "file": "passive_tree.json",
+      "id": "r113_rime_warr_n0",
+      "field": "Mods[Damage,Inc,Cold,Melee].Value",
+      "before": 36,
+      "after": 15,
+      "name": "Cold Iron"
+    },
+    {
+      "table": "passives",
+      "file": "passive_tree.json",
+      "id": "r60_cross300_n3",
+      "field": "Text",
+      "before": "When your roll ends, enemies within 3 metres take half of your best hit in the last 4 seconds (once every 1.5 seconds).",
+      "after": "When your roll ends, enemies within 3 metres take half of your best hit in the last 4 seconds.",
+      "name": "Edge of the Wind"
+    },
+    {
+      "table": "passives",
+      "file": "passive_tree.json",
+      "id": "r74_bone_sovereign",
+      "field": "Text",
+      "before": "Your minions deal 30% increased damage. Golems gain a strength point: +30% of their base life and damage.",
+      "after": "Your minions deal 30% increased damage. +1 to the maximum number of Golems, and Golems deal 25% less damage.",
+      "name": "Bone Sovereign"
+    },
+    {
+      "table": "passives",
+      "file": "passive_tree.json",
+      "id": "radiant_crusade",
+      "field": "Text",
+      "before": "Every third Holy Slash, Holy Charge or Hallowed Slam hit calls a pillar of dawn for 50% of the hit as Fire damage (once a second per enemy). 0.3% more damage per 1% chance to Block (adds with similar bonuses).",
+      "after": "Every third Holy Slash, Holy Charge or Hallowed Slam hit calls a pillar of dawn for 50% of the hit as Fire damage. 0.3% more damage per 1% chance to Block (adds with similar bonuses).",
+      "name": "Dawnmarch"
+    },
+    {
+      "table": "passives",
+      "file": "passive_tree.json",
+      "id": "spell_n1",
+      "field": "Mods[EnergyShield,Inc].Value",
+      "before": 64,
+      "after": 45,
+      "name": "Runic Ward"
+    },
+    {
+      "table": "passives",
+      "file": "passive_tree.json",
+      "id": "starfall_n0",
+      "field": "Text",
+      "before": "",
+      "after": "To turn your spells into meteors, socket the Skyfall support.",
+      "name": "Meteor Lore"
+    },
+    {
+      "table": "passives",
+      "file": "passive_tree.json",
+      "id": "way_of_the_blade",
+      "field": "Text",
+      "before": "Melee attacks repeat once, except channelled skills like Cyclone. Stacks with support gem repeats; the smaller of the two deals 50% less damage.",
+      "after": "Melee attacks hit again once at 75% damage, except channelled skills like Cyclone: 126% per attack in total. With a repeat support, the smaller source's repeats deal 50% less.",
+      "name": "Way of the Blade"
+    },
+    {
+      "table": "oath_masteries",
+      "file": "oath_masteries.json",
+      "id": "oath_glass_edge",
+      "field": "Mods[Life,Inc].Value",
+      "before": -12,
+      "after": -3,
+      "name": "Oath of the Glass Edge"
+    },
+    {
+      "table": "oath_masteries",
+      "file": "oath_masteries.json",
+      "id": "oath_glass_edge",
+      "field": "Vow",
+      "before": "12% reduced maximum Life",
+      "after": "3% reduced maximum Life",
+      "name": "Oath of the Glass Edge"
+    }
+  ],
+  "totalChanges": 44,
+  "truncated": false
+}
