@@ -32,6 +32,9 @@ try {
   New-Item -ItemType Directory $ui|Out-Null
   foreach($f in @('main.cjs','leagueSettings.cjs','wiki-data.cjs','local-game-art.cjs','official-game-art.cjs','officialGameArt.json','preload.cjs','package.json','uniqueDrops.json','dist','personal')){Copy-Item "$root/desktop/$f" $ui -Recurse}
   Copy-Item "$root/desktop/wiki-passive-channel.cjs" $ui
+  New-Item -ItemType Directory "$ui/pricecheck"|Out-Null
+  Copy-Item "$root/desktop/pricecheck/scanReport.cjs" "$ui/pricecheck"
+  node -e "require(process.argv[1])" "$ui/pricecheck/scanReport.cjs";Check
   New-Item -ItemType Directory "$ui/guides"|Out-Null
   Copy-Item "$root/desktop/guides/passiveStatSourcesVersion.json" "$ui/guides"
   node -e "require(process.argv[1])" "$ui/wiki-passive-channel.cjs";Check

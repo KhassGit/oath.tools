@@ -1,54 +1,49 @@
 <script setup>
 import { ref } from 'vue';
 import { t } from '../locale';
+
 defineEmits(['close']);
-const props = defineProps({ scan: { type: Object, default: undefined } });
-const expected = ref(''),
-  busy = ref(false),
-  error = ref(false);
+const props = defineProps({ scan: { type: Object, required: true } });
+const includeExport = ref(false);
+const busy = ref(false);
+const status = ref('');
 async function submit() {
-  if (!expected.value.trim() || busy.value) return;
+  if (busy.value || status.value === 'sent') return;
   busy.value = true;
-  error.value = false;
+  status.value = '';
   try {
-    await window.oath.reportScan({
-      title: props.scan.title || expected.value,
-      body: [
-        'Expected: ' + expected.value.trim(),
-        'Detected: ' + (props.scan.title || 'Unrecognized'),
-        'Base: ' + (props.scan.base || '—'),
-        'Matched rolls: ' + JSON.stringify(props.scan.rolls || {}),
-      ]
-        .join('\n')
-        .slice(0, 3500),
-    });
+    await window.oath.reportScan({ key: props.scan.key, includeExport: includeExport.value });
+    status.value = 'sent';
   } catch {
-    error.value = true;
+    status.value = 'failed';
   } finally {
     busy.value = false;
   }
 }
 </script>
+
 <template>
   <section class="scan-report" @keydown.esc.stop="$emit('close')">
     <header>
-      <strong>{{ t('Ошибка распознавания?') }}</strong><button
-        type="button"
-        :aria-label="t('Закрыть')"
-        @click="$emit('close')"
-      >
-        ×
-      </button>
+      <strong>{{ t('Scan report') }}</strong>
+      <button type="button" aria-label="Close" @click="$emit('close')">×</button>
     </header>
     <form @submit.prevent="submit">
-      <label
-        >{{ t('Какой предмет или мод должен был определиться?')
-        }}<input v-model="expected" maxlength="240"
-      /></label>
-      <button class="ui-primary" :disabled="!expected.trim() || busy">
-        {{ t('Открыть черновик GitHub') }}
+      <small>{{ t('Send the failure reason and tool version to the oath.tools team.') }}</small>
+      <details v-if="scan.itemExport && status !== 'sent'">
+        <summary>{{ t('Preview game item export') }}</summary>
+        <pre>{{ scan.itemExport }}</pre>
+      </details>
+      <label v-if="scan.itemExport && status !== 'sent'" class="attach-export">
+        <input v-model="includeExport" type="checkbox" :disabled="busy" />
+        {{ t('Attach this item export privately') }}
+      </label>
+      <button v-if="status !== 'sent'" class="ui-primary" :disabled="busy">
+        {{ t(busy ? 'Sending report…' : 'Send report') }}
       </button>
-      <small v-if="error">{{ t('Не удалось открыть отчёт. Попробуй ещё раз.') }}</small>
+      <small v-if="status" role="status">{{
+        t(status === 'sent' ? 'Report received.' : 'Report not sent. Try again.')
+      }}</small>
     </form>
   </section>
 </template>
@@ -71,17 +66,22 @@ header {
 header button {
   padding: 0 6px;
 }
-input {
-  width: 100%;
-  padding: 5px 8px;
-  background: #121d26;
-  border: 1px solid #496171;
-}
-form,
-label {
+form {
   display: grid;
   gap: 6px;
   margin-top: 6px;
+}
+.attach-export {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+pre {
+  max-height: 120px;
+  margin: 4px 0;
+  white-space: pre-wrap;
+  overflow: auto;
+  overflow-wrap: anywhere;
 }
 form button {
   justify-self: start;

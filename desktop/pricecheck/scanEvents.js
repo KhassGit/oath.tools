@@ -46,6 +46,7 @@ export function createScanHandler({
       return;
     }
     if (data.kind === 'unreadable') {
+      resetGameNotice?.();
       if (item.value) {
         status.value = data.message;
         return;

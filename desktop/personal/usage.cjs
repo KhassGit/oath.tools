@@ -26,8 +26,8 @@ async function firstRunTelemetry(app, dialog) {
     title: 'oath.tools',
     message: label,
     detail: ru
-      ? 'Разработчику отправляются ID установки, версия, использование разделов, результаты проверок и текст нераспознанных предметов, ник Steam, имя и билд персонажа, история фарма и диагностика HUD. Выбор можно изменить в настройках.'
-      : 'Shares your installation ID, version, feature use, scan results and unrecognized item text, Steam display name, character name and build, farm history and HUD diagnostics with the developer. You can change this in Settings.',
+      ? 'Разработчику отправляются ID установки, версия, использование разделов, результаты проверок, ник Steam, имя и билд персонажа, история фарма и диагностика HUD. Текст предмета отправляется только если ты приложишь его к отдельному репорту. Выбор можно изменить в настройках.'
+      : 'Shares your installation ID, version, feature use, scan results, Steam display name, character name and build, farm history and HUD diagnostics with the developer. Item text is only sent if you attach it to a separate report. You can change telemetry in Settings.',
     checkboxLabel: label,
     checkboxChecked: true,
     buttons: ru
@@ -341,7 +341,9 @@ function startUsage(
       );
       if (!state.enabled || controller.signal.aborted) return;
       if (state.failures)
-        state.failures = state.failures.filter((x) => x.at > Date.now() - 7 * 86400000);
+        state.failures = state.failures
+          .filter((x) => x.at > Date.now() - 7 * 86400000)
+          .map(({ key, at, version, reason }) => ({ key, at, version, reason, text: '' }));
       const pending = state.failures?.[0];
       async function sendPendingFailure() {
         if (!pending || !state.enabled || controller.signal.aborted) return;
@@ -397,20 +399,14 @@ function startUsage(
     const day = Math.floor(Date.now() / 86400000);
     if (!success) {
       const reason = ['focus', 'format', 'copy'].includes(data?.reason) ? data.reason : 'unknown';
-      const text =
-        reason === 'format' && typeof data.export === 'string' ? data.export.slice(0, 32768) : '';
       state.failures ??= [];
-      if (
-        !state.failures.some(
-          (x) => x.reason === reason && x.text === text && x.version === app.getVersion(),
-        )
-      ) {
+      if (!state.failures.some((x) => x.reason === reason && x.version === app.getVersion())) {
         state.failures.push({
           key: randomUUID(),
           at: Date.now(),
           version: app.getVersion(),
           reason,
-          text,
+          text: '',
         });
         state.failures = state.failures.slice(-32);
       }

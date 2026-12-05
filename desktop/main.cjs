@@ -24,7 +24,7 @@ if (process.platform === 'win32') {
   app.setAppUserModelId('dev.khassgit.oathpricecheck');
 }
 const windowIcon = path.join(__dirname, 'dist/oath.ico');
-let marketWindow, tray, win, worker, latestCatalog, latestItem;
+let marketWindow, tray, win, worker, latestCatalog, latestItem, latestScanFailure;
 const replay = process.argv.find((s) => s.startsWith('--tooltip-file='));
 const testMode = Boolean(replay) || process.argv.includes('--test-windows');
 if (testMode && !app.commandLine.hasSwitch('user-data-dir')) {
@@ -623,22 +623,31 @@ else {
       if (event.sender !== win.webContents) return;
       updates('state');
       if (latestCatalog) send(latestCatalog);
-      if (latestItem) send(latestItem);
+      if (latestScanFailure) send(latestScanFailure);
+      else if (latestItem) send(latestItem);
     });
+    const { reportForScan, submitScanReport } = require('./pricecheck/scanReport.cjs');
+    let activeScanReport;
+    let sendingScanReport = false;
     ipcMain.handle('ocr-report', async (event, report) => {
       if (
         event.sender !== win.webContents ||
-        typeof report?.body !== 'string' ||
-        report.body.length > 4200
+        !activeScanReport ||
+        report?.key !== activeScanReport.payload.key ||
+        sendingScanReport ||
+        testMode
       )
         throw Error('Invalid report');
-      const url = new URL('https://github.com/KhassGit/oath.tools/issues/new');
-      url.searchParams.set(
-        'title',
-        'Price check · ' + String(report.title || 'Unrecognized item').slice(0, 90),
-      );
-      url.searchParams.set('body', 'oath.tools ' + app.getVersion() + '\n' + report.body);
-      await shell.openExternal(url.href);
+      sendingScanReport = true;
+      try {
+        return await submitScanReport(
+          activeScanReport,
+          report.includeExport === true,
+          require('./personal/usage-endpoint.json').url,
+        );
+      } finally {
+        sendingScanReport = false;
+      }
     });
     ipcMain.on('move-search-window', (event, x, y) => {
       if (event.sender === win.webContents && Number.isFinite(x) && Number.isFinite(y))
@@ -933,9 +942,30 @@ else {
         awaitingScan = false;
         recordScan(data.kind === 'item', data);
       }
+      if (data.kind === 'scanning' || (data.kind === 'item' && !data.background)) {
+        latestScanFailure = null;
+        activeScanReport = undefined;
+      }
+      if (
+        data.kind === 'unreadable' ||
+        (data.kind === 'item' && !data.background && ['ocr', 'clipboard'].includes(data.source))
+      ) {
+        activeScanReport = reportForScan(data, app.getVersion());
+        data.report = { ...activeScanReport.payload, itemExport: activeScanReport.itemExport };
+      }
       if (data.kind === 'item') latestItem = data;
-      if (data.kind === 'unreadable') latestItem = null;
-      send(data);
+      if (data.kind === 'unreadable') {
+        latestItem = null;
+        latestScanFailure = {
+          kind: data.kind,
+          reason: data.reason,
+          message: data.message,
+          report: data.report,
+        };
+        send(latestScanFailure);
+      } else {
+        send(data);
+      }
       if (data.kind === 'scanning' || (replay && data.kind === 'item' && !data.background)) {
         if (testMode) {
           const area = windowArea();

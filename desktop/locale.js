@@ -422,6 +422,30 @@ API ограничил выдачу. На рынке могут быть дру�
   messages[ru] = { ru, en, zh, ko };
 }
 Object.assign(messages, {
+  'Scan report': { ru: 'Отчёт об ошибке', zh: '扫描报告', ko: '스캔 보고서' },
+  'Send the failure reason and tool version to the oath.tools team.': {
+    ru: 'Причина сбоя и версия тулзы будут отправлены команде oath.tools.',
+    zh: '将失败原因和工具版本发送给 oath.tools 团队。',
+    ko: '오류 원인과 도구 버전을 oath.tools 팀에 보냅니다.',
+  },
+  'Preview game item export': {
+    ru: 'Посмотреть экспорт предмета',
+    zh: '预览游戏物品导出',
+    ko: '게임 아이템 내보내기 미리보기',
+  },
+  'Attach this item export privately': {
+    ru: 'Приложить экспорт предмета только для команды',
+    zh: '仅向团队附加此物品导出',
+    ko: '아이템 내보내기를 팀에만 첨부',
+  },
+  'Sending report…': { ru: 'Отправляем отчёт…', zh: '正在发送报告…', ko: '보고서 전송 중…' },
+  'Send report': { ru: 'Отправить отчёт', zh: '发送报告', ko: '보고서 보내기' },
+  'Report received.': { ru: 'Отчёт получен.', zh: '报告已收到。', ko: '보고서를 받았습니다.' },
+  'Report not sent. Try again.': {
+    ru: 'Не удалось отправить отчёт. Попробуй ещё раз.',
+    zh: '报告发送失败，请重试。',
+    ko: '보고서를 보내지 못했습니다. 다시 시도하세요.',
+  },
   'Open Market → Buy in Broken Oath, then click again.': {
     ru: 'Открой Market → Buy в Broken Oath и нажми кнопку ещё раз.',
     zh: '请在游戏中打开市场 → 购买，然后再次点击。',
