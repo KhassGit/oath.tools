@@ -13,6 +13,7 @@ const { spawn } = require('node:child_process');
 const readline = require('node:readline');
 const path = require('node:path');
 const gameArt = require('./local-game-art.cjs');
+const { hasBuildLink, shouldRunStartupUpdate } = require('./personal/startupLaunch.cjs');
 protocol.registerSchemesAsPrivileged([
   { scheme: gameArt.scheme, privileges: { standard: true, secure: true } },
 ]);
@@ -54,7 +55,6 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   let dispatchLaunch;
   let pendingBuildLink;
-  const hasBuildLink = (args) => args.some((arg) => arg.startsWith('oathtools://'));
   const startupNavigation = new AbortController();
   app.on('second-instance', (_, args) => {
     if (dispatchLaunch) return dispatchLaunch(args);
@@ -65,8 +65,15 @@ else {
   });
   app.whenReady().then(async () => {
     const updater = testMode ? null : require('./updater.cjs');
-    const opensBuildLink = hasBuildLink(process.argv) || Boolean(pendingBuildLink);
-    if (updater && !opensBuildLink) {
+    if (
+      updater &&
+      shouldRunStartupUpdate({
+        args: process.argv,
+        platform: process.platform,
+        isPackaged: app.isPackaged,
+        pendingBuildLink,
+      })
+    ) {
       const progress = require('./personal/startupUpdateProgress.cjs').startupProgress(
         app,
         BrowserWindow,
