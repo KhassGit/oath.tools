@@ -1,6 +1,23 @@
 const path = require('node:path').win32;
 
-const name = 'dev.khassgit.oathpricecheck';
+const { createHash } = require('node:crypto');
+
+function normalizeExecutable(value) {
+  const ordinary = value.replace(/^\\\\\?\\UNC\\/i, '\\\\').replace(/^\\\\\?\\(?=[A-Za-z]:\\)/, '');
+  return path.normalize(ordinary);
+}
+
+function loginStartupName(executable) {
+  const suffix = createHash('sha256')
+    .update(normalizeExecutable(executable).toLowerCase())
+    .digest('hex')
+    .slice(0, 16);
+  return 'oath.tools (' + suffix + ')';
+}
+
+function isLoginStartupUninstall(args) {
+  return args.length === 2 && args[1] === '--remove-own-login-item';
+}
 
 function createLoginStartup(
   app,
@@ -12,18 +29,22 @@ function createLoginStartup(
     !testMode &&
     path.isAbsolute(executable) &&
     path.basename(executable).toLowerCase() === 'oath.tools.exe';
-  const options = { path: executable, args: [] };
-  const pathKey = (value) => path.normalize(value).toLowerCase();
+  const canonical = normalizeExecutable(executable);
+  const name = loginStartupName(canonical);
+  const options = { path: canonical, args: [] };
+  const pathKey = (value) => normalizeExecutable(value).toLowerCase();
 
   function read() {
     const { launchItems } = app.getLoginItemSettings(options);
     if (!Array.isArray(launchItems)) throw new Error('Cannot read Windows startup items');
-    return launchItems.find((item) => item.scope === 'user' && item.name?.toLowerCase() === name);
+    return launchItems.find(
+      (item) => item.scope === 'user' && item.name?.toLowerCase() === name.toLowerCase(),
+    );
   }
   function matches(item) {
     return (
       typeof item?.path === 'string' &&
-      pathKey(item.path) === pathKey(executable) &&
+      pathKey(item.path) === pathKey(canonical) &&
       Array.isArray(item.args) &&
       item.args.length === 0
     );
@@ -53,4 +74,4 @@ function createLoginStartup(
   };
 }
 
-module.exports = { createLoginStartup };
+module.exports = { createLoginStartup, loginStartupName, isLoginStartupUninstall };

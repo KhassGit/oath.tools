@@ -199,7 +199,7 @@ function record(e, action) {
           :checked="loginStartup.checked"
           :aria-disabled="changingStartup"
           @change="changeStartup"
-        />{{ t('Запускать oath.tools при входе в Windows') }}
+        />{{ t('Запускать эту копию oath.tools при входе в Windows') }}
       </label>
       <small v-if="loginStartup.available && loginStartup.failed" role="status">
         {{

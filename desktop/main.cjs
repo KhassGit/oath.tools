@@ -13,7 +13,7 @@ const { spawn } = require('node:child_process');
 const readline = require('node:readline');
 const path = require('node:path');
 const gameArt = require('./local-game-art.cjs');
-const { createLoginStartup } = require('./personal/loginStartup.cjs');
+const { createLoginStartup, isLoginStartupUninstall } = require('./personal/loginStartup.cjs');
 const { hasBuildLink, shouldRunStartupUpdate } = require('./personal/startupLaunch.cjs');
 protocol.registerSchemesAsPrivileged([
   { scheme: gameArt.scheme, privileges: { standard: true, secure: true } },
@@ -52,7 +52,17 @@ function reveal(window) {
     window.focus();
   }
 }
-if (!app.requestSingleInstanceLock()) app.quit();
+if (isLoginStartupUninstall(process.argv)) {
+  // Called by the per-user NSIS uninstaller before it removes this executable.
+  // Never run the updater, scanner or first-run UI for this internal command.
+  app
+    .whenReady()
+    .then(() => {
+      const { failed } = createLoginStartup(app, { testMode })(false);
+      app.exit(failed ? 1 : 0);
+    })
+    .catch(() => app.exit(1));
+} else if (!app.requestSingleInstanceLock()) app.quit();
 else {
   let dispatchLaunch;
   let pendingBuildLink;
