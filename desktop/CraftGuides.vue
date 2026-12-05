@@ -1618,13 +1618,14 @@ function dismissNav(event) {
           </p>
         </aside>
         <PatchArchiveComparison
-          v-if="showPatchHistory && archiveComparison"
-          :snapshot="archiveComparison"
-          :catalog="wikiDatabase"
-          :notes-pending="
-            !unseenPatchData &&
+          v-if="
+            showPatchHistory &&
+            archiveComparison &&
             !patchArticles.some((note) => archiveAppliesToArticle(archiveComparison, note))
           "
+          :snapshot="archiveComparison"
+          :catalog="wikiDatabase"
+          :notes-pending="!unseenPatchData"
           @read="follow"
         />
         <PatchHistory
