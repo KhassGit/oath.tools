@@ -8,10 +8,17 @@ let timer;
 const labels = {
   copy: ['Copy page link', 'Копировать ссылку', '复制页面链接', '페이지 링크 복사'],
   done: ['Link copied', 'Ссылка скопирована', '链接已复制', '링크를 복사했습니다'],
-  error: ['Could not copy link', 'Не удалось скопировать ссылку', '无法复制链接', '링크를 복사하지 못했습니다'],
+  error: [
+    'Could not copy link',
+    'Не удалось скопировать ссылку',
+    '无法复制链接',
+    '링크를 복사하지 못했습니다',
+  ],
 };
 const caption = computed(
-  () => labels[status.value || 'copy'][['en', 'ru', 'zh', 'ko'].indexOf(locale.value)] || labels.copy[0],
+  () =>
+    labels[status.value || 'copy'][['en', 'ru', 'zh', 'ko'].indexOf(locale.value)] ||
+    labels.copy[0],
 );
 async function copy() {
   clearTimeout(timer);
@@ -26,13 +33,7 @@ onUnmounted(() => clearTimeout(timer));
 </script>
 
 <template>
-  <button
-    class="copy-page-link"
-    type="button"
-    :title="caption"
-    :aria-label="caption"
-    @click="copy"
-  >
+  <button class="copy-page-link" type="button" :title="caption" :aria-label="caption" @click="copy">
     <span v-if="status" aria-hidden="true">{{ status === 'done' ? '✓' : '!' }}</span>
     <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
       <path
