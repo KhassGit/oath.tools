@@ -71,7 +71,7 @@
       "fragment": "Rune of the Jarl",
       "need": 3,
       "level": 170,
-      "from": 140
+      "from": 160
     }
   },
   "crystal_crasher": {
@@ -210,20 +210,8 @@
       "fragment": "Shard of the Void",
       "need": 3,
       "level": 170,
-      "from": 140
-    },
-    "rewards": [
-      {
-        "name": "Shard Of The Fourth Spark",
-        "oneIn": 60,
-        "level": 170
-      },
-      {
-        "name": "The Hollow Throne",
-        "oneIn": 60,
-        "level": 170
-      }
-    ]
+      "from": 160
+    }
   },
   "hydra": {
     "guardian": [
@@ -476,7 +464,7 @@
       "fragment": "Ember of the Tyrant",
       "need": 3,
       "level": 170,
-      "from": 140
+      "from": 160
     }
   },
   "lizard_ember": {
@@ -680,7 +668,7 @@
       "fragment": "Vial of the Regent",
       "need": 3,
       "level": 170,
-      "from": 140
+      "from": 160
     }
   },
   "hollow_knight": {
@@ -1013,46 +1001,7 @@
   "abomination_drowned": {
     "monster": ["Mangrove Shallows"]
   },
-  "last_jarl": {
-    "rewards": [
-      {
-        "name": "Aegis Of The Unbowed Saint",
-        "oneIn": 40,
-        "level": 170
-      },
-      {
-        "name": "The Avalanche Edict",
-        "oneIn": 60,
-        "level": 170
-      },
-      {
-        "name": "The Eighth Blade Ornament",
-        "oneIn": 60,
-        "level": 170
-      }
-    ]
-  },
-  "ash_tyrant": {
-    "rewards": [
-      {
-        "name": "The Twin Fletch Idol",
-        "oneIn": 60,
-        "level": 170
-      },
-      {
-        "name": "Ninth Hammer Shard",
-        "oneIn": 60,
-        "level": 170
-      }
-    ]
-  },
-  "blood_regent": {
-    "rewards": [
-      {
-        "name": "Sentence Of The Ninth Bell",
-        "oneIn": 60,
-        "level": 170
-      }
-    ]
-  }
+  "last_jarl": {},
+  "ash_tyrant": {},
+  "blood_regent": {}
 }

@@ -25,10 +25,22 @@ function numericConditions({ minRL, belowRL, minRT }) {
   return conditions;
 }
 
-export function buildDropRoutes(id, sourceLines, rates) {
+function pinnacleMode(rate, bossLocations) {
+  if (rate.file !== 'Rifts/pinnacle91.json') return [];
+  if (rate.belowRL) return ['Normal Pinnacle|Обычный Pinnacle'];
+  const summit = bossLocations[rate.source]?.uberNeedTier;
+  return [
+    'Uber Pinnacle|Uber Pinnacle',
+    ...(Number.isSafeInteger(summit) && summit > 0
+      ? [bin('Summit: clear RT ' + summit, 'Вершина: пройти RT ' + summit)]
+      : []),
+  ];
+}
+
+export function buildDropRoutes(id, sourceLines, rates, bossLocations = {}) {
   const fixed = rates.map((rate) => ({
     label: routeNames[rate.source] || rate.source,
-    conditions: numericConditions(rate),
+    conditions: [...numericConditions(rate), ...pinnacleMode(rate, bossLocations)],
     chance: rate.oneIn
       ? ratio(rate.oneIn)
       : bin(

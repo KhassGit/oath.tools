@@ -8,6 +8,8 @@ import MonsterScaling from './MonsterScaling.vue';
 import PinnacleLocation from './PinnacleLocation.vue';
 import RaidLocations from './RaidLocations.vue';
 import bossLocations from './bossLocations.json';
+import dropCatalog from './dropCatalog.json';
+import { pinnacleNamedRewards } from './pinnacleGuide.mjs';
 import FlaskPool from './FlaskPool.vue';
 import { defences } from './combatEntries';
 import { computed } from 'vue';
@@ -35,16 +37,17 @@ const displayStats = computed(() => {
   }
   return stats;
 });
-const pinnacle = computed(() => {
+const pinnacleLocation = computed(() => {
   const encounter = props.entry.encounter?.pinnacle;
-  const id = props.entry.keys;
-  const location = Object.values(bossLocations).find(
+  const id = props.entry.keys?.replace(/^g_/, '');
+  return Object.values(bossLocations).find(
     (row) =>
       row.alias &&
-      (row.fragment === encounter?.fragment ||
-        (props.entry.encounter?.rewards?.length &&
-          id === row.alias.toLowerCase().replaceAll(' ', '_'))),
+      (row.fragment === encounter?.fragment || id === row.alias.toLowerCase().replaceAll(' ', '_')),
   );
+});
+const pinnacle = computed(() => {
+  const location = pinnacleLocation.value;
   return location
     ? {
         level: location.unlock,
@@ -53,8 +56,11 @@ const pinnacle = computed(() => {
         fragment: location.fragment,
         land: location.land,
       }
-    : encounter;
+    : props.entry.encounter?.pinnacle;
 });
+const pinnacleRewards = computed(() =>
+  pinnacleNamedRewards(dropCatalog, pinnacleLocation.value?.alias),
+);
 const raidMaps = computed(() => {
   const zones = props.entry.encounter?.guardian || props.entry.encounter?.monster || [];
   const maps = new Map();
@@ -154,9 +160,9 @@ const labels = {
         :entry="entry"
         @read="$emit('read', $event)"
       />
-      <template v-if="entry.encounter.rewards?.length"
+      <template v-if="pinnacleRewards.length"
         ><h3>{{ msg('Pinnacle drops|Добыча вершинной битвы') }}</h3>
-        <p v-for="r in entry.encounter.rewards" :key="r.name">
+        <p v-for="r in pinnacleRewards" :key="r.id">
           <CraftKeywords :text="r.name" :current="entry" @read="$emit('read', $event)" /> · RL
           {{ r.level }}+ · 1/{{ r.oneIn }}
         </p></template

@@ -27,6 +27,23 @@ def boss_locations(data):
                 "signature": boss.get("SignatureUniques", []),
             }
     rules = read("pinnacle91.json")
+    try:
+        atlas_nodes = read("atlas_tree107.json")["Nodes"]
+    except (OSError, KeyError, ValueError):
+        atlas_nodes = []
+    reward_stats = {"Rarity", "GuardRolls", "GuardRares"}
+    pinnacle_atlas = []
+    for node in atlas_nodes:
+        effects = [
+            [effect["Stat"], effect["V"]]
+            for effect in node.get("Effects", [])
+            if effect.get("Where") == "pinnacle"
+            and effect.get("Stat") in reward_stats
+            and isinstance(effect.get("V"), (int, float))
+            and effect["V"] > 0
+        ]
+        if effects:
+            pinnacle_atlas.append({"name": node["Name"], "effects": effects})
     for boss in rules["Bosses"]:
         locations[boss["Title"]] = {
             "alias": boss["Id"].replace("_", " ").title(),
@@ -35,10 +52,15 @@ def boss_locations(data):
             "need": rules["Need"],
             "unlock": rules["UnlockLevel"],
             "fragmentLevel": rules["DropFromLevel"],
+            "fragmentChance": rules.get("FragChance"),
+            "fragmentEvery": rules.get("MilestoneEvery"),
+            "fragmentMilestoneFirst": rules.get("MilestoneFirst", False),
+            "atlasPinnacle": pinnacle_atlas,
             "own": boss["Own"],
             "chance": rules["OwnChance"],
             "uber": rules["UberOwnChance"],
             "uberLevel": rules["UberLevel"],
+            "uberNeedTier": rules.get("UberNeedTierNG"),
         }
     return locations
 

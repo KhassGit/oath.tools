@@ -1,0 +1,124 @@
+export const PINNACLE_ID = 'codex-c30_Steps_16_Text';
+
+export function pinnacleGuide(locations) {
+  const bosses = Object.entries(locations).filter(([, row]) => row.fragment && row.alias);
+  const rule = bosses[0]?.[1];
+  if (!rule) return {};
+  const level = rule.fragmentLevel;
+  const { need, unlock, fragmentChance, fragmentEvery, fragmentMilestoneFirst, atlasPinnacle } =
+    rule;
+  const regular = Number.isFinite(fragmentChance) ? Math.round(fragmentChance * 100) + '%' : null;
+  const guaranteed =
+    fragmentMilestoneFirst && Number.isSafeInteger(fragmentEvery) && fragmentEvery > 0;
+  const atlasLabels = {
+    Rarity: ['% increased item rarity', '% повышения редкости предметов'],
+    GuardRolls: [' extra loot roll(s)', ' доп. бросок добычи'],
+    GuardRares: [' extra rare item(s)', ' доп. редких предмета'],
+  };
+  const displayAtlas = () =>
+    (atlasPinnacle || []).map(({ name, effects }) => {
+      const [en, ru] = [0, 1].map((lang) =>
+        effects.map(([stat, value]) => '+' + value + atlasLabels[stat][lang]).join(', '),
+      );
+      return [name, en + '|' + ru];
+    });
+  const dropsEn = [
+    'Kill Riven Guardians from RL ' + level + '.',
+    regular && 'Regular kills, including repeats, have a ' + regular + ' base chance.',
+    guaranteed &&
+      'The first clear at each eligible level divisible by ' + fragmentEvery + ' guarantees one.',
+    'Pick up the fragment when it drops. Patch 104 also added fragments to Catacomb Guardians from RL 160; the same odds are not confirmed there.',
+  ];
+  const dropsRu = [
+    'Убивайте стражей Ривен с RL ' + level + '.',
+    regular && 'Базовый шанс на обычном убийстве, в том числе повторном: ' + regular + '.',
+    guaranteed &&
+      'Первое прохождение каждого подходящего уровня, кратного ' +
+        fragmentEvery +
+        ', гарантирует фрагмент.',
+    'Подберите выпавший фрагмент. В патче 104 фрагменты добавили и стражам Катакомб с RL 160; тот же шанс для них не подтверждён.',
+  ];
+  const table = displayAtlas();
+  return {
+    aliases: ['Pinnacle Fragments', 'Pinnacle bosses', 'Пиннакл', 'Фрагменты Вершины'],
+    headings: [
+      'Farm the fragments|Где фармить фрагменты',
+      'Open the fight|Как открыть бой',
+      'Atlas passives|Пассивки Атласа',
+      'Sigils|Сигилы',
+    ],
+    paragraphs: [
+      dropsEn.filter(Boolean).join(' ') + '|' + dropsRu.filter(Boolean).join(' '),
+      'At RL ' +
+        unlock +
+        ', select a map and click the Pinnacle node above the Catacombs gate. Use ' +
+        need +
+        ' fragments for that boss; the set is spent even if you lose.|С RL ' +
+        unlock +
+        ' выберите карту и нажмите узел Pinnacle над входом в Катакомбы. Нужно ' +
+        need +
+        ' фрагмента одного босса; набор тратится даже при поражении.',
+      'The Lords nodes listed below improve loot from the Pinnacle fight, not fragment farming.|Ниже приведены узлы The Lords для добычи с самого Pinnacle. Бонуса к фрагментам не подтверждено.',
+      'No direct fragment bonus is verified for Hoard or Fortune. Twin Guardians adds a second Guardian, but a separate fragment roll is unconfirmed. For fragments per hour, prioritize fast Guardian clears.|Прямой бонус к фрагментам от Hoard или Fortune не подтверждён. Twin Guardians добавляет второго стража, но отдельный бросок на фрагмент не подтверждён. Для фарма в час важнее быстро убивать стражей.',
+    ],
+    damageTables: [
+      {
+        group: 'bosses',
+        title: 'Boss fragments and arenas|Фрагменты и арены боссов',
+        headers: ['Boss|Босс', 'Fragment|Фрагмент', 'Arena|Арена'],
+        rows: bosses.map(([name, data]) => [name, data.fragment, data.land]),
+      },
+      ...(table.length
+        ? [
+            {
+              group: 'ruptures',
+              title: 'The Lords: Pinnacle loot|The Lords: добыча Pinnacle',
+              headers: ['Passive|Пассивка', 'Reward bonus|Бонус к наградам'],
+              rows: table,
+            },
+          ]
+        : []),
+    ],
+    related: ['summit-eighth-sigil-slot', 'rupture-sigils'],
+  };
+}
+
+export function updatePinnacleLessons(notes, locations) {
+  const rule = Object.values(locations).find((row) => row.fragment && row.alias);
+  if (!rule) return notes;
+  return notes.map(([label, text]) => {
+    if (/^RL \d+ · Pinnacle Fragments\b/.test(label))
+      return [
+        'RL ' + rule.fragmentLevel + ' · Pinnacle Fragments',
+        'Riven Guardians can drop Pinnacle Fragments from RL ' +
+          rule.fragmentLevel +
+          '. See The Pinnacle for sources and conditions.',
+      ];
+    if (/^RL \d+ · The Pinnacle\b/.test(label))
+      return [
+        'RL ' + rule.unlock + ' · The Pinnacle',
+        'Select a map card, then the Pinnacle node above the Catacombs gate. Bring ' +
+          rule.need +
+          ' fragments of one boss.',
+      ];
+    return [label, text];
+  });
+}
+
+export function pinnacleNamedRewards(catalog, alias) {
+  const source = alias?.toLowerCase().replaceAll(' ', '_');
+  if (!source) return [];
+  return catalog.flatMap((item) =>
+    (item.rates || [])
+      .filter(
+        (rate) =>
+          rate.source === source && rate.file === 'Items/chase_sources113.json' && rate.oneIn,
+      )
+      .map((rate) => ({
+        id: item.id,
+        name: item.name,
+        level: rate.minRL,
+        oneIn: rate.oneIn,
+      })),
+  );
+}

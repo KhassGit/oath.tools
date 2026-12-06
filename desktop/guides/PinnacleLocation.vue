@@ -35,7 +35,15 @@ const msg = (text) => translate(text, locale.value);
     </div>
     <div>
       <dt>{{ msg('Fragment source|Где собрать фрагменты') }}</dt>
-      <dd>{{ msg('Riven Guardians|Стражи Riven') }} · RL {{ pinnacle.from }}+</dd>
+      <dd>
+        {{ msg('Riven Guardians|Стражи Ривен') }} · RL {{ pinnacle.from }}+.
+        {{
+          msg(
+            'Catacomb Guardians at RL 160+ since Patch 104.|Стражи Катакомб с RL 160+, начиная с патча 104.',
+          )
+        }}
+        <CraftKeywords exact text="The Pinnacle" :current="entry" @read="$emit('read', $event)" />
+      </dd>
     </div>
   </dl>
 </template>
