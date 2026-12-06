@@ -13,6 +13,7 @@ EXPECTED = {
     "core-prismatic-ring": ("ct_poison_prismatic_ring", "", "Magic"),
     "sellswords-coat-of-the-adder": ("brigandine_chest_9", "", "Magic"),
     "emberforged-deepwarden-lantern": ("onyx_amulet", "deepwarden_lantern", "Unique"),
+    "archon-crown-comparison-replay": ("silk_helm_6", "", "Rare"),
 }
 
 
@@ -33,6 +34,12 @@ def verify(fixture_folder):
         )
         if not item or item[:3] != expected:
             raise ValueError(f"Packaged item identity check failed: {filename}")
+        if filename == "archon-crown-comparison-replay" and (
+            len(item[4]) != 6
+            or "+52 to Intelligence" not in item[4]
+            or item[5] != ["20% increased Mana Regeneration Rate"]
+        ):
+            raise ValueError("Packaged scanner dropped rare modifiers near comparison")
     payload = {"listings": [{"base": "onyx_amulet"}]}
     if (
         decode_market_json(brotli.compress(json.dumps(payload).encode()), "br")
