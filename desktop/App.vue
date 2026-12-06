@@ -1,4 +1,5 @@
 <script setup>
+import CopyPageLink from './CopyPageLink.vue';
 import ItemArtwork from './ItemArtwork.vue';
 import { localTime } from './localTime.mjs';
 import { matchesUnique } from './pricecheck/listingFilters.mjs';
@@ -288,6 +289,19 @@ function receive(data) {
   }
   receiveSearchEvent(data);
 }
+const shareRoute = computed(() => {
+  const league = window.oath.leagueState().marketLeague?.id;
+  const base = searchBase.value || item.value?.base;
+  const unique = item.value?.base === base ? item.value?.uid : '';
+  const rarity = item.value?.base === base ? item.value?.rarity : searchRarity.value;
+  return {
+    section: 'search',
+    ...(league ? { league } : {}),
+    ...(base ? { base } : {}),
+    ...(unique ? { unique } : {}),
+    ...(rarity ? { rarity } : {}),
+  };
+});
 onMounted(() => {
   window.oath.listen(receive);
   window.addEventListener('keydown', (e) => {
@@ -333,7 +347,7 @@ onMounted(() => {
         @click="favoritesOpen = !favoritesOpen"
       >
         ★</button
-      ><Settings :update-state="updateState" /><WindowActions /><button
+      ><CopyPageLink :route="shareRoute" /><Settings :update-state="updateState" /><WindowActions /><button
         class="aw-close"
         :title="t('Свернуть в трей')"
         :aria-label="t('Свернуть в трей')"
