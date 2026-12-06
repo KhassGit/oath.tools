@@ -1,6 +1,7 @@
 """Offline gate for the actual packaged scanner used by the installer."""
 
 import json
+import os
 from pathlib import Path
 
 import brotli
@@ -38,4 +39,9 @@ def verify(fixture_folder):
         != payload
     ):
         raise ValueError("Packaged Brotli market decoder check failed")
-    return {"pricecheck_bundle": "ok", "exports": len(EXPECTED)}
+    result = {"pricecheck_bundle": "ok", "exports": len(EXPECTED)}
+    if os.environ.get("OATH_CHECK_REPORT_OCR") == "1":
+        from report_bundle_fixture import verify_report_ocr
+
+        result["report_ocr_fixtures"] = verify_report_ocr(bases, uniques)
+    return result

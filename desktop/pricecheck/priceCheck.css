@@ -474,6 +474,33 @@
 
 .search-workspace .base-scope .socket-toggle,
 .range-pair,
+.scan-diagnostic {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: 0 12px 10px;
+  padding: 8px;
+  border: 1px solid #405463;
+  border-radius: 6px;
+  background: #192833;
+}
+.scan-diagnostic > small {
+  flex: 1 0 100%;
+  color: #b6cad6;
+}
+.scan-diagnostic > button {
+  min-height: 30px;
+  padding: 4px 10px;
+}
+.scan-report-status {
+  margin: 0 12px 6px;
+  padding: 6px 9px;
+  border-radius: 5px;
+  background: #202c38;
+  color: #d3e2ec;
+}
+
 .scan-state {
   display: flex;
   align-items: center;
