@@ -8,7 +8,7 @@ export const patch104 = {
     'Summary of the developer announcement and in-game Guide · Steam build 27176346|Сводка по посту разработчика и гайду в игре · сборка Steam 27176346|开发者公告与游戏内指南摘要 · Steam 构建 27176346|개발자 공지 및 게임 내 가이드 요약 · Steam 빌드 27176346',
   sections: [
     [
-      'Skill buffs|Усиления навыков|技能增强|스킬 상향',
+      'Buffs|Усиления|增强|상향',
       [
         'Ground Slam hits a broader cone and can gain up to 72% damage at gem level 15. Area increases widen all Slam cones. Cyclone gains up to 68% damage through gem level 13.|Ground Slam бьёт более широким конусом и на 15-м уровне камня получает до +72% урона. Зона действия расширяет конусы всех Slam. У Cyclone до +68% урона до 13-го уровня камня включительно.',
         'Iaido Thrust and Moonfall reach 2.7× and 2.8× their previous damage at gem level 20. Blade Vortex, Crescent Slash, Flurry and Thousand Cuts gain earlier damage.|На 20-м уровне камня Iaido Thrust и Moonfall наносят в 2,7 и 2,8 раза больше прежнего. Blade Vortex, Crescent Slash, Flurry и Thousand Cuts усилили на ранних уровнях.',
@@ -24,7 +24,7 @@ export const patch104 = {
       ],
     ],
     [
-      'Nerfs and enemy damage|Ослабления и урон врагов|削弱与敌人伤害|하향 및 적 피해',
+      'Nerfs|Ослабления|削弱|하향',
       [
         'Judgement is weaker at gem levels 8–14 but gains 13% from level 20 onward. The Primal Long Battery belt grants 8% totem speed instead of 18%.|Judgement слабее на уровнях камня 8–14, но получает +13% урона с 20-го. Primal-версия The Long Battery теперь даёт 8% скорости тотемов вместо 18%.',
         'Zelkor Witchroot and Zelkor Root Mage bolts hit for about half their old damage. Volatile rare death bursts deal about 25% less damage.|Снаряды Zelkor Witchroot и Zelkor Root Mage бьют примерно вдвое слабее. Посмертные взрывы Volatile-редких монстров наносят примерно на 25% меньше урона.',
@@ -38,7 +38,7 @@ export const patch104 = {
       ],
     ],
     [
-      'Fixes and interface|Исправления и интерфейс|修复与界面|수정 및 UI',
+      'Fixes|Исправления|修复|수정',
       [
         'Trigger chains stagger their casts to reduce stutter. The gem shop uses bigger tiles and displays prices on hover. The smaller Oathstone Cube can Transmute in one click.|Заклинания длинных цепочек срабатывают с небольшим интервалом, чтобы игра меньше дёргалась. В магазине камней плитки крупнее, цены видны при наведении. Oathstone Cube стал компактнее, а Transmute работает в один клик.',
         'Fixed incorrect item ranges, Forge overlap and a stash bottom-row issue. The death screen points out a resistance below its cap, and potion tooltips display remaining charges.|Починили неверные диапазоны предметов, перекрытие карточки кузницей и нижний ряд тайника. Экран смерти указывает сопротивление ниже капа, а подсказка зелья показывает заряды.',
