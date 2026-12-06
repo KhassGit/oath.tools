@@ -267,6 +267,7 @@ function receive(data) {
       base: data.base,
       rolls: data.rolls,
       warnings: data.scanWarnings,
+      diagnostics: data.kind === 'unreadable' ? scanDiagnostics(data, data.appVersion) : '',
     };
   }
   if (data.kind === 'unreadable') scanFailure.value = data;
@@ -689,11 +690,7 @@ onMounted(() => {
                 </div>
               </details>
               <div class="mod-search-action">
-                <button
-                  class="game-primary"
-                  :disabled="gamePending || item.catalogStale"
-                  @click="windowGameSearch"
-                >
+                <button class="game-primary" :disabled="gamePending" @click="windowGameSearch">
                   <svg
                     aria-hidden="true"
                     viewBox="0 0 24 24"
@@ -705,7 +702,14 @@ onMounted(() => {
                   >
                     <circle cx="10" cy="10" r="6" />
                     <path d="m15 15 6 6" /></svg
-                  >{{ t('Искать на рынке игры') }} <small class="beta-label">Beta</small>
+                  >{{
+                    item.catalogStale
+                      ? locale === 'ru'
+                        ? 'Искать только по названию'
+                        : 'Search by item name only'
+                      : t('Искать на рынке игры')
+                  }}
+                  <small class="beta-label">Beta</small>
                 </button>
                 <small
                   v-if="gameNotice"

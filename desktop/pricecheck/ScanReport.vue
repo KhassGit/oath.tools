@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import { scanIssueDraft } from './scanDiagnostics.mjs';
 import { t } from '../locale';
 defineEmits(['close']);
 const props = defineProps({ scan: { type: Object, default: undefined } });
@@ -7,21 +8,11 @@ const expected = ref(''),
   busy = ref(false),
   error = ref(false);
 async function submit() {
-  if (!expected.value.trim() || busy.value) return;
+  if ((!expected.value.trim() && !props.scan.diagnostics) || busy.value) return;
   busy.value = true;
   error.value = false;
   try {
-    await window.oath.reportScan({
-      title: props.scan.title || expected.value,
-      body: [
-        'Expected: ' + expected.value.trim(),
-        'Detected: ' + (props.scan.title || 'Unrecognized'),
-        'Base: ' + (props.scan.base || '—'),
-        'Matched rolls: ' + JSON.stringify(props.scan.rolls || {}),
-      ]
-        .join('\n')
-        .slice(0, 3500),
-    });
+    await window.oath.reportScan(scanIssueDraft(props.scan, expected.value));
   } catch {
     error.value = true;
   } finally {
@@ -45,7 +36,7 @@ async function submit() {
         >{{ t('Какой предмет или мод должен был определиться?')
         }}<input v-model="expected" maxlength="240"
       /></label>
-      <button class="ui-primary" :disabled="!expected.trim() || busy">
+      <button class="ui-primary" :disabled="(!expected.trim() && !scan.diagnostics) || busy">
         {{ t('Открыть черновик GitHub') }}
       </button>
       <small v-if="error">{{ t('Не удалось открыть отчёт. Попробуй ещё раз.') }}</small>

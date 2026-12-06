@@ -1103,7 +1103,8 @@ def main():
             if k == "status":
                 emit("status", message=v)
             if k == "command" and v.get("type") == "game-search":
-                if current and (current[-1] or modifier_catalog_stale()):
+                stale = (current and current[-1]) or modifier_catalog_stale()
+                if stale and (v.get("mods") or v.get("submit") is True):
                     emit(
                         "game-search-result",
                         requestId=v.get("requestId"),
