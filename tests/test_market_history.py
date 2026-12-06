@@ -160,6 +160,47 @@ class MarketHistory(unittest.TestCase):
             "unchanged",
         )
 
+    def test_recovery_waits_for_a_missed_attempt_and_keeps_unchanged_quotes(self):
+        started = dt.datetime.fromisoformat(NEW)
+        self.fetch.side_effect = [index(), page()]
+        self.assertEqual(history.collect_scheduled(self.folder, LEAGUE, started), 0)
+        files = {
+            path: path.read_bytes() for path in self.folder.rglob("*") if path.is_file()
+        }
+
+        self.fetch.reset_mock()
+        self.assertEqual(
+            history.collect_scheduled(
+                self.folder,
+                LEAGUE,
+                started + dt.timedelta(minutes=14, seconds=59),
+                recovery=True,
+            ),
+            0,
+        )
+        self.fetch.assert_not_called()
+        self.assertEqual({path: path.read_bytes() for path in files}, files)
+
+        self.fetch.side_effect = [index()]
+        self.assertEqual(
+            history.collect_scheduled(
+                self.folder,
+                LEAGUE,
+                started + dt.timedelta(minutes=15),
+                recovery=True,
+            ),
+            0,
+        )
+        self.fetch.assert_called_once_with(f"market/{LEAGUE}/index.json")
+        self.assertEqual(
+            (self.folder / "history.json").read_bytes(),
+            files[self.folder / "history.json"],
+        )
+        self.assertEqual(
+            json.loads((self.folder / history.STATE_FILE).read_bytes())["status"],
+            "unchanged",
+        )
+
     def test_429_cooldown_survives_next_job_and_preserves_every_quote_file(self):
         started = dt.datetime.fromisoformat(NEW)
         received = started + dt.timedelta(seconds=25)
@@ -186,16 +227,21 @@ class MarketHistory(unittest.TestCase):
         self.assertEqual(state["notBefore"], retry_at.isoformat())
         self.sleep.assert_not_called()
         self.fetch.reset_mock()
-        self.assertEqual(
-            history.collect_scheduled(
-                self.folder, LEAGUE, retry_at - dt.timedelta(seconds=1)
-            ),
-            0,
-        )
-        self.fetch.assert_not_called()
+        for recovery in (False, True):
+            with self.subTest(recovery=recovery):
+                self.assertEqual(
+                    history.collect_scheduled(
+                        self.folder,
+                        LEAGUE,
+                        retry_at - dt.timedelta(seconds=1),
+                        recovery=recovery,
+                    ),
+                    0,
+                )
+                self.fetch.assert_not_called()
         self.fetch.side_effect = [index(files=[])]
         self.assertEqual(
-            history.collect_scheduled(self.folder, LEAGUE, retry_at),
+            history.collect_scheduled(self.folder, LEAGUE, retry_at, recovery=True),
             0,
         )
         self.fetch.assert_called_once_with(f"market/{LEAGUE}/index.json")
