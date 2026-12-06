@@ -143,7 +143,8 @@ test('Patch 104 drop cards separate exact boss rolls, Oathborn, and event condit
 test('Pinnacle cards and search read current installed rules rather than old Codex copy', () => {
   const page = byId.get('codex-c30_Steps_16_Text');
   assert.match(page.paragraphs[0], /RL 160.*33%.*divisible by 5/);
-  assert.match(page.paragraphs[0], /Catacomb Guardians from RL 160/);
+  assert.doesNotMatch(page.paragraphs[0], /Catacomb/);
+  assert.match(page.paragraphs[4], /Patch 104.*Catacomb Guardians at RL 160/);
   assert.match(page.paragraphs[1], /RL 170.*3 fragments/);
   assert.match(page.paragraphs[3], /Twin Guardians.*unconfirmed/);
   assert.deepEqual(
@@ -210,4 +211,24 @@ test('The Pinnacle uses linked unique rows with mode, requirement and chance', (
   assert.match(shard[3], /1 in 300.*eligible kill/);
   assert.equal(rowsFor('oathborn_stride_of_the_first_oath').length, 0);
   assert.ok([...table.targets.values()].every((id) => byId.get(id)?.uniqueId));
+});
+
+test('Riven Lords show exact variant rows and a separate Primal pool roll', () => {
+  const page = findGuides(database, 'bosses', 'rivenLords', 'Riven Lords')[0];
+  const table = page.damageTables[0];
+  assert.equal(table.rows.length, 25);
+  assert.equal(table.targets.size, 25);
+  assert.ok(table.rows.every((row) => row[1].startsWith('Rupture Level 150+|')));
+  assert.ok(table.rows.every((row) => byId.get(table.targets.get(row))?.uniqueId));
+  assert.equal(table.rows.filter((row) => row[0].startsWith('The Split Aspect')).length, 7);
+  assert.equal(
+    table.rows.filter((row) => row[0].startsWith('Oathstone of the Nameless King')).length,
+    15,
+  );
+  assert.match(table.rows.find((row) => row[0] === 'The Oath Unspoken')[2], /1 in 1,410/);
+  assert.match(
+    page.paragraphs[0],
+    /8% chance to roll the Primal pool.*not the chance of any individual item/,
+  );
+  assert.ok(!table.rows.some((row) => row[2].includes('8%')));
 });

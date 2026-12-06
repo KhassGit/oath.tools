@@ -73,15 +73,33 @@ export function pinnacleLootTable(items, locations) {
     // Catalog rate labels can use a short form without the definite article.
     names.set(name.replace(/^The /, '').split(',')[0], name);
   }
+  return encounterLootTable(
+    items,
+    'Pinnacle unique drops|Добыча Pinnacle|巅峰暗金掉落|피너클 고유 아이템 드롭',
+    (route) => names.get(route.label),
+    true,
+  );
+}
+
+export function rivenLordLootTable(items) {
+  return encounterLootTable(
+    items,
+    'Riven Lord drops|Добыча с Владык Ривен|裂隙领主掉落|리븐 군주 드롭',
+    (route) => route.label === 'Riven Lord' && route.chance,
+    false,
+  );
+}
+
+function encounterLootTable(items, title, source, showBoss) {
   const targets = new Map();
   for (const item of items) {
     const seen = new Set();
     for (const route of item.dropRoutes || []) {
-      const boss = names.get(route.label);
+      const boss = source(route);
       if (!boss) continue;
       const row = [
         item.title,
-        boss,
+        ...(showBoss ? [boss] : []),
         localize(route.conditions || [], ' · ') || '—',
         localize([route.chance, route.unit], ' · ') || '—',
       ];
@@ -93,10 +111,10 @@ export function pinnacleLootTable(items, locations) {
   }
   return {
     group: 'uniqueItems',
-    title: 'Pinnacle unique drops|Добыча Pinnacle|巅峰暗金掉落|피너클 고유 아이템 드롭',
+    title,
     headers: [
       'Unique|Уникальный предмет|暗金物品|고유 아이템',
-      'Boss|Босс|首领|보스',
+      ...(showBoss ? ['Boss|Босс|首领|보스'] : []),
       'Conditions|Условия|条件|조건',
       'Chance|Шанс|概率|확률',
     ],

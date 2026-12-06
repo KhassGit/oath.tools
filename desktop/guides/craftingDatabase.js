@@ -20,7 +20,13 @@ import dropCatalog from './dropCatalog.json';
 import { namedDropExamples } from './namedDropExamples.mjs';
 import bossLocations from './bossLocations.json';
 import { PINNACLE_ID, pinnacleGuide, updatePinnacleLessons } from './pinnacleGuide.mjs';
-import { GATE_BOSSES_ID, RIVEN_LORDS_ID, gateBossGuide, pinnacleLootTable } from './bossGuides.mjs';
+import {
+  GATE_BOSSES_ID,
+  RIVEN_LORDS_ID,
+  gateBossGuide,
+  pinnacleLootTable,
+  rivenLordLootTable,
+} from './bossGuides.mjs';
 import sockets from './socketItems.json';
 import cubeItems from './cubeItems.json';
 import uniqueDrops from '../uniqueDrops.json';
@@ -807,6 +813,23 @@ if (pinnacleTable.rows.length) {
     ...database.filter((page) => page.pinnacle).map((page) => page.id),
   ];
 }
+
+const rivenLordOverview = database.find((page) => page.id === RIVEN_LORDS_ID);
+const lordLoot = rivenLordLootTable(uniquePages.values());
+if (lordLoot.rows.length) rivenLordOverview.damageTables = [lordLoot];
+if (Number.isFinite(bossRewards.lordPrimal)) {
+  const poolChance = (lang) =>
+    bossRewards.lordPrimal.toLocaleString(lang, { style: 'percent', maximumFractionDigits: 4 });
+  rivenLordOverview.headings = ['Primal pool|Пул Primal|Primal 掉落池|Primal 드롭 풀'];
+  rivenLordOverview.paragraphs = [
+    'Each Riven Lord has a ' +
+      poolChance('en') +
+      ' chance to roll the Primal pool. That is not the chance of any individual item. The table lists separately verified odds per eligible kill.|У каждого Владыки Ривен шанс ' +
+      poolChance('ru') +
+      ' на бросок по пулу Primal. Это не шанс выпадения конкретного предмета. В таблице отдельно показаны подтверждённые шансы за подходящее убийство.',
+  ];
+}
+rivenLordOverview.related = [...(rivenLordOverview.related || []), 'riven-atlas', GATE_BOSSES_ID];
 
 const rewardConditions = {
   jackpot: ['jackpot', 'джекпот', '大奖', '잭팟'],
