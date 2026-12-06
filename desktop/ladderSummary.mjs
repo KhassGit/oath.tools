@@ -2,6 +2,7 @@ import { compareRuptureProgress } from './ladderProgress.mjs';
 
 export function summarizeLadder(heroes) {
   const summary = { ranked: 0, deepest: null, guardianDps: null, simDps: null, ehp: null };
+  const leaders = { guardianDps: null, simDps: null, ehp: null };
   for (const hero of heroes) {
     if (!Number.isInteger(hero.rupture_level) || hero.rupture_level <= 0) continue;
     summary.ranked++;
@@ -14,8 +15,11 @@ export function summarizeLadder(heroes) {
       ['ehp', 'ehp'],
     ]) {
       const value = hero[key];
-      if (Number.isFinite(value) && value > (summary[metric] ?? 0)) summary[metric] = value;
+      if (Number.isFinite(value) && value > (summary[metric] ?? 0)) {
+        summary[metric] = value;
+        leaders[metric] = hero;
+      }
     }
   }
-  return summary;
+  return { ...summary, leaders };
 }
