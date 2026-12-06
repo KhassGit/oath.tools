@@ -11,7 +11,7 @@ import { gameEntries } from './guides/gameIndex';
 import LadderTooltip from './LadderTooltip.vue';
 import { fossilCells, placeIdols } from './ladderIdols.mjs';
 import { compareRuptureProgress, formatRuptureProgress } from './ladderProgress.mjs';
-import { summarizeLadder } from './ladderSummary.mjs';
+import { summarizeClasses, summarizeLadder } from './ladderSummary.mjs';
 import { classRank, compareClassRanks, publishedCharacterName } from './ladderIdentity.mjs';
 import { simContextState, withSimSource } from './ladderSimSource.mjs';
 import { treeVersion } from './ladderTreeSource.mjs';
@@ -846,16 +846,7 @@ function icon(kind, id) {
       '%',
   };
 }
-const classShares = computed(() =>
-  art.class.order
-    .map((id) => ({
-      id,
-      share: heroes.value.length
-        ? (100 * heroes.value.filter((h) => h.class === id).length) / heroes.value.length
-        : 0,
-    }))
-    .sort((a, b) => b.share - a.share),
-);
+const classShares = computed(() => summarizeClasses(filteredHeroes.value, art.class.order));
 const historical = computed(() => {
   const found = new Map(),
     cutoff = new Date();
@@ -1247,10 +1238,11 @@ function shortStamp(value) {
             v-for="c in classShares"
             :key="c.id"
             :aria-pressed="cls === c.id"
+            :title="fmt(c.count) + ' / ' + fmt(filteredHeroes.length)"
             @click="cls = cls === c.id ? '' : c.id"
           >
             <i :style="icon('class', c.id)"></i><strong>{{ c.id }}</strong
-            ><small>{{ fmt(c.share) }}%</small>
+            ><small>{{ c.share == null ? '—' : fmt(c.share) + '%' }}</small>
           </button>
         </div>
       </details>
