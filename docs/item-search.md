@@ -21,7 +21,7 @@ Hover a seller's row to inspect its item, base, implicits, rolls and available t
 ## When a price check doesn't open or match
 
 - **Nothing opened:** Return to Broken Oath, hover the next item and press the capture key once. Press **Ctrl+Shift+D** to reopen a hidden Price Check window; that shortcut doesn't scan a new item. Check **Settings → Shortcuts** if your key was changed or is unavailable.
-- **The item wasn't recognized:** Check that its in-game description is in English. Hover and retry, or choose the base or exact unique manually. Use **Report a scan issue** if the item is repeatedly misread.
+- **The item wasn't recognized:** Check that its in-game description is in English. Hover and retry, or choose the base or exact unique manually. Select **Report a problem** to send the recognized base or unique and a short diagnostic privately, with no form. If oath.tools still cannot identify the item, it asks you to scan again instead of sending a blank report. It does not send the clipboard text or a screenshot.
 - **No price appeared:** If you see **No matching listings in this snapshot**, check the league, filters, and currency. If the app says the API capped the snapshot, other listings may exist. Never treat any of these as a zero price or evidence of a sale.
 
 If Steam updates the game while oath.tools is open, Price Check keeps recognizing known items but stops applying modifier filters from the old tables. Once Steam reports the update complete and the new tables pass validation, scan the item again to use the new ranges. You don't need to restart oath.tools. If the patch changes the table format or a range can't be verified, use the value shown on the item rather than assuming an old tier range still applies.
