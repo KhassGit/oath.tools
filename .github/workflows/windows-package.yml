@@ -38,6 +38,8 @@ jobs:
       - name: Check project
         run: npm run check
       - name: Build Windows packages from the reviewed bundled data
+        env:
+          OATH_CHECK_REPORT_OCR: "1"
         run: ./scripts/build.ps1
       - name: Verify the five Windows release assets
         run: |

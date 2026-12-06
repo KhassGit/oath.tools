@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scanner"))
 
-from report_identity import tooltip_identity
+from report_identity import report_image_identity, tooltip_identity
 
 BASES = {"cinderstone_ring": "Cinderstone Ring", "onyx_amulet": "Onyx Amulet"}
 UNIQUES = {
@@ -29,6 +29,22 @@ def forged():
 class ReportIdentity(unittest.TestCase):
     def identify(self, lines):
         return tooltip_identity(lines, BASES, UNIQUES)
+
+    def test_report_image_passes_png_in_memory_to_the_identity_parser(self):
+        class Fixture:
+            def save(self, stream, *, format):
+                self.format = format
+                stream.write(b"synthetic-pixels")
+
+        image = Fixture()
+
+        def recognize(*, png):
+            self.assertEqual(png, b"synthetic-pixels")
+            return forged()
+
+        item = report_image_identity(image, recognize, BASES, UNIQUES)
+        self.assertEqual(image.format, "PNG")
+        self.assertEqual(item["title"], "Emberforged Pyreheart Signet")
 
     def test_exact_forged_variant_is_preserved(self):
         item = self.identify(forged())

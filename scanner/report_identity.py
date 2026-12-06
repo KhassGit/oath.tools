@@ -1,5 +1,6 @@
 """Strict, local-only item identity for diagnosing failed clipboard scans."""
 
+import io
 import re
 from collections import defaultdict
 
@@ -78,3 +79,10 @@ def tooltip_identity(lines, bases, uniques):
         "title": prefix + (uniques[uid][0] if uid else ""),
         "source": "ocr",
     }
+
+
+def report_image_identity(image, recognize, bases, uniques):
+    """Recognize only item identity from an in-memory tooltip image."""
+    with io.BytesIO() as png:
+        image.save(png, format="PNG")
+        return tooltip_identity(recognize(png=png.getvalue()), bases, uniques)

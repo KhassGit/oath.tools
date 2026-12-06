@@ -58,7 +58,7 @@ from currency_quotes import exchange_rates, silver_price
 from hud_market import hud_market
 from market_transport import next_refresh_at
 from recent_market_lots import RecentMarketLots
-from report_identity import tooltip_identity
+from report_identity import report_image_identity
 from riven_growth import growth_source
 from zoom_ocr import enlarged_tooltip_lines
 
@@ -864,10 +864,9 @@ def capture():
         identity = {}
         if report_image is not None:
             try:
-                with report_image, io.BytesIO() as png:
-                    report_image.save(png, format="PNG")
-                    identity = tooltip_identity(
-                        p.recognize(png=png.getvalue()), p.BASE, p.UNIQUE
+                with report_image:
+                    identity = report_image_identity(
+                        report_image, p.recognize, p.BASE, p.UNIQUE
                     )
             except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired):
                 pass
