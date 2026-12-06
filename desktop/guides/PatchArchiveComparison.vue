@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { locale } from '../locale';
 import PatchValues from './PatchValues.vue';
+import CraftKeywords from './CraftKeywords.vue';
 import EntryArt from './EntryArt.vue';
 import { translate } from './catalog.mjs';
 import { patchArchiveImpact, patchArchiveImpactLabel } from './patchArchiveImpact.mjs';
@@ -169,7 +170,19 @@ async function copySource(url) {
           </span>
         </div>
         <div class="patch-change-measure">
-          <span>{{ row.field }}</span>
+          <span>
+            <CraftKeywords
+              v-if="
+                row.table === 'skills' &&
+                row.file === 'skills.json' &&
+                row.field === 'Effectiveness'
+              "
+              :text="row.field"
+              exact
+              @read="$emit('read', $event)"
+            />
+            <template v-else>{{ row.field }}</template>
+          </span>
           <PatchValues :before="row.before" :after="row.after" />
         </div>
       </article>

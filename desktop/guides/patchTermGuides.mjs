@@ -1,6 +1,23 @@
 // Evidence: Patch 102 in-game Guide; Rifts/biomes.json, variants[fire_gnome].SubThemes.
 export const patchTermGuides = [
   {
+    id: 'weapon-damage-effectiveness',
+    category: 'codex',
+    group: 'glossary',
+    title: 'Weapon damage multiplier|Множитель урона оружия|武器伤害倍率|무기 피해 배율',
+    aliases: ['Effectiveness', 'Эффективность'],
+    keys: 'weapon damage skill coefficient множитель урона оружия коэффициент Blade Vortex Patch 104',
+    imageSrc: './mechanics/world.webp',
+    headings: [
+      'What it means|Что это значит|含义|의미',
+      'Example: Blade Vortex|Пример: Blade Vortex|示例：Blade Vortex|예시: Blade Vortex',
+    ],
+    paragraphs: [
+      'Effectiveness is the skill coefficient applied to its weapon damage component. A value of 1 means 100% of that component, not 100% more damage. It is not the final damage of a hit or the damage per second.|Effectiveness показывает, какую долю урона оружия берёт навык. 1 = 100% этой составляющей, а не +100% урона. Это не итоговый урон удара и не DPS.|Effectiveness 是技能对武器伤害部分使用的系数。1 表示该部分的 100%，不是额外增加 100% 伤害。它不是最终单次伤害或每秒伤害。|Effectiveness는 스킬의 무기 피해 부분에 적용되는 배율입니다. 1은 해당 부분의 100%이며 피해 100% 증가가 아닙니다. 최종 타격 피해나 초당 피해가 아닙니다.',
+      'From Patch 103 to 104, the Blade Vortex table value rose from 2.3054× to 3.45×. That is about a 49.6% increase in this coefficient alone. It does not show the full gem-level curve or how much the build gained in combat.|С Patch 103 на 104 значение Blade Vortex в таблице выросло с 2,3054× до 3,45×. Это примерно +49,6% к самому коэффициенту, а не прирост DPS. По нему одному нельзя судить о росте урона по уровням камня или в бою.|从补丁 103 到 104，Blade Vortex 的表中系数从 2.3054 倍升至 3.45 倍；仅该系数提高约 49.6%。它不代表完整的宝石等级曲线或实战伤害增幅。|패치 103에서 104로 바뀌면서 Blade Vortex의 표 배율은 2.3054배에서 3.45배로 올랐습니다. 배율만 약 49.6% 증가한 것입니다. 젬 레벨별 변화나 실제 전투 피해 증가량은 이 값만으로 알 수 없습니다.',
+    ],
+  },
+  {
     id: 'cogfall-yards',
     category: 'mechanics',
     group: 'ruptures',

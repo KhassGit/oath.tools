@@ -31,7 +31,8 @@ test('patch links resolve full names to exact articles and leave unresolved term
 });
 
 test('both articles are independently searchable and evidence limits remain visible', () => {
-  const [yards, atlas] = patchTermGuides;
+  const yards = patchTermGuides.find((entry) => entry.id === 'cogfall-yards');
+  const atlas = patchTermGuides.find((entry) => entry.id === 'riven-atlas');
   assert.equal(
     findGuides([...patchNotes, ...patchTermGuides], '', '', 'The Cogfall Yards')[0],
     yards,
@@ -130,4 +131,13 @@ test('colliding names are not guessed and common stand-alone statistics are not 
     ),
   );
   assert.equal(patchTermSegments('Winter Orb', [long])[1].entry, long);
+});
+
+test('Effectiveness and its player-facing label find the same glossary entry', () => {
+  const keyword = patchTermGuides.find((entry) => entry.id === 'weapon-damage-effectiveness');
+  for (const word of ['Effectiveness', 'Weapon damage multiplier', 'Множитель урона оружия']) {
+    assert.equal(findGuides(patchTermGuides, '', '', word)[0], keyword);
+  }
+  assert.match(keyword.paragraphs[1], /2\.3054× to 3\.45×/);
+  assert.match(keyword.paragraphs[1], /49\.6% increase in this coefficient alone/);
 });

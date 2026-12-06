@@ -199,7 +199,16 @@ const labels = {
         :key="key"
         :class="{ collection: Array.isArray(value) }"
       >
-        <dt>{{ msg(labels[key] || key) }}</dt>
+        <dt>
+          <CraftKeywords
+            v-if="key === 'Effectiveness' && entry.category === 'gems'"
+            :text="msg(labels[key])"
+            :current="entry"
+            exact
+            @read="$emit('read', $event)"
+          />
+          <template v-else>{{ msg(labels[key] || key) }}</template>
+        </dt>
         <dd v-if="Array.isArray(value)" class="stat-options">
           <span v-for="option in value" :key="option">{{
             String(option).replace(/([a-z])([A-Z])/g, '$1 $2')
