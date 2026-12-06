@@ -439,7 +439,7 @@ onMounted(() => {
                 {{
                   t(
                     item.catalogStale
-                      ? 'Таблицы игры изменились. Перезапусти oath.tools, чтобы обновить тиры.'
+                      ? 'Каталог модов не подтверждён для этой проверки. Проверь предмет снова после обновления игры.'
                       : 'Предмет распознан. Из-за формата или версии каталога моды не применены автоматически.',
                   )
                 }}
@@ -641,7 +641,11 @@ onMounted(() => {
                 </div>
               </details>
               <div class="mod-search-action">
-                <button class="game-primary" :disabled="gamePending" @click="windowGameSearch">
+                <button
+                  class="game-primary"
+                  :disabled="gamePending || item.catalogStale"
+                  @click="windowGameSearch"
+                >
                   <svg
                     aria-hidden="true"
                     viewBox="0 0 24 24"

@@ -15,6 +15,7 @@ export function createScanHandler({
   resolveItem,
   preserveTrade,
   resetForItem,
+  invalidateModifierFilters,
 }) {
   return function receiveSearchEvent(data) {
     if (data.kind === 'scanning') {
@@ -66,6 +67,8 @@ export function createScanHandler({
       previous?.source === 'trade' && data.source === 'trade' && preserveTrade?.();
     item.value = data;
     mods.value = scannedModifiers(data, mods.value);
+    if (data.catalogStale && !previous?.catalogStale && data.background)
+      invalidateModifierFilters();
     if (!data.background && !continuingTrade) resetForItem(data);
   };
 }

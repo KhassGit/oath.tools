@@ -164,6 +164,69 @@ class ItemIdentity(unittest.TestCase):
         self.assertTrue(catalog.catalog_is_current())
         self.assertEqual(catalog.AFFIX_DEFS["fixture_life"]["Tiers"][0]["Max"], 500)
 
+    def test_steam_paused_download_never_activates_mixed_tables(self):
+        apps = self.home / "steamapps"
+        self.folder = apps / "common/Broken Oath/BrokenOath/Data/Items"
+        self.folder.mkdir(parents=True)
+        self.enterContext(patch.object(catalog, "item_dir", return_value=self.folder))
+        manifest = apps / "appmanifest_5452900.acf"
+
+        def report(build, state):
+            manifest.write_text(
+                f'"installdir" "Broken Oath"\n"buildid" "{build}"\n"StateFlags" "{state}"\n'
+            )
+
+        report(20, 4)
+        self.write_catalog("Old Hide Coat", "Original Warden")
+        catalog.load()
+        self.assertTrue(catalog.catalog_is_current())
+        reload = catalog.CatalogReload()
+        report(20, 1026)
+        self.write_catalog("New Hide Coat", "Restyled Warden", high=44)
+        self.assertFalse(catalog.catalog_is_current())
+        self.assertIsNone(reload.poll(0))
+        self.assertIsNone(reload.poll(600))
+        self.assertEqual(catalog.AFFIX_DEFS["fixture_life"]["Tiers"][0]["Max"], 25)
+        report(21, 4)
+        self.assertIsNone(reload.poll(601))
+        self.assertIsNone(reload.poll(602))
+        self.assertIsNone(reload.poll(603, can_replace=False))
+        recovered = reload.poll(604)
+        self.assertEqual(recovered[0]["fixture_coat"], "New Hide Coat")
+        self.assertTrue(catalog.catalog_is_current())
+        self.assertEqual(catalog.AFFIX_DEFS["fixture_life"]["Tiers"][0]["Max"], 44)
+        self.assertIsNone(reload.poll(620))
+
+    def test_hot_reload_rejects_bad_tier_preserves_identity_and_retries_after_repair(
+        self,
+    ):
+        self.write_catalog("Old Hide Coat", "Original Warden")
+        catalog.load()
+        affixes = self.folder / "affixes.json"
+        old = json.loads(affixes.read_text())
+        old["affixes"][0]["Tiers"] = [{"Min": 1, "Max": 20, "Min2": 1}]
+        affixes.write_text(json.dumps(old))
+        reload = catalog.CatalogReload()
+        self.assertIsNone(reload.poll(0))
+        self.assertIsNone(reload.poll(3))
+        self.assertFalse(catalog.catalog_is_current())
+        self.assertEqual(catalog.BASE_NAME_ALIASES["fixture_coat"], {"Old Hide Coat"})
+        self.assertEqual(catalog.AFFIX_DEFS["fixture_life"]["Tiers"][0]["Max"], 25)
+        self.write_catalog("New Hide Coat", "Restyled Warden", high=40)
+        self.assertIsNone(reload.poll(3.1))
+        self.assertIsNotNone(reload.poll(5.2))
+        self.assertTrue(catalog.catalog_is_current())
+
+    def test_hot_reload_recovers_when_no_game_catalog_was_available_at_start(self):
+        catalog.load()
+        self.assertFalse(catalog.catalog_is_current())
+        reload = catalog.CatalogReload()
+        self.assertIsNone(reload.poll(100))
+        self.write_catalog("Fresh Hide Coat", "Warden", high=42)
+        self.assertIsNone(reload.poll(101))
+        self.assertIsNotNone(reload.poll(103))
+        self.assertTrue(catalog.catalog_is_current())
+
     def test_unknown_history_schema_uses_bundled_identity_without_guessing(self):
         self.saved.parent.mkdir()
         self.saved.write_text(

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createScanHandler } from '../pricecheck/scanEvents.js';
 import {
   priceByIdentity,
   scannedModifiers,
@@ -115,4 +116,36 @@ test('premium defaults are limited to confirmed grade and keep T0 precedence', (
   selectInitialPriceCheckRules([riven, top], { rarity: 'Rare', baseGrade: 95 });
   assert.equal(riven.exactTier, true);
   assert.equal(top.disabled, true);
+});
+
+test('a stale catalog invalidates only modifier filters on the displayed scan', () => {
+  const item = { value: { base: 'coat', uid: '' } };
+  const mods = { value: [] };
+  let reset = 0;
+  let invalidated = 0;
+  const receive = createScanHandler({
+    item,
+    mods,
+    resolveItem: (data) => data,
+    resetForItem: () => reset++,
+    invalidateModifierFilters: () => invalidated++,
+  });
+  const result = {
+    kind: 'item',
+    base: 'coat',
+    uid: '',
+    background: true,
+    catalogStale: true,
+    mods: { '+X Life': ['life'] },
+    rolls: { '+X Life': ['120'] },
+  };
+  receive({ ...result, base: 'other' });
+  assert.equal(invalidated, 0);
+  receive(result);
+  receive(result);
+  assert.equal(reset, 0);
+  assert.equal(invalidated, 1);
+  assert.equal(mods.value[0].vals[0], 120);
+  receive({ ...result, background: false, catalogStale: false });
+  assert.equal(reset, 1);
 });

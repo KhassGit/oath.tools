@@ -31,6 +31,7 @@ if (
     print(json.dumps(verify(sys.argv[2]), separators=(",", ":")))
     sys.exit(0)
 
+import catalog as game_catalog
 import hud_drag
 import pricecheck as p
 from capture_requests import CaptureRequests
@@ -526,6 +527,13 @@ def previous_comparables(base="", uid=""):
     ]
 
 
+def modifier_catalog_stale():
+    return (
+        game_catalog.CATALOG_MODE == "installed"
+        and not game_catalog.catalog_is_current()
+    )
+
+
 def item(
     base,
     uid,
@@ -546,6 +554,7 @@ def item(
     background=False,
 ):
     global current
+    catalog_stale = catalog_stale or modifier_catalog_stale()
     current = (
         base,
         uid,
@@ -670,6 +679,27 @@ def item(
         groups[label].add("rune:" + key)
         if socket_info and name.casefold() in socket_info["counts"]:
             rolls[label] = [socket_info["counts"][name.casefold()]]
+    tiers = {
+        k: info
+        for k, v in rolls.items()
+        if not catalog_stale
+        and (
+            info := tier_ranges(
+                base,
+                catalog[k],
+                v,
+                ilvl,
+                marks.get(k),
+                0 if origins.get(k) == "Oathsworn" else roll_bonus,
+            )
+        )
+        and (not uid or k in marks)
+    }
+    # A patch can start while this item is being evaluated, even though table
+    # replacement itself is serialized on the service thread.
+    if not catalog_stale and modifier_catalog_stale():
+        catalog_stale = True
+        current = (*current[:-1], True)
     tags = BASE_TAGS.get(base, set())
     emit(
         "item",
@@ -702,22 +732,7 @@ def item(
         rows=scoped_rows,
         previousRows=previous_comparables(base, uid),
         mods={k: sorted(v) for k, v in groups.items()},
-        tiers={
-            k: info
-            for k, v in rolls.items()
-            if not catalog_stale
-            and (
-                info := tier_ranges(
-                    base,
-                    catalog[k],
-                    v,
-                    ilvl,
-                    marks.get(k),
-                    0 if origins.get(k) == "Oathsworn" else roll_bonus,
-                )
-            )
-            and (not uid or k in marks)
-        },
+        tiers=tiers if not catalog_stale else {},
         rolls=rolls,
         implicit=implicits,
         olderRoll=older_roll,
@@ -746,7 +761,6 @@ def capture():
         )
         return
     try:
-        from catalog import CATALOG_MODE, catalog_is_current
         from clipboard_item import fresh_text, parse_item
 
         text = fresh_text(p.user, p.capture_binding)
@@ -777,8 +791,7 @@ def capture():
             base_grade=observed_base_grade(text),
             older_roll=bool(re.search(r"(?im)^\s*older roll:", text)),
             identity_only=bool(diagnostics.get("identity_only"))
-            or CATALOG_MODE == "saved",
-            catalog_stale=CATALOG_MODE == "installed" and not catalog_is_current(),
+            or game_catalog.CATALOG_MODE != "installed",
         )
     else:
         emit(
@@ -933,6 +946,7 @@ def scan(path, image, cursor):
         int(level[1]) if level else None,
         warnings,
         base_grade=observed_base_grade(grade_header),
+        identity_only=game_catalog.CATALOG_MODE != "installed",
     )
 
 
@@ -952,6 +966,20 @@ def read_commands():
         except ValueError:
             continue
     queue_in.put(("exit", None))
+
+
+def update_item_catalog(reloader, now, market_refreshing):
+    if current and not current[-1] and modifier_catalog_stale():
+        item(*current, background=True)
+    # The market worker normalizes listings with the shared catalog.
+    # Never replace its tables before receiving its terminal event.
+    replacement = reloader.poll(now, can_replace=not market_refreshing)
+    if replacement:
+        for live, fresh in zip((p.BASE, p.UNIQUE, p.LABEL), replacement):
+            live.clear()
+            live.update(fresh)
+        p.refresh_catalog_caches()
+        load_catalog()
 
 
 def main():
@@ -976,9 +1004,15 @@ def main():
     refresh_started = None
     market_failed = False
     previous_foreground = None
+    catalog_reload = game_catalog.CatalogReload()
+    next_catalog_check = 0
     while True:
         try:
             captures.expire()
+            now = time.monotonic()
+            if now >= next_catalog_check:
+                next_catalog_check = now + 1
+                update_item_catalog(catalog_reload, now, refreshing)
             foreground = p.foreground_game()
             if foreground != previous_foreground:
                 rect = wintypes.RECT()
@@ -1064,6 +1098,13 @@ def main():
             if k == "status":
                 emit("status", message=v)
             if k == "command" and v.get("type") == "game-search":
+                if current and (current[-1] or modifier_catalog_stale()):
+                    emit(
+                        "game-search-result",
+                        requestId=v.get("requestId"),
+                        result="failed",
+                    )
+                    continue
                 from game_search import apply
 
                 try:
