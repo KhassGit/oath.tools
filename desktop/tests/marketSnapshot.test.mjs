@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   historyWithLiveMarket,
   marketItemQuote,
+  marketObservationTime,
   selectMarketSnapshot,
 } from '../marketSnapshot.mjs';
 
@@ -137,4 +138,17 @@ test('a complete no-offer observation and a capped observation retain distinct e
     assert.equal(observation.capped, capped);
     assert.equal(observation.sourceTime, liveAt);
   }
+});
+
+test('future-dated data cannot displace the valid card quote or suppress a valid chart point', () => {
+  const now = Date.parse(liveAt);
+  const ahead = '2026-12-05T05:42:30Z';
+  const future = { ...live, date: ahead, snapshotOrigin: 'live' };
+  const scanner = { ...live, snapshotOrigin: 'live' };
+  assert.deepEqual(selectMarketSnapshot(future, saved, leagueId, now), saved);
+  assert.equal(selectMarketSnapshot(null, { ...saved, time: ahead }, leagueId, now), null);
+  const archive = { [saved.time]: saved, [ahead]: { ...saved, time: ahead } };
+  assert.equal(historyWithLiveMarket(archive, scanner, leagueId, now).live.sourceTime, liveAt);
+  assert.equal(marketObservationTime(ahead, now), NaN);
+  assert.equal(marketObservationTime(ahead, Date.parse(ahead)), Date.parse(ahead));
 });
