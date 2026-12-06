@@ -4,6 +4,7 @@ import { useItemScope } from './useItemScope';
 import { useOfferPrices } from './useOfferPrices';
 import { slotRules } from './slotRules.mjs';
 import { filterListings, implicitKey, itemImplicitRows } from './listingFilters.mjs';
+import { gameSearchRequest } from './staleMarketSearch.mjs';
 import { buildBoardQuery } from './boardQuery.mjs';
 import { priceByIdentity, selectInitialPriceCheckRules } from './scanResult.mjs';
 import { createScanHandler } from './scanEvents';
@@ -71,8 +72,11 @@ export function usePriceSearch() {
       gameUnsent.value.length > 0 || !['manual-submit', 'submitted'].includes(data.result);
   }
   function windowGameSearch() {
-    if (gamePending.value || item.value?.catalogStale) return;
-    const { name, mods, unsupported } = gameQuery.value;
+    if (gamePending.value) return;
+    const { name, mods, unsupported, submit } = gameSearchRequest(
+      gameQuery.value,
+      item.value?.catalogStale,
+    );
     gameUnsent.value = unsupported;
     if (!(name || mods) || name.length > 250 || mods.length > 250) {
       gameNotice.value =
@@ -86,7 +90,7 @@ export function usePriceSearch() {
     gamePending.value = true;
     gameWarning.value = false;
     gameNotice.value = 'Checking Market → Buy…';
-    window.oath.gameSearch({ name, mods, submit: unsupported.length === 0, requestId });
+    window.oath.gameSearch({ name, mods, submit, requestId });
     gameTimer = setTimeout(() => finishGameSearch({ requestId, result: 'unavailable' }), 45000);
   }
   const gameQuery = computed(() => {

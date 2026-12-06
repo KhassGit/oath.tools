@@ -450,13 +450,19 @@ def parse_item(
     )
 
 
-def fresh_text(user, binding):
+def fresh_text(user, binding, diagnostics=None):
+    if diagnostics is None:
+        diagnostics = {}
+    diagnostics["detail"] = "no-fresh-clipboard"
     if binding.casefold() == "ctrl+c":
+        diagnostics["detail"] = "copy-hotkey-conflict"
         return
     hwnd = user.GetForegroundWindow()
-    if not hwnd or any(
-        user.GetAsyncKeyState(k) & 0x8000 for k in (0x10, 0x12, 0x5B, 0x5C, 0x43)
-    ):
+    if not hwnd:
+        diagnostics["detail"] = "foreground-lost"
+        return
+    if any(user.GetAsyncKeyState(k) & 0x8000 for k in (0x10, 0x12, 0x5B, 0x5C, 0x43)):
+        diagnostics["detail"] = "modifier-held"
         return
     before = user.GetClipboardSequenceNumber()
     ctrl = bool(user.GetAsyncKeyState(0x11) & 0x8000)
@@ -490,8 +496,13 @@ def fresh_text(user, binding):
                 user.GetWindowThreadProcessId(
                     user.GetClipboardOwner(), ctypes.byref(owner)
                 )
-                if owner.value != pid.value or not user.IsClipboardFormatAvailable(13):
+                if owner.value != pid.value:
+                    diagnostics["detail"] = "clipboard-owner-mismatch"
                     return
+                if not user.IsClipboardFormatAvailable(13):
+                    diagnostics["detail"] = "clipboard-not-text"
+                    return
+                diagnostics["detail"] = "clipboard-unreadable"
                 handle = user.GetClipboardData(13)
                 size = kernel.GlobalSize(handle) if handle else 0
                 if 2 <= size <= 65536:
@@ -504,3 +515,5 @@ def fresh_text(user, binding):
             finally:
                 user.CloseClipboard()
         time.sleep(0.008)
+    if hwnd != user.GetForegroundWindow():
+        diagnostics["detail"] = "foreground-lost"

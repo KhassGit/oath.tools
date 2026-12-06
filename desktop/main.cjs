@@ -25,6 +25,7 @@ if (process.platform === 'win32') {
 }
 const windowIcon = path.join(__dirname, 'dist/oath.ico');
 let marketWindow, tray, win, worker, latestCatalog, latestItem;
+let latestScanFailure;
 const replay = process.argv.find((s) => s.startsWith('--tooltip-file='));
 const testMode = Boolean(replay) || process.argv.includes('--test-windows');
 if (testMode && !app.commandLine.hasSwitch('user-data-dir')) {
@@ -624,7 +625,8 @@ else {
       if (event.sender !== win.webContents) return;
       updates('state');
       if (latestCatalog) send(latestCatalog);
-      if (latestItem) send(latestItem);
+      if (latestScanFailure) send(latestScanFailure);
+      else if (latestItem) send(latestItem);
     });
     ipcMain.handle('ocr-report', async (event, report) => {
       if (
@@ -927,14 +929,23 @@ else {
         return;
       }
       if (data.kind === 'scanning') {
+        latestScanFailure = null;
         awaitingScan = true;
         searchWindow(false);
       } else if (awaitingScan && !data.background && ['item', 'unreadable'].includes(data.kind)) {
         awaitingScan = false;
         recordScan(data.kind === 'item', data);
       }
-      if (data.kind === 'item') latestItem = data;
-      if (data.kind === 'unreadable') latestItem = null;
+      if (data.kind === 'item') {
+        latestItem = data;
+        latestScanFailure = null;
+      }
+      if (data.kind === 'unreadable') {
+        latestItem = null;
+        delete data.export;
+        data.appVersion = app.getVersion();
+        latestScanFailure = data;
+      }
       send(data);
       if (data.kind === 'scanning' || (replay && data.kind === 'item' && !data.background)) {
         if (testMode) {

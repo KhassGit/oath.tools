@@ -13,6 +13,8 @@ import SectionNav from './SectionNav.vue';
 import Dashboard from './Dashboard.vue';
 import PersonalStats from './personal/PersonalStats.vue';
 import UpdateBanner from './UpdateBanner.vue';
+import MarketModifierStatus from './MarketModifierStatus.vue';
+import { marketModifierPreview } from './marketModifierPreview.mjs';
 import cubeItems from './guides/cubeItems.json';
 import uniqueDrops from './uniqueDrops.json';
 import SearchChoice from './SearchChoice.vue';
@@ -561,6 +563,7 @@ const runeBases = new Set(['dwarven_rune', ...runeItems.map(({ id }) => id)]);
 function group(r) {
   return r[1] ? 'Уники' : runeBases.has(r[0]) ? 'Руны' : r[0].includes('idol') ? 'Идолы' : 'Прочее';
 }
+const marketUniqueReference = new Map(cubeItems.uniques.map((item) => [item.id, item]));
 const marketUniqueNames = new Map(cubeItems.uniques.map(({ id, name }) => [id, name]));
 function name(r) {
   return (
@@ -685,7 +688,7 @@ function fragments(line) {
   }
   return parts;
 }
-const tipLines = computed(
+const tipSource = computed(
   () =>
     hover.value?.lot?.mods ||
     (sample.value?.mods?.length ? sample.value.mods : catalogMods(hover.value.row)).map(
@@ -695,6 +698,13 @@ const tipLines = computed(
       }),
     ),
 );
+const modifierPreview = computed(() => {
+  const row = hover.value?.row;
+  return row
+    ? marketModifierPreview(tipSource.value, marketUniqueReference.get(row[1]), row[0], row[1])
+    : marketModifierPreview([]);
+});
+const tipLines = computed(() => modifierPreview.value.valid);
 const catalogMatches = computed(() =>
   hover.value &&
   !hover.value.lot &&
@@ -1505,7 +1515,8 @@ onMounted(() => {
           ><AffixBadge :kind="mod.kind" /><b v-if="mod.rank">{{ mod.rank }}</b>
         </li>
       </ul>
-      <div v-if="catalogMatches.length">
+      <MarketModifierStatus :preview="modifierPreview" />
+      <div v-if="catalogMatches.length && !modifierPreview.ranges.length">
         <small>{{ t('Модификаторы из каталога') }}</small>
         <p v-for="(line, index) in catalogMatches" :key="index">
           <template v-for="([part, hit], offset) in fragments(line)" :key="offset"
