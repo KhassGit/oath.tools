@@ -9,6 +9,7 @@ import {
 
 const props = defineProps({
   league: { type: String, required: true },
+  initialCapture: { type: String, default: '' },
   marketName: { type: String, default: '' },
   locale: { type: String, required: true },
   itemName: { type: Function, required: true },
@@ -40,6 +41,7 @@ async function refresh() {
     if (id !== request) return;
     entries.value = next;
     status.value = next.length ? 'ready' : 'missing';
+    if (props.initialCapture) void openLinkedCapture(props.initialCapture);
   } catch {
     if (id === request) status.value = 'error';
   }
@@ -63,6 +65,26 @@ async function show() {
     if (id === request) status.value = 'error';
   }
 }
+function openLinkedCapture(key) {
+  if (!key || status.value === 'loading') return;
+  if (!entries.value.some((entry) => entry.key === key)) {
+    selected.value = '';
+    data.value = null;
+    status.value = 'expired';
+    return;
+  }
+  selected.value = key;
+  void show();
+}
+watch(() => props.initialCapture, openLinkedCapture);
+const shareRoute = computed(() => ({
+  section: 'market',
+  league: props.league,
+  view: 'wayback',
+  ...(selected.value ? { snapshot: selected.value } : {}),
+}));
+defineExpose({ shareRoute });
+
 const rows = computed(() => {
   const query = search.value.trim().toLocaleLowerCase();
   return (data.value?.rows ?? []).filter((row) =>
