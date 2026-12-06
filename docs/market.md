@@ -6,7 +6,7 @@ Open **Market** from the title bar. Browse by category, search by name and compa
 
 ![Market categories and prices](market.png)
 
-Market and Price Check check the public feed when the scanner starts and then every five minutes. Unchanged files are revalidated without downloading the listings again. Temporary page errors are retried; the last complete snapshot remains visible with its original time if the update fails. The game's API refreshes about every five minutes and caches market files for up to two minutes. [Broken Oath public API](https://playbrokenoath.com/api#market-read-only)
+Market and Price Check check the public feed when the scanner starts and then every five minutes. Unchanged files are revalidated without downloading the listings again. Temporary page errors are retried; the last complete snapshot remains visible with its original time if the update fails. The game's API refreshes about every five minutes and caches market files for up to two minutes. [Broken Oath public API](https://playbrokenoath.com/api)
 
 **Recently missing from the market** shows previous asks for up to 30 minutes while the app is running. It compares two recent, complete snapshots of the same league. These rows are not active offers and do not enter price calculations. Their disappearance does not prove a sale.
 
@@ -43,6 +43,18 @@ Hover a unique to see its item art, rolls, rarity flags and relative drop weight
 **Gold per unit** shows the lowest direct gold asking price per unit in the snapshot. A dash means no direct gold listing was observed.
 
 Personal stats and the HUD value positive pouch receipts in Rivenstones using the latest available Market quotes. The hourly figure divides priced receipts by elapsed game-log time within the selected sessions. The curve accumulates receipts in one-minute buckets and is repriced at the same rates as the total. Unquoted currencies are listed separately. Older sessions keep their balances; their timeline is reconstructed when the original game log is still available.
+
+## Read the Exchange HUD
+
+**Saved quote** is an older rate, not a live offer. **Manual rate** is the rate you set. These are the messages you'll see when the HUD has no usable rate:
+
+| HUD status | What it means |
+| --- | --- |
+| **No offers** | A fresh, complete snapshot contained no exchange quote the HUD could use. |
+| **Incomplete sample** | The API returned only part of the listings. There was no usable quote in that sample; other offers may exist. |
+| **No market data** | The HUD couldn't confirm the market data it needed. This is not a zero price. |
+
+If a quote is missing, keep the native currency amount and check Market again after it refreshes. The HUD's exchange rates describe offers, not completed trades.
 
 **HUD** in the top bar controls the persistent, click-through in-game panel. Ctrl+Shift+H toggles it without opening Market or taking keyboard focus. Change the binding in Settings. The HUD uses confirmed currency pickups in Rift maps. Its hourly rate uses time spent in those maps. The wallet view includes all recorded credits, including sales. Income from sources that only produce a wallet change cannot be attributed to map loot. [HUD settings](hud-settings.png).
 

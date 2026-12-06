@@ -2,7 +2,7 @@
 
 [Project overview](../README.md)
 
-Open **Ladder** to explore public SC Trade characters. Select a hero to inspect equipment, linked skills, gem levels, passives and ascendancy. **Open in Builder** opens the character planner in your browser with that hero's gear, skills and tree loaded. From a unique item's market listings, choose **Who wears it** to see matching heroes and their main skills.
+Open **Ladder**, choose a league, and select a hero to inspect their equipment, linked skills, passives, and ascendancy. In **Latest**, **Open in Builder** opens the character planner when the build is available. From a unique item's market listings, choose **Who wears it** to see matching heroes and their main skills.
 
 ![Ladder character with item and build valuations](ladder-character-profile.png)
 
@@ -18,7 +18,7 @@ Expand any equipment slot to see up to twelve comparable listings, including par
 
 The native ladder includes clickable league meta, filters for class, main skill, used gem, unique and base, and sorting by rank, Rupture, level or measured Guardian DPS.
 
-Click **Sim DPS** to sort the full filtered ladder before pagination. This hourly estimate runs Broken Oath Builder’s boss simulation at the hero’s Rupture level. Hover for the unrounded display value and simulated skill. Unavailable estimates appear as a dash at the bottom. Character skill cards show gem levels, linked supports and triggered skills with Builder artwork and names.
+**Sim DPS** is a Builder estimate for the shown skill and Rupture level, not measured combat damage. **Guardian DPS** uses recorded fights when available. A dash means no value was available. Click **Sim DPS** to rank the full filtered ladder. Character skill cards show gem levels, linked supports and triggered skills with Builder artwork and names.
 
 ![Character skills and linked supports](ladder-skills.png)
 
@@ -34,33 +34,10 @@ Click **Gear value** for the most expensive builds across every page of the filt
 
 ## Wayback
 
-Choose a saved UTC date next to the league selector. The list shows the latest indexed capture
-actually available before UTC midnight, not the current build seen through an old ranking.
-The archive timestamps use UTC everywhere so the same capture can be compared on any device.
-Use Current view for the ongoing UTC day; daily history only lists completed days.
-The timestamp below the header is the actual UTC capture time, not an assumed end-of-day time. The last 45
-available dates are listed separately for each league; an omitted date has no indexed capture.
+1. In Ladder, choose a UTC capture under **Wayback**. Your search, class, build filters, and sort stay in place when you switch the capture. Use **Latest** to return to the current rankings.
+2. Open a character. If this league has saved dates, use **Profile snapshot** to pick another capture without leaving the same character. If the character wasn't in that capture, the profile stays open and tells you why it couldn't switch.
+3. Compare what the capture actually saved. Older captures may show rank, item bases, and skills without exact rolls or a passive tree. Missing information is not filled from the live build. Historical profiles don't use live prices or open the current Builder.
 
-Old index rows store ranks, equipment identities, skills and supports when available, not full
-item rolls, gem levels or complete passive allocations. Full equipment and skills are shown
-only when the public profile still matches the archived hero, league and update timestamp.
-Historical tree rendering also requires a known saved build version. Live prices and the
-current Builder are disabled in this view.
+Every date is shown in UTC. The daily list picks the last available capture for each completed UTC day, up to 45 days shown per league. It doesn't create entries for days without a capture, and the displayed time is the actual capture time.
 
-New captures also retain allowlisted public profile fields, including exact item
-rolls, gem levels and all allocated passive/ascendancy node IDs. The archived
-ranking includes everyone even if their full profile is absent or changed between
-requests. The full-profile coverage counter is relative to rows with a public
-build link. The indexer saves changed public profiles as it reads them and spends
-up to 64 extra requests per league per run backfilling unchanged public builds.
-A missing game version or unresolvable node never falls back to a live tree.
-When the exact saved revision exists, its rendered tree data is preserved once
-as a content-addressed asset. Earlier days are not filled from modern builds.
-
-If a complete archived build had at most two occupied primary gear slots, the
-Ladder may show the whole closest earlier archived build of the same hero instead.
-It looks at up to four previous daily captures in that same league. The earlier
-build must have at least five occupied primary slots. The selected date's rank
-does not change. The card identifies the earlier build's UTC capture time and
-can switch back to the original. Missing profiles or incomplete gear lists are
-not treated as unequipped builds.
+If a complete capture has almost no equipment, Ladder can show an earlier, better-equipped capture of the same hero in the same league. Look for **Earlier build** and its timestamp. The rank still belongs to the selected date. Choose **Show original capture** to see that date's gear as saved. An incomplete gear record isn't treated as proof the hero was unequipped.

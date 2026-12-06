@@ -71,7 +71,9 @@ python -m pip install -r requirements-dev.txt
 npm run check
 ```
 
-For a filter change, run `npm run test:watch` in `desktop/` with a reproducing listing. The tests do not require API credentials.
+A successful run ends with exit code 0. It covers formatting, lint, the renderer build, Node tests, and Python checks including clipboard replay and HUD quotes. The standard checks do not need API credentials. The installed-game OCR checks run only when the local game catalog is available and require the scanner dependencies. Run `python tests/test_ocr_word_boundaries.py` separately on a configured Windows machine when working on OCR.
+
+For a filter change, run `npm run test:watch` in `desktop/` with a reproducing listing.
 
 ### Preserve Price Check across game patches
 
@@ -79,10 +81,19 @@ Keep the original game exports in `scripts/fixtures`; add new exports instead of
 
 The scanner packages a read-only item identity catalog. It remembers validated installed names on the device so a renamed item can still be resolved after an update. Do not copy old modifier positions or tier ranges into the active catalog, or merge identities by name alone. An unfamiliar layout with a proven identity should start with identity-only pricing. Ambiguous identities should remain unresolved, and ordinary, Emberforged and Primal prices must not be mixed.
 
+### Verify the Windows workflow
 
-The check runs frontend formatting, JavaScript and Vue lint, Node tests, a temporary production build, Python formatting, lint, compilation, clipboard replay and HUD quote tests. On Windows with the local game catalog, the check also runs the OCR suite, which needs the scanner dependencies. Run it separately with `python tests/test_ocr_word_boundaries.py` on a configured Windows machine.
+| Changed behavior | Check before review |
+| --- | --- |
+| Item identity or modifier matching | Run the clipboard replay and filter regression. Keep real game exports distinct from generated cases. |
+| Price Check shortcuts or window behavior | In a packaged Windows build, hover an item in Broken Oath and try the capture key, repeated presses, focus changes, and an unreadable item. Report what actually opened and whether another scan worked. |
+| Transfer to the game's market | In the packaged Windows build, check that OCR locates the Buy form and that unsupported filters do not trigger submission. |
 
-Apply formatting separately with `npm --prefix desktop run format` or `python -m ruff format scanner scripts tests`. Test Ctrl+D in the packaged Windows app using a hovered item and its game-generated clipboard text. For changes to in-game market search, also verify that Windows OCR locates the form controls.
+State which checks actually ran. A successful replay or package build is not a live check in Broken Oath.
+
+### Verify Ladder archives
+
+Run `python -m unittest discover -s tests -p test_ladder_history.py` and `python -m unittest discover -s tests -p test_ladder_profile_archive.py` from the repository root. Start in [the history collector](scripts/ladder_history.py) for snapshot selection and [the profile archive](scripts/ladder_profile_archive.py) for saved builds. A daily row can remain valid without a complete profile. Check league, hero ID, and revision before reusing saved equipment or a tree; never fill a missing archived build from the live profile.
 
 ## Build from source
 
@@ -116,7 +127,7 @@ If you use Codex, these skills from the OpenAI catalog cover other contributor t
 
 In Codex, ask the skill installer for the named skill. The repository's pull-request checks use the same commands that contributors run locally.
 
-### Where to make a change
+### Price Check and crafting code
 
 The clipboard price-check path lives in `scanner/clipboard_item.py`. Run `python scripts/check_clipboard_items.py` with the game catalog installed. The fixture is a real English export. Catalog-wide cases generate headers to check identity resolution. For live QA, hover an item and press Ctrl+D, then try changing focus, locked clipboard access, an unsupported export, and a previous item still in the clipboard. An unrecognised export must open manual item selection without taking a screenshot.
 
