@@ -5,6 +5,7 @@ import {
   ladderHistoryUrl,
   ladderSnapshotUrl,
   parseLadderHistory,
+  readExactLadderProfile,
   validateLadderSnapshot,
 } from '../ladderWayback.mjs';
 
@@ -46,6 +47,31 @@ test('never substitutes the current build, another hero, or another league for a
   assert.equal(isExactLadderProfile(full, hero, 'bt1-sc-trade'), false);
   assert.equal(isExactLadderProfile(full, { ...hero, hero: 'other' }, league), false);
   assert.equal(isExactLadderProfile(full, { ...hero, updated_at: 'unknown' }, league), false);
+});
+
+test('archive fetch separates a valid full profile from a broken reference', async () => {
+  const hero = { hero: 'test', updated_at: old.time, profile_archive: 'c'.repeat(64) };
+  const full = { ...hero, schema: 1, league, build: { items: [] } };
+  const read = (profile) => async (id, rev, digest, maxBytes) => {
+    assert.equal(id, league);
+    assert.equal(rev, old.revision);
+    assert.equal(digest, hero.profile_archive);
+    assert.equal(maxBytes, 192 * 1024);
+    return profile;
+  };
+  assert.equal(await readExactLadderProfile(league, old.revision, hero, read(full)), full);
+  for (const invalid of [{ ...full, schema: 2 }, { ...full, updated_at: latest.time }, null]) {
+    await assert.rejects(
+      readExactLadderProfile(league, old.revision, hero, read(invalid)),
+      /does not match/,
+    );
+  }
+  await assert.rejects(
+    readExactLadderProfile(league, old.revision, hero, async () => {
+      throw Error('Historical object unavailable');
+    }),
+    /unavailable/,
+  );
 });
 
 test('display does not reinterpret saved nodes using a shared but different topology version', async () => {
