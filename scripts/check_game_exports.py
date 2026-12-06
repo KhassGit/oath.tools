@@ -192,6 +192,48 @@ class GameExports(unittest.TestCase):
         self.assertEqual(result[5], ["+12 to maximum Life"])
         self.assertTrue(notes["identity_only"])
 
+    def test_equipment_comparison_does_not_replace_rare_helmet_mods(self):
+        # Synthetic reconstruction of the reported layout, not a raw game export.
+        text = fixture("archon-crown-comparison-replay")
+        known_implicit = "20% increased Mana Regeneration Rate"
+        explicit = [
+            "+94 to maximum Life",
+            "72% increased Energy Shield",
+            "+73 to maximum Mana",
+            "+52 to Intelligence",
+            "5% of Physical Damage taken as Fire, Cold and Lightning, split evenly",
+            "Regenerate 14 Life per second",
+        ]
+        for sample in (text, text.split("--------\nRight Click", 1)[0]):
+            notes = {}
+            result = parse_item(
+                sample,
+                bases,
+                uniques,
+                implicit_lines,
+                slots,
+                diagnostics=notes,
+                matches_affix=lambda _, line: line in [known_implicit, *explicit],
+            )
+            self.assertEqual(result[:3], ("silk_helm_6", "", "Rare"))
+            self.assertEqual(result[4:6], (explicit, [known_implicit]))
+            self.assertFalse(notes.get("identity_only", False))
+
+        # A purported comparison containing an actual modifier is not trusted.
+        notes = {}
+        altered = text.replace("↑ 342 Energy Shield", "+94 to maximum Life")
+        result = parse_item(
+            altered,
+            bases,
+            uniques,
+            implicit_lines,
+            slots,
+            diagnostics=notes,
+            matches_affix=lambda _, line: line in [known_implicit, *explicit],
+        )
+        self.assertTrue(notes["identity_only"])
+        self.assertEqual(result[4:6], ([known_implicit], []))
+
     def test_old_names_require_the_same_stable_id_and_do_not_switch_variants(self):
         sample = fixture("core-prismatic-ring")
         old, current = "Core Touched Prismatic Ring", "Core Touched Irradiant Ring"

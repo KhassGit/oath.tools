@@ -1,0 +1,24 @@
+Fixture Crown
+Archon Crown  ·  Rare Helm
+Base Grade: 76, 111% of the base
+Energy Shield: 105
+--------
+20% increased Mana Regeneration Rate
+--------
++94 to maximum Life
+72% increased Energy Shield
++73 to maximum Mana
++52 to Intelligence
+5% of Physical Damage taken as Fire, Cold and Lightning, split evenly
+Regenerate 14 Life per second
+--------
+Sockets: open
+--------
+IF EQUIPPED
+↓ 8% Cyclone damage
+↑ 342 Energy Shield
+--------
+Forge Potential 35 / 35
+--------
+Right Click: equip
+Shift + Right Click: salvage for 131 gold
