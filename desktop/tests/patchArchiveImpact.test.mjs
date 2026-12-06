@@ -55,3 +55,15 @@ test('all three direction labels have four translations', () => {
   for (const label of Object.values(patchArchiveImpactLabel))
     assert.equal(label.split('|').filter(Boolean).length, 4);
 });
+
+test('Patch 104 annotates known direct damage multipliers, not descriptions or other builds', () => {
+  const versions = { from: { build: 103 }, to: { build: 104, hotfix: null } };
+  const change = { table: 'skills', file: 'skills.json', field: 'Effectiveness' };
+  const blade = { ...change, id: 'blade_vortex', before: 2.3054, after: 3.45 };
+  const cyclone = { ...change, id: 'cyclone', before: 1.3059, after: 2.2 };
+  assert.equal(patchArchiveImpact(blade, versions), 'stronger');
+  assert.equal(patchArchiveImpact(cyclone, versions), 'stronger');
+  assert.equal(patchArchiveImpact({ ...cyclone, before: 2.2, after: 1.3059 }, versions), 'weaker');
+  assert.equal(patchArchiveImpact({ ...blade, id: 'unknown' }, versions), 'neutral');
+  assert.equal(patchArchiveImpact({ ...blade, field: 'EffectivenessLate' }, versions), 'neutral');
+});
