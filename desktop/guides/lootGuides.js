@@ -1,4 +1,4 @@
-import { coreEstimateCaveat, coreJackpotChance } from './coreRoll.mjs';
+import { coreEstimateCaveat, coreJackpotChance, coreJackpotSourceNote } from './coreRoll.mjs';
 
 const jackpotPercent = (slots, locale) =>
   coreJackpotChance(slots).toLocaleString(locale, { style: 'percent', maximumFractionDigits: 2 });
@@ -41,7 +41,7 @@ export const lootGuides = [
     keys: 'jack pot джек пот джекпот The Core Gnome Realms',
     headings: ['The Core hoard|Сокровищница Ядра', 'Item sources|Источники предмета'],
     paragraphs: [
-      `${coreEstimateCaveat.en} The hoard rolls for a bonus reward. With no intact sigils the chance is ${jackpotPercent(0, 'en')}. Two intact slots raise it to ${jackpotPercent(2, 'en')}. On success the game picks one reward category by weight, then an eligible reward from that category.|${coreEstimateCaveat.ru} Сокровищница делает бросок на дополнительную награду. Без целых печатей шанс ${jackpotPercent(0, 'ru')}. С двумя целыми слотами он вырастает до ${jackpotPercent(2, 'ru')}. При успехе игра выбирает одну категорию по весу, затем награду среди доступных в этой категории.`,
+      `${coreEstimateCaveat.en} ${coreJackpotSourceNote.en} The hoard rolls for a bonus reward. With no intact sigils the chance is ${jackpotPercent(0, 'en')}. With two intact slots the model estimates ${jackpotPercent(2, 'en')}. On success the game picks one reward category by weight, then an eligible reward from that category.|${coreEstimateCaveat.ru} ${coreJackpotSourceNote.ru} Сокровищница делает бросок на дополнительную награду. Без целых печатей шанс ${jackpotPercent(0, 'ru')}. С двумя целыми слотами он вырастает до ${jackpotPercent(2, 'ru')}. При успехе игра выбирает одну категорию по весу, затем награду среди доступных в этой категории.`,
       'The Core · jackpot on an item means it can appear in that reward pool. For its individual chance, open The Core and choose your fight conditions. The Gnome Realms · jackpot is a separate source.|Пометка The Core · jackpot означает, что предмет может выпасть из этого пула. Его личный шанс можно посмотреть на странице The Core, выставив условия боя. The Gnome Realms · jackpot обозначает отдельный источник.',
     ],
     headers: [],

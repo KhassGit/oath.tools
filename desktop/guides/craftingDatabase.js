@@ -13,7 +13,12 @@ import bundledPassiveVersion from './passiveStatSourcesVersion.json';
 const estimate = wikiStatus.verified
   ? { en: '', ru: '' }
   : { en: 'Unverified estimate: ', ru: 'Непроверенная оценка: ' };
-import { coreEstimateCaveat, coreRoll } from './coreRoll.mjs';
+import {
+  coreEstimateCaveat,
+  coreExampleSummary,
+  coreRoll,
+  STANDARD_CORE_LAND,
+} from './coreRoll.mjs';
 import { uniqueSourceLines } from './uniqueSourceLines.mjs';
 import bossRewards from './bossRewardsData.mjs';
 import dropCatalog from './dropCatalog.json';
@@ -607,7 +612,7 @@ const ratesById = new Map(
 );
 const basesById = new Map(cubeItems.bases.map((base) => [base.id, base]));
 const exampleZones = [
-  '',
+  STANDARD_CORE_LAND,
   ...Object.keys(bossRewards.pools)
     .filter((k) => k.startsWith('land:'))
     .map((k) => k.slice(5)),
@@ -754,24 +759,9 @@ for (const item of cubeItems.uniques) {
         ', без бонусов редкости, печатей и Благосклонности).',
     );
   }
-  const coreReward = coreExamples[0].get(item.id);
-  if (coreReward) {
-    const regional = Object.hasOwn(coreReward.parts, 'land');
-    const summary = (lang) =>
-      (regional ? exampleZones : [''])
-        .map((zone, i) => {
-          const value = Math.max(0, coreExamples[i].get(item.id).chance).toLocaleString(lang, {
-            style: 'percent',
-            maximumFractionDigits: 4,
-          });
-          const name = zone
-            ? zone.replaceAll('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-            : lang === 'ru'
-              ? 'Обычное Ядро'
-              : 'Standard Core';
-          return regional ? name + ' · ' + value : value;
-        })
-        .join('; ');
+  const examples = exampleZones.map((zone, i) => [zone, coreExamples[i].get(item.id)]);
+  if (examples.some(([, reward]) => reward)) {
+    const summary = (lang) => coreExampleSummary(examples, lang);
     page.headings.push('Core reward per kill|Награда за убийство Ядра');
     page.paragraphs.push(
       coreEstimateCaveat.en +

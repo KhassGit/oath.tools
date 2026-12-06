@@ -3,12 +3,18 @@ import WikiTable from './WikiTable.vue';
 import { computed, ref } from 'vue';
 import { locale } from '../locale';
 import rules from './bossRewardsData.mjs';
-import { coreEstimateCaveat, coreJackpotChance, coreRoll } from './coreRoll.mjs';
+import {
+  coreEstimateCaveat,
+  coreJackpotChance,
+  coreJackpotSourceNote,
+  coreRoll,
+  STANDARD_CORE_LAND,
+} from './coreRoll.mjs';
 const slots = ref(0);
 const rl = ref(200);
 const depth = ref(200);
 const level = ref(84);
-const land = ref('');
+const land = ref(STANDARD_CORE_LAND);
 const ru = computed(() => locale.value === 'ru');
 const rows = computed(() =>
   [rl.value, depth.value, level.value].every((v) => Number.isInteger(v) && v > 0) &&
@@ -77,13 +83,16 @@ const tableRows = computed(() =>
       <label
         >{{ ru ? 'Зона' : 'Zone' }}
         <select v-model="land">
-          <option value="">{{ ru ? 'Обычное Ядро' : 'Standard Core' }}</option>
+          <option :value="STANDARD_CORE_LAND">{{ ru ? 'Обычное Ядро' : 'Standard Core' }}</option>
           <option value="sundered_sky">Sundered Sky</option>
           <option value="sigil_unmade">Sigil Unmade</option>
         </select></label
       >
     </div>
-    <p role="note">{{ ru ? coreEstimateCaveat.ru : coreEstimateCaveat.en }}</p>
+    <p role="note">
+      {{ ru ? coreEstimateCaveat.ru : coreEstimateCaveat.en }}
+      {{ ru ? coreJackpotSourceNote.ru : coreJackpotSourceNote.en }}
+    </p>
     <p role="status">
       {{ ru ? 'Шанс джекпота Ядра' : 'Core jackpot chance' }} ·
       <strong>{{ pct(coreJackpotChance(slots)) }}</strong>
