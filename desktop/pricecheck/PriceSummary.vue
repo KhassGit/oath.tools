@@ -8,6 +8,7 @@ import { coinName, coinIcon } from '../marketArt';
 import { t, locale } from '../locale';
 const props = defineProps({
   item: { type: Object, default: undefined },
+  catalog: { type: Object, default: undefined },
   offer: { type: Array, default: undefined },
   groups: { type: Array, default: undefined },
   currency: { type: String, default: undefined },
@@ -70,6 +71,7 @@ const fmt = (n) => Number(n.toFixed(2)).toLocaleString(locale.value);
         (exactUnique || searchBase === item.base)
       "
       :item="item"
+      :catalog="catalog"
       :coin="currency || Object.keys(offer?.[4] || {})[0]"
       :rarity="searchRarity === 'Non-unique' ? item.rarity : searchRarity"
       :exact="exactUnique"

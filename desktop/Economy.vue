@@ -25,7 +25,7 @@ import { exactNoOfferMatch, offerAbsence } from './marketCatalogMatch.mjs';
 import { useListingAge } from './useListingAge.js';
 import RecentMarketOffers from './RecentMarketOffers.vue';
 import MarketWayback from './MarketWayback.vue';
-import { marketItemQuote, selectMarketSnapshot } from './marketSnapshot.mjs';
+import { historyWithLiveMarket, marketItemQuote, selectMarketSnapshot } from './marketSnapshot.mjs';
 import { detailTrendPoints } from './pricecheck/trendSeries.mjs';
 import MarketSparkline from './MarketSparkline.vue';
 import { dailyMarketChart, dailyMarketPeriod, dailyMedianChange } from './marketDailyChart.mjs';
@@ -457,27 +457,47 @@ const archived = computed(() => Date.parse(marketLeague?.end) <= refreshTime.val
 const archiveState = computed(() =>
   marketArchiveState(last.value, refreshTime.value, archived.value),
 );
+const chartSource = computed(() =>
+  historyWithLiveMarket(
+    data.value,
+    archived.value ? null : catalog.value,
+    marketLeague?.id,
+    Date.now(),
+  ),
+);
+const chartNow = computed(() =>
+  Math.max(refreshTime.value, Date.parse(chartSource.value.live?.time) || 0),
+);
+const chartDates = computed(() => Object.keys(chartSource.value.history).sort());
 const period = computed(() =>
-  historyPeriod(dates.value, days.value, refreshTime.value, archived.value),
+  historyPeriod(chartDates.value, days.value, chartNow.value, archived.value),
 );
 const key = (r) => JSON.stringify(r.slice(0, 5));
 function historyFor(dates, includeUnusable = false) {
   const result = new Map();
-  for (const day of dates)
-    for (const row of includeUnusable
-      ? [...data.value[day].unusable, ...data.value[day].rows]
-      : data.value[day].rows) {
+  for (const day of dates) {
+    const snapshot = chartSource.value.history[day];
+    for (const row of includeUnusable ? [...snapshot.unusable, ...snapshot.rows] : snapshot.rows) {
       const id = key(row);
       if (!result.has(id)) result.set(id, []);
-      result.get(id).push([dayNumber(day), row[5], row[6], row[7]]);
+      result
+        .get(id)
+        .push([
+          dayNumber(day),
+          row[5],
+          row[6],
+          row[7],
+          { sourceTime: snapshot.sourceTime, live: snapshot.live, capped: snapshot.capped },
+        ]);
     }
+  }
   return result;
 }
 const history = computed(() => historyFor(period.value));
 const dailyCharts = computed(() => days.value > 1);
 const dailyDates = computed(() =>
   dailyCharts.value
-    ? dailyMarketPeriod(dates.value, days.value, refreshTime.value, archived.value)
+    ? dailyMarketPeriod(chartDates.value, days.value, chartNow.value, archived.value)
     : [],
 );
 const chartHistory = computed(() =>
@@ -489,16 +509,25 @@ function chartPoints(points) {
         dailyDates.value,
         points ?? [],
         (date) => ({
-          sourceTime: data.value[date].sourceTime,
-          capped: data.value[date].capped,
+          sourceTime: chartSource.value.history[date].sourceTime,
+          capped: chartSource.value.history[date].capped,
+          live: chartSource.value.history[date].live,
         }),
-        archived.value ? undefined : refreshTime.value,
+        archived.value ? undefined : chartNow.value,
       )
     : points;
 }
-const detailPoints = computed(() =>
-  chartPoints(detailTrendPoints(chartHistory.value, detail.value)),
-);
+const detailPoints = computed(() => {
+  const rows = detailTrendPoints(chartHistory.value, detail.value) ?? [];
+  const live = chartSource.value.live;
+  const time = dayNumber(live?.time);
+  if (!detail.value?.[2] || live?.capped !== false || rows.some((point) => point[0] === time))
+    return chartPoints(rows);
+  return chartPoints([
+    ...rows,
+    [time, null, null, 0, { sourceTime: live.sourceTime, live: true, state: 'empty' }],
+  ]);
+});
 const currencyHistory = computed(() => {
   const observations = new Map(
     dates.value.map((date) => [Date.parse(date), data.value[date].exchange || {}]),
