@@ -1,10 +1,15 @@
 name: Market history
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/market.yml
+      - scripts/market_history.py
   schedule:
-    # Broken Oath publishes a new market generation every five minutes.
-    # Stay off the top of the hour and retry on the next slot if GitHub misses one.
-    - cron: '8,23,38,53 * * * *'
+    # Stay away from minute zero. The collector persists a five-minute floor
+    # per league, including across scheduled, manual and deploy-triggered jobs.
+    - cron: '3-58/5 * * * *'
 permissions:
   contents: write
 concurrency:
@@ -43,11 +48,41 @@ jobs:
           ref: market-history
           path: market-data
       - run: python3 -m pip install -r scanner/requirements-runtime.txt
-      - run: python3 scripts/market_history.py market-data "$MARKET_LEAGUE"
-      - working-directory: market-data
+      - name: Read one market generation
+        id: collect
+        shell: bash
         run: |
+          set -euo pipefail
+          status=0
+          python3 scripts/market_history.py --scheduled market-data "$MARKET_LEAGUE" || status=$?
+          case "$status" in
+            0) echo "source_error=false" >> "$GITHUB_OUTPUT" ;;
+            75) echo "source_error=true" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$status" ;;
+          esac
+      - name: Publish quotes or cooldown
+        working-directory: market-data
+        shell: bash
+        env:
+          SOURCE_ERROR: ${{ steps.collect.outputs.source_error }}
+        run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- .
+          if [[ "$SOURCE_ERROR" == "true" ]]; then
+            # A source error may persist the cooldown, never partial quotes.
+            if [[ "$MARKET_LEAGUE" == "bt1-sc-trade" ]]; then
+              git add -- collector-state.json
+            else
+              git add -- "leagues/$MARKET_LEAGUE/collector-state.json"
+            fi
+          else
+            git add -A -- .
+          fi
           git diff --cached --quiet || git commit -m "Refresh public league market histories"
           git push origin HEAD:market-history
+      - name: Mark unsuccessful source read
+        if: steps.collect.outputs.source_error == 'true'
+        run: |
+          echo "::error::Market source read failed. Last verified quotes are retained."
+          exit 1
