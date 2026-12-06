@@ -522,13 +522,37 @@ const missingSharedBuild = ref(false);
 watch(
   [() => props.link, index],
   ([link, rankings]) => {
-    if (!link?.hero || !rankings) return;
-    if (selectedSnapshot.value) {
-      selectSnapshot({ target: { value: '' } });
+    if (!link || !(link.hero || link.league || link.snapshot)) return;
+    if (link.league && link.league !== ladderLeague.value?.id) {
+      const known = leagueOptions.some((entry) => entry.id === link.league);
+      if (!known && link.league !== archive.id) {
+        missingSharedBuild.value = true;
+        emit('sharedOpened');
+        return;
+      }
+      switchLadder({ target: { value: known ? link.league : 'archive' } });
+      return;
+    }
+    if (!rankings) return;
+    const requested = link.snapshot || '';
+    if (snapshotRevision.value !== requested) {
+      if (requested && !snapshotDates.value.some((entry) => entry.revision === requested)) {
+        if (!link.time) {
+          missingSharedBuild.value = true;
+          emit('sharedOpened');
+          return;
+        }
+        const day = link.time.slice(0, 10);
+        snapshotDates.value = [
+          { day, time: link.time, revision: requested },
+          ...snapshotDates.value.filter((entry) => entry.day !== day),
+        ].sort((a, b) => b.day.localeCompare(a.day));
+      }
+      selectSnapshot({ target: { value: requested } });
       return;
     }
     const found = rankings.heroes.find((h) => h.hero === link.hero);
-    missingSharedBuild.value = !found;
+    missingSharedBuild.value = Boolean(link.hero && !found);
     if (found) open(found);
     else {
       hero.value = null;
@@ -992,7 +1016,15 @@ const bookmark = computed(
       icon: './ladder-art/rank.svg',
     },
 );
-defineExpose({ stepBack, bookmark });
+const shareRoute = computed(() => ({
+  section: 'ladder',
+  league: ladderLeague.value?.id,
+  ...(hero.value ? { hero: hero.value.hero } : {}),
+  ...(selectedSnapshot.value
+    ? { snapshot: selectedSnapshot.value.revision, time: selectedSnapshot.value.time }
+    : {}),
+}));
+defineExpose({ stepBack, bookmark, shareRoute });
 const summaryDate = computed(
   () =>
     new Intl.DateTimeFormat(locale.value, {
