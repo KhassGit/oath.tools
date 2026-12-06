@@ -39,3 +39,29 @@ test('rejects unknown pages, ambiguous parameters and links without exact scope'
     assert.equal(parsePageLink(link), null, link);
   assert.equal(formatPageLink({ section: 'personal', stats: 'private' }), null);
 });
+
+test('temporary formatting diagnostics for the share candidate', () => {
+  const { spawnSync } = require('node:child_process');
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const root = path.resolve(__dirname, '..');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'oath-share-format-'));
+  const cli = path.join(root, 'node_modules', 'prettier', 'bin', 'prettier.cjs');
+  for (const file of ['App.vue', 'CopyPageLink.vue', 'Economy.vue', 'main.cjs', 'tests/pageLinks.test.cjs']) {
+    const input = path.join(root, file);
+    const output = path.join(tmp, path.basename(file));
+    const format = spawnSync(process.execPath, [cli, input], { encoding: 'utf8' });
+    if (format.status !== 0) throw Error(format.stderr);
+    let value = format.stdout;
+    if (file === 'tests/pageLinks.test.cjs')
+      value = value.split("\ntest('temporary formatting diagnostics")[0];
+    fs.writeFileSync(output, value);
+    const diff = spawnSync('git', ['diff', '--no-index', '--unified=2', input, output], {
+      encoding: 'utf8',
+    });
+    console.log('OATH_PRETTIER_DIFF ' + file + '\n' + diff.stdout);
+    fs.unlinkSync(output);
+  }
+  fs.rmdirSync(tmp);
+});
