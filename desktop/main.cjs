@@ -633,6 +633,7 @@ else {
       }
       if (event.sender !== win.webContents) return;
       updates('state');
+      if (compactBounds) send({ kind: 'search-layout', wide: true });
       if (latestCatalog) send(latestCatalog);
       if (latestScanFailure) send(latestScanFailure);
       else if (latestItem) send(latestItem);
