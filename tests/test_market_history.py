@@ -162,6 +162,8 @@ class MarketHistory(unittest.TestCase):
 
     def test_429_cooldown_survives_next_job_and_preserves_every_quote_file(self):
         started = dt.datetime.fromisoformat(NEW)
+        received = started + dt.timedelta(seconds=25)
+        retry_at = received + dt.timedelta(minutes=20)
         initial = index(OLD, files=[])
         self.fetch.side_effect = [initial, initial]
         history.record(self.folder, LEAGUE)
@@ -174,24 +176,26 @@ class MarketHistory(unittest.TestCase):
             None,
         )
         self.assertEqual(
-            history.collect_scheduled(self.folder, LEAGUE, started),
+            history.collect_scheduled(
+                self.folder, LEAGUE, started, clock=lambda: received
+            ),
             history.SOURCE_TEMP_FAILURE,
         )
         self.assertEqual({p: p.read_bytes() for p in before}, before)
+        state = json.loads((self.folder / history.STATE_FILE).read_bytes())
+        self.assertEqual(state["notBefore"], retry_at.isoformat())
         self.sleep.assert_not_called()
         self.fetch.reset_mock()
         self.assertEqual(
             history.collect_scheduled(
-                self.folder, LEAGUE, started + dt.timedelta(minutes=15)
+                self.folder, LEAGUE, retry_at - dt.timedelta(seconds=1)
             ),
             0,
         )
         self.fetch.assert_not_called()
         self.fetch.side_effect = [index(files=[])]
         self.assertEqual(
-            history.collect_scheduled(
-                self.folder, LEAGUE, started + dt.timedelta(minutes=20)
-            ),
+            history.collect_scheduled(self.folder, LEAGUE, retry_at),
             0,
         )
         self.fetch.assert_called_once_with(f"market/{LEAGUE}/index.json")
@@ -228,7 +232,12 @@ class MarketHistory(unittest.TestCase):
             {"Retry-After": format_datetime(until)},
             None,
         )
-        self.assertEqual(history.retry_not_before(date_error, started), until)
+        self.assertEqual(
+            history.retry_not_before(
+                date_error, started, started + dt.timedelta(seconds=25)
+            ),
+            until,
+        )
         bad = HTTPError(
             "https://example.test/market",
             429,
@@ -237,7 +246,19 @@ class MarketHistory(unittest.TestCase):
             None,
         )
         self.assertEqual(
-            history.retry_not_before(bad, started), started + dt.timedelta(minutes=15)
+            history.retry_not_before(bad, started, started + dt.timedelta(seconds=25)),
+            started + dt.timedelta(minutes=15),
+        )
+
+    def test_short_retry_after_never_reduces_the_request_start_floor(self):
+        started = dt.datetime.fromisoformat(NEW)
+        received = started + dt.timedelta(seconds=25)
+        error = HTTPError(
+            "https://example.test/market", 503, "busy", {"Retry-After": "5"}, None
+        )
+        self.assertEqual(
+            history.retry_not_before(error, started, received),
+            started + dt.timedelta(minutes=5),
         )
 
     def test_scheduled_future_index_cannot_advance_history(self):

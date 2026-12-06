@@ -246,7 +246,7 @@ def record(folder, league, read=read_snapshot):
     return True
 
 
-def retry_not_before(error, started):
+def retry_not_before(error, started, received):
     """Keep the upstream Retry-After (seconds or HTTP date) across jobs."""
     fallback = started + (THROTTLED_INTERVAL if error.code == 429 else POLL_INTERVAL)
     value = error.headers.get("Retry-After") if error.headers else None
@@ -254,7 +254,7 @@ def retry_not_before(error, started):
         return fallback
     try:
         until = (
-            started + dt.timedelta(seconds=int(value))
+            max(started, received) + dt.timedelta(seconds=int(value))
             if value.strip().isdigit()
             else parsedate_to_datetime(value)
         )
@@ -273,11 +273,16 @@ class ScheduledReadFailed(Exception):
         self.until = until
 
 
-def collect_scheduled(folder, league, started=None):
+def utc_now():
+    return dt.datetime.now(dt.UTC)
+
+
+def collect_scheduled(folder, league, started=None, *, clock=None):
     """Read one generation with a persisted five-minute minimum per league."""
     root = pathlib.Path(folder)
     state_path = root / STATE_FILE
-    started = started or dt.datetime.now(dt.UTC)
+    now = clock if clock is not None else utc_now
+    started = started or now()
     if state_path.exists():
         state = json.loads(state_path.read_bytes())
         if state.get("schema") != 1 or state.get("league") != league:
@@ -296,7 +301,7 @@ def collect_scheduled(folder, league, started=None):
             if exc.code not in {404, 408, 429, 500, 502, 503, 504}:
                 raise
             raise ScheduledReadFailed(
-                f"source-http-{exc.code}", retry_not_before(exc, started)
+                f"source-http-{exc.code}", retry_not_before(exc, started, now())
             ) from exc
         except (
             SnapshotChanged,
