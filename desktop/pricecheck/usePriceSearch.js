@@ -71,7 +71,7 @@ export function usePriceSearch() {
       gameUnsent.value.length > 0 || !['manual-submit', 'submitted'].includes(data.result);
   }
   function windowGameSearch() {
-    if (gamePending.value) return;
+    if (gamePending.value || item.value?.catalogStale) return;
     const { name, mods, unsupported } = gameQuery.value;
     gameUnsent.value = unsupported;
     if (!(name || mods) || name.length > 250 || mods.length > 250) {
@@ -320,6 +320,12 @@ export function usePriceSearch() {
     if (selectObserved) selectInitialPriceCheckRules(rules, item.value);
     return rules.length ? [{ id: 1, type: 'AND', min: 1, max: '', rules }] : [];
   }
+  function invalidateModifierFilters() {
+    statGroups.value = itemGroups();
+    if (statGroups.value.length) statGroups.value[0].disabled = true;
+    enabledImplicits.value = [];
+    resetGameNotice();
+  }
   function resetForItem(data) {
     const fromPriceCheck = ['ocr', 'clipboard'].includes(data.source);
     // Reset the disclosure for each new capture, not for updates to its offers.
@@ -489,6 +495,7 @@ export function usePriceSearch() {
     resolveItem,
     preserveTrade: () => !pendingSearch,
     resetForItem,
+    invalidateModifierFilters,
   });
   return {
     sockets,

@@ -37,15 +37,30 @@ from catalog import (
 )
 
 BASE, UNIQUE, LABEL = load()
-PLURAL_TEMPLATES = {search_template(v): v for v in LABEL.values() if "|plural(" in v}
-PLURAL_TEMPLATES.update(
-    {
-        search_template(mod): mod
+PLURAL_TEMPLATES = {}
+
+
+def refresh_catalog_caches():
+    PLURAL_TEMPLATES.clear()
+    PLURAL_TEMPLATES.update(
+        (search_template(v), v) for v in LABEL.values() if "|plural(" in v
+    )
+    PLURAL_TEMPLATES.update(
+        (search_template(mod), mod)
         for _, _, mods in UNIQUE.values()
         for mod in mods
         if "|plural(" in mod
-    }
-)
+    )
+    for cached in (
+        riven_bounds,
+        riven_templates,
+        catalog_word_pairs,
+        split_word_pattern,
+        roll_pattern,
+    ):
+        cached.cache_clear()
+
+
 user = ctypes.windll.user32
 user.GetForegroundWindow.restype = wintypes.HWND
 
@@ -1283,3 +1298,6 @@ def hotkeys(events, stop, request_capture):
     finally:
         if registered:
             user.UnregisterHotKey(None, 71)
+
+
+refresh_catalog_caches()

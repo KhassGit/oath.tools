@@ -2,6 +2,7 @@
 
 import json
 import logging
+import math
 import os
 import re
 import winreg
@@ -123,10 +124,43 @@ def render_mod(template, first, second=0):
     )
 
 
+def _steam_revision(folder):
+    # A Steam installation has an authoritative completion boundary. A quiet
+    # filesystem alone cannot tell a paused update from a completed one.
+    if len(folder.parents) < 3:
+        return None
+    install = folder.parents[2]
+    common = install.parent
+    if (
+        common.name.casefold() != "common"
+        or common.parent.name.casefold() != "steamapps"
+    ):
+        return None
+    manifest = common.parent / "appmanifest_5452900.acf"
+    with manifest.open(encoding="utf-8-sig") as file:
+        body = file.read(65537)
+    if len(body) > 65536:
+        raise ValueError("Invalid Steam installation manifest")
+
+    def values(key):
+        return re.findall(r'^\s*"' + key + r'"\s+"([^"]+)"\s*$', body, re.MULTILINE)
+
+    names, builds = values("installdir"), values("buildid")
+    if (
+        len(names) != 1
+        or names[0].casefold() != install.name.casefold()
+        or len(builds) != 1
+        or not re.fullmatch(r"[1-9][0-9]{0,14}", builds[0])
+        or values("StateFlags") != ["4"]
+    ):
+        raise ValueError("Steam game update incomplete or unverified")
+    return builds[0]
+
+
 def _revision(folder):
     paths = [folder / f"{name}.json" for name in (*_CORE_INPUTS, *_OPTIONAL_INPUTS)]
     paths.append(folder.parent / "Gameplay/changed_patch.json")
-    versions = []
+    versions = [_steam_revision(folder)]
     for i, path in enumerate(paths):
         try:
             stat = path.stat()
@@ -135,7 +169,9 @@ def _revision(folder):
                 raise
             versions.append(None)
         else:
-            versions.append((stat.st_mtime_ns, stat.st_size))
+            versions.append(
+                (stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size, stat.st_ino)
+            )
     return tuple(versions)
 
 
@@ -145,7 +181,7 @@ def catalog_is_current():
     folder, revision = _INSTALLED_CATALOG
     try:
         return _revision(folder) == revision
-    except OSError:
+    except (OSError, ValueError):
         return False
 
 
@@ -271,6 +307,26 @@ def _load_installed(folder):
                 for a in u.get("Mods", [])
             ],
         ]
+
+    def number(value):
+        return (
+            type(value) in (int, float) and abs(value) <= 1e15 and math.isfinite(value)
+        )
+
+    def valid_tier(tier):
+        if not isinstance(tier, dict):
+            return False
+        for lo, hi in (("Min", "Max"), ("Min2", "Max2")):
+            if lo == "Min2" and lo not in tier and hi not in tier:
+                continue
+            if (
+                not number(tier.get(lo))
+                or not number(tier.get(hi))
+                or tier[lo] > tier[hi]
+            ):
+                return False
+        return type(tier.get("ILvl", 0)) is int and tier.get("ILvl", 0) >= 0
+
     for name in (
         "affixes",
         "affixes_riven95",
@@ -281,12 +337,36 @@ def _load_installed(folder):
         rows = ordinary if name == "affixes" else None
         if rows is None:
             data = read(name)
-            rows = data.get("affixes", data.get("lines", []))
+            rows = data.get("affixes", data.get("lines"))
+            if rows is None and not (folder / f"{name}.json").exists():
+                continue
+        if not isinstance(rows, list):
+            raise TypeError(f"Unsupported modifier table: {name}")
         for a in rows:
-            if "Mod" in a and "Id" in a:
-                labels[a["Id"].lower()] = describe(a["Mod"])
-                AFFIX_DEFS[a["Id"].lower()] = a
+            if (
+                not isinstance(a, dict)
+                or not isinstance(a.get("Id"), str)
+                or not a["Id"]
+                or not isinstance(a.get("Mod"), dict)
+                or any(
+                    not isinstance(a.get(key, []), list)
+                    or not all(isinstance(tag, str) for tag in a.get(key, []))
+                    for key in ("BaseTags", "ExcludeTags")
+                )
+                or not isinstance(a.get("Tiers"), list)
+                or not all(valid_tier(tier) for tier in a["Tiers"])
+                or a["Id"].lower() in AFFIX_DEFS
+            ):
+                raise ValueError(f"Unsupported modifier row: {name}")
+            labels[a["Id"].lower()] = describe(a["Mod"])
+            AFFIX_DEFS[a["Id"].lower()] = a
     runes = read("runes")
+    if (folder / "runes.json").exists() and (
+        not isinstance(runes, dict)
+        or not any(key in runes for key in ("runes", "jewels"))
+        or not all(isinstance(runes.get(key, []), list) for key in ("runes", "jewels"))
+    ):
+        raise ValueError("Unsupported rune table")
     for row in runes.get("runes", []) + runes.get("jewels", []):
         key = row["Id"].lower()
         bases["rune_" + key] = row["Name"]
@@ -319,18 +399,20 @@ def _bundled_catalog():
     return {}
 
 
-def load(*, bundled_only=False):
+def load(*, bundled_only=False, candidate=None):
     """Prefer current data and keep old names without reusing obsolete mod indices."""
     global CATALOG_MODE, _INSTALLED_CATALOG
     _INSTALLED_CATALOG = None
     for table in MUTABLE_CATALOG:
         table.clear()
     bases, uniques, labels = {}, {}, {}
-    folder = None if bundled_only else item_dir()
+    folder = candidate[0] if candidate else None if bundled_only else item_dir()
     CATALOG_MODE = "unavailable"
     if folder:
         try:
             before = _revision(folder)
+            if candidate and candidate[1] != before:
+                raise ValueError("Installed item catalog changed before reading")
             installed = _load_installed(folder)
             if _revision(folder) != before:
                 raise ValueError("Installed item catalog changed while reading")
@@ -417,3 +499,45 @@ def load(*, bundled_only=False):
     if CATALOG_MODE == "unavailable" and bases:
         CATALOG_MODE = "saved"
     return bases, uniques, labels
+
+
+class CatalogReload:
+    """Debounce revisions and retain identity on a failed or incomplete update."""
+
+    def __init__(self):
+        self.pending = None
+        self.since = 0
+
+    def poll(self, now, *, can_replace=True):
+        if catalog_is_current():
+            self.pending = None
+            return None
+        folder = item_dir()
+        try:
+            candidate = (folder, _revision(folder)) if folder else None
+        except (OSError, ValueError):
+            candidate = None
+        if candidate != self.pending:
+            self.pending, self.since = candidate, now
+            return None
+        if not candidate or now - self.since < 2 or not can_replace:
+            return None
+        old_mode, old_revision = CATALOG_MODE, _INSTALLED_CATALOG
+        tables = (*MUTABLE_CATALOG, BASE_NAME_ALIASES, UNIQUE_NAME_ALIASES)
+        original = [table.copy() for table in tables]
+        result = load(candidate=candidate)
+        if _INSTALLED_CATALOG == candidate:
+            self.pending = None
+            return result
+        self._restore(old_mode, old_revision, tables, original)
+        # Retry a malformed revision on change, not once per overlay tick.
+        self.since = now + 28
+        return None
+
+    @staticmethod
+    def _restore(mode, revision, tables, original):
+        global CATALOG_MODE, _INSTALLED_CATALOG
+        for table, content in zip(tables, original):
+            table.clear()
+            table.update(content)
+        CATALOG_MODE, _INSTALLED_CATALOG = mode, revision

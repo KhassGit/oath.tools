@@ -24,7 +24,7 @@ Hover a seller's row to inspect its item, base, implicits, rolls and available t
 - **The item wasn't recognized:** Check that its in-game description is in English. Hover and retry, or choose the base or exact unique manually. Use **Report a scan issue** if the item is repeatedly misread.
 - **No price appeared:** If you see **No matching listings in this snapshot**, check the league, filters, and currency. If the app says the API capped the snapshot, other listings may exist. Never treat any of these as a zero price or evidence of a sale.
 
-If the game updates while oath.tools is open, it can still recognize known item bases without applying old modifier tiers automatically. Restart oath.tools once the game update finishes to load the new tables.
+If Steam updates the game while oath.tools is open, Price Check keeps recognizing known items but stops applying modifier filters from the old tables. Once Steam reports the update complete and the new tables pass validation, scan the item again to use the new ranges. You don't need to restart oath.tools. If the patch changes the table format or a range can't be verified, use the value shown on the item rather than assuming an old tier range still applies.
 
 ## Search from scratch
 

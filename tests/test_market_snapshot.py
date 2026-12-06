@@ -289,6 +289,52 @@ class MarketSnapshots(unittest.TestCase):
         self.assertEqual(emit.call_args.kwargs["tiers"], {})
         ranges.assert_not_called()
 
+    def test_service_replaces_all_live_lookup_tables_and_invalidates_cached_templates(
+        self,
+    ):
+        imports = (p.BASE, p.UNIQUE, p.LABEL)
+        base = {"fixture": "Fresh item"}
+        unique = {"fixture": ["Fresh item", "fixture", []]}
+        label = {"fixture": "+{n}|plural(one=charge,other=charges)"}
+        reloader = Mock()
+        reloader.poll.side_effect = [None, (base, unique, label)]
+        before = p.catalog_word_pairs()
+        snapshots = [table.copy() for table in imports]
+        try:
+            with (
+                patch.object(service, "current", None),
+                patch.object(service, "load_catalog") as emit_catalog,
+            ):
+                service.update_item_catalog(reloader, 2, True)
+                emit_catalog.assert_not_called()
+                self.assertIs(p.catalog_word_pairs(), before)
+                service.update_item_catalog(reloader, 3, False)
+            emit_catalog.assert_called_once_with()
+            reloader.poll.assert_called_with(3, can_replace=True)
+            self.assertEqual(imports, (base, unique, label))
+            self.assertIsNot(p.catalog_word_pairs(), before)
+            self.assertIn("+charges", p.PLURAL_TEMPLATES)
+        finally:
+            for live, saved in zip(imports, snapshots):
+                live.clear()
+                live.update(saved)
+            p.refresh_catalog_caches()
+
+    def test_patch_during_price_calculation_discards_inferred_tiers_keeps_roll(self):
+        with (
+            patch.object(service, "market", ["", [], False]),
+            patch.object(service, "modifier_catalog_stale", side_effect=[False, True]),
+            patch.object(service, "emit") as emit,
+            patch.object(service, "tier_ranges", return_value=["?T1", "5-10"]),
+            patch.object(p, "detected_rolls", return_value={"Fixture modifier": ["8"]}),
+        ):
+            service.item("prismatic_ring", "", "Magic", "Fixture", [], [], "clipboard")
+        data = emit.call_args.kwargs
+        self.assertTrue(data["catalogStale"])
+        self.assertTrue(data["identityOnly"])
+        self.assertEqual(data["tiers"], {})
+        self.assertEqual(data["rolls"], {"Fixture modifier": ["8"]})
+
     def test_growth_source_is_optional_and_never_rescales_the_market_roll(self):
         offer = listing("grown-life")
         offer.update(base="silk_helm_4", rarity="Rare", slot="Helm")
