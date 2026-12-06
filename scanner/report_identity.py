@@ -81,6 +81,14 @@ def tooltip_identity(lines, bases, uniques):
     }
 
 
+def clipboard_result_with_report_image(text, parse, snapshot, detail):
+    """Only snapshot eligible failures, before an overlay could cover the tooltip."""
+    parsed = parse(text)
+    if parsed or detail in {"foreground-lost", "clipboard-owner-mismatch"}:
+        return parsed, None
+    return parsed, snapshot()
+
+
 def report_image_identity(image, recognize, bases, uniques):
     """Recognize only item identity from an in-memory tooltip image."""
     with io.BytesIO() as png:

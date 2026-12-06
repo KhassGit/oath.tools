@@ -5,9 +5,10 @@ import sys
 import time
 from pathlib import Path
 
+from clipboard_item import parse_item
 from PIL import Image, ImageDraw, ImageFont
 from pricecheck import recognize
-from report_identity import report_image_identity
+from report_identity import clipboard_result_with_report_image, report_image_identity
 
 TITLE = "Pyreheart Signet"
 HEADER = "Cinderstone Ring · Unique"
@@ -43,8 +44,20 @@ def verify_report_ocr(bases, uniques):
                 rows.extend(recognize(png=png))
                 return rows
 
+            report_image = image
+            if name == "emberforged":
+                copied, report_image = clipboard_result_with_report_image(
+                    "Game export with an unsupported format",
+                    lambda text: parse_item(text, bases, uniques, {}, {}),
+                    lambda image=image: image,
+                    None,
+                )
+                if copied or report_image is not image:
+                    raise ValueError(
+                        "Malformed clipboard did not select the synthetic tooltip"
+                    )
             started = time.monotonic()
-            result = report_image_identity(image, record_rows, bases, uniques)
+            result = report_image_identity(report_image, record_rows, bases, uniques)
             seconds = time.monotonic() - started
             print(
                 f"Packaged synthetic report OCR {name}: {seconds:.2f}s", file=sys.stderr

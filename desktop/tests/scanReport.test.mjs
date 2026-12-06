@@ -34,6 +34,18 @@ test('report keeps exact item and variant without exporting clipboard, rolls, or
   });
 });
 
+test('an OCR-identified format failure reports the category and not the malformed text', () => {
+  const payload = report.scanReport(
+    { ...ring, source: 'ocr', detail: 'item-format-unrecognized' },
+    '1.4.257',
+    key,
+  );
+  assert.equal(payload.stage, 'identify');
+  assert.equal(payload.reason, 'clipboard_item_not_recognized');
+  assert.equal(payload.evidence.unique, 'u200_pyreheart_signet');
+  assert.doesNotMatch(JSON.stringify(payload), /do not transmit/);
+});
+
 test('missing item and non-scanned views do not send a report', async () => {
   assert.equal(report.scanReport({ reason: 'copy' }, '1.4.257'), null);
   assert.equal(report.scanReport({ ...ring, source: 'trade' }, '1.4.257'), null);

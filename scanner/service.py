@@ -58,7 +58,7 @@ from currency_quotes import exchange_rates, silver_price
 from hud_market import hud_market
 from market_transport import next_refresh_at
 from recent_market_lots import RecentMarketLots
-from report_identity import report_image_identity
+from report_identity import clipboard_result_with_report_image, report_image_identity
 from riven_growth import growth_source
 from zoom_ocr import enlarged_tooltip_lines
 
@@ -816,38 +816,41 @@ def capture():
             message="Наведи курсор на предмет в Broken Oath.",
         )
         return
-    copy_diagnostics = {}
-    hwnd = p.user.GetForegroundWindow()
-    report_image = None
-    try:
-        from clipboard_item import fresh_text, parse_item
+    from clipboard_item import fresh_text, parse_item
 
-        text = fresh_text(p.user, p.capture_binding, copy_diagnostics)
-        if not text and copy_diagnostics.get("detail") not in {
-            "foreground-lost",
-            "clipboard-owner-mismatch",
-        }:
-            report_image = report_tooltip_image(hwnd, point)
-    finally:
-        # Do not focus the overlay until the game has answered Ctrl+C.
-        emit("scanning", x=point.x, y=point.y)
+    copy_diagnostics = {}
     diagnostics = {}
-    copied = parse_item(
-        text,
-        p.BASE,
-        p.UNIQUE,
-        BASE_IMPLICITS,
-        BASE_FILTERS,
-        p.PRIMAL_UNIQUES,
-        UNIQUE_FLAVOUR,
-        base_types=BASE_TYPES,
-        base_aliases=BASE_NAME_ALIASES,
-        unique_aliases=UNIQUE_NAME_ALIASES,
-        diagnostics=diagnostics,
-        matches_affix=p.matches_catalog_affix
-        if game_catalog.catalog_is_current()
-        else None,
-    )
+    hwnd = p.user.GetForegroundWindow()
+
+    def parse(text):
+        return parse_item(
+            text,
+            p.BASE,
+            p.UNIQUE,
+            BASE_IMPLICITS,
+            BASE_FILTERS,
+            p.PRIMAL_UNIQUES,
+            UNIQUE_FLAVOUR,
+            base_types=BASE_TYPES,
+            base_aliases=BASE_NAME_ALIASES,
+            unique_aliases=UNIQUE_NAME_ALIASES,
+            diagnostics=diagnostics,
+            matches_affix=p.matches_catalog_affix
+            if game_catalog.catalog_is_current()
+            else None,
+        )
+
+    try:
+        text = fresh_text(p.user, p.capture_binding, copy_diagnostics)
+        copied, report_image = clipboard_result_with_report_image(
+            text,
+            parse,
+            lambda: report_tooltip_image(hwnd, point),
+            copy_diagnostics.get("detail"),
+        )
+    finally:
+        # Keep the original game tooltip unobstructed until we have the clipboard or fallback image.
+        emit("scanning", x=point.x, y=point.y)
     if copied:
         from clipboard_item import observed_base_grade, roll_bonus
 

@@ -4,7 +4,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scanner"))
 
-from report_identity import report_image_identity, tooltip_identity
+from clipboard_item import parse_item
+from report_identity import (
+    clipboard_result_with_report_image,
+    report_image_identity,
+    tooltip_identity,
+)
 
 BASES = {"cinderstone_ring": "Cinderstone Ring", "onyx_amulet": "Onyx Amulet"}
 UNIQUES = {
@@ -45,6 +50,49 @@ class ReportIdentity(unittest.TestCase):
         item = report_image_identity(image, recognize, BASES, UNIQUES)
         self.assertEqual(image.format, "PNG")
         self.assertEqual(item["title"], "Emberforged Pyreheart Signet")
+
+    def test_malformed_nonempty_clipboard_can_use_exact_visible_tooltip(self):
+        class Fixture:
+            def save(self, stream, *, format):
+                assert format == "PNG"
+                stream.write(b"synthetic-pixels")
+
+        for snapshot_text in ("", "Game export with an unsupported format"):
+            parsed, image = clipboard_result_with_report_image(
+                snapshot_text,
+                lambda text: parse_item(text, BASES, UNIQUES, {}, {}),
+                Fixture,
+                None,
+            )
+            self.assertIsNone(parsed)
+            self.assertIsNotNone(image)
+            item = report_image_identity(image, lambda *, png: forged(), BASES, UNIQUES)
+            self.assertEqual(item["title"], "Emberforged Pyreheart Signet")
+            self.assertEqual(item["source"], "ocr")
+
+    def test_valid_clipboard_or_untrusted_game_window_never_takes_report_screenshot(
+        self,
+    ):
+        def parse(text):
+            return parse_item(text, BASES, UNIQUES, {}, {})
+
+        def forbidden():
+            self.fail("unexpected report screenshot")
+
+        parsed, image = clipboard_result_with_report_image(
+            "Pyreheart Signet\nCinderstone Ring · Unique", parse, forbidden, None
+        )
+        self.assertEqual(
+            parsed[:3], ("cinderstone_ring", "u200_pyreheart_signet", "Unique")
+        )
+        self.assertIsNone(image)
+        for detail in ("foreground-lost", "clipboard-owner-mismatch"):
+            self.assertEqual(
+                clipboard_result_with_report_image(
+                    "Untrusted text", parse, forbidden, detail
+                ),
+                (None, None),
+            )
 
     def test_exact_forged_variant_is_preserved(self):
         item = self.identify(forged())
