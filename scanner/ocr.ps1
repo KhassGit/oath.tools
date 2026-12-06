@@ -1,4 +1,4 @@
-param([string]$ImagePath)
+param([string]$ImagePath, [switch]$Memory)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $null=[Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime]
@@ -10,8 +10,21 @@ function WaitOp($op,$type){
  try {$t.Wait()} catch {throw ($type.FullName + " " + $_.Exception.GetBaseException().Message)}
  $t.Result
 }
-$file=WaitOp ([Windows.Storage.StorageFile]::GetFileFromPathAsync($ImagePath)) ([Windows.Storage.StorageFile])
-$stream=WaitOp ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream,Windows.Storage.Streams,ContentType=WindowsRuntime])
+if ($Memory) {
+ $null=[Windows.Storage.Streams.InMemoryRandomAccessStream,Windows.Storage.Streams,ContentType=WindowsRuntime]
+ $null=[Windows.Storage.Streams.DataWriter,Windows.Storage.Streams,ContentType=WindowsRuntime]
+ $bytes=[Convert]::FromBase64String([Console]::ReadLine())
+ $stream=[Windows.Storage.Streams.InMemoryRandomAccessStream]::new()
+ $writer=[Windows.Storage.Streams.DataWriter]::new($stream)
+ $writer.WriteBytes($bytes)
+ $null=WaitOp ($writer.StoreAsync()) ([uint32])
+ $null=$writer.DetachStream()
+ $writer.Dispose()
+ $stream.Seek(0)
+} else {
+ $file=WaitOp ([Windows.Storage.StorageFile]::GetFileFromPathAsync($ImagePath)) ([Windows.Storage.StorageFile])
+ $stream=WaitOp ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream,Windows.Storage.Streams,ContentType=WindowsRuntime])
+}
 $decoder=WaitOp ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
 $bmp=WaitOp ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap,Windows.Graphics.Imaging,ContentType=WindowsRuntime])
 $lang=[Windows.Globalization.Language,Windows.Globalization,ContentType=WindowsRuntime]::new('en-US')

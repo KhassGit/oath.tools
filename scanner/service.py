@@ -10,6 +10,7 @@ import pathlib
 import queue
 import re
 import statistics
+import subprocess
 import sys
 import threading
 import time
@@ -57,6 +58,7 @@ from currency_quotes import exchange_rates, silver_price
 from hud_market import hud_market
 from market_transport import next_refresh_at
 from recent_market_lots import RecentMarketLots
+from report_identity import tooltip_identity
 from riven_growth import growth_source
 from zoom_ocr import enlarged_tooltip_lines
 
@@ -749,6 +751,56 @@ def item(
     )
 
 
+def report_tooltip_image(hwnd, point):
+    """Capture only the small game-client area surrounding the original cursor."""
+    from game_search import is_game_window
+    from PIL import ImageGrab
+
+    user = p.user
+    user.WindowFromPoint.argtypes = [wintypes.POINT]
+    user.WindowFromPoint.restype = wintypes.HWND
+    user.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
+    user.GetAncestor.restype = wintypes.HWND
+    cursor = wintypes.POINT()
+
+    def stable():
+        return (
+            user.GetForegroundWindow() == hwnd
+            and user.GetCursorPos(ctypes.byref(cursor))
+            and (cursor.x, cursor.y) == (point.x, point.y)
+            and user.GetAncestor(user.WindowFromPoint(cursor), 2) == hwnd
+        )
+
+    if not stable() or not is_game_window(hwnd):
+        return None
+    client = wintypes.RECT()
+    origin = wintypes.POINT()
+    if not p.user.GetClientRect(
+        hwnd, ctypes.byref(client)
+    ) or not p.user.ClientToScreen(hwnd, ctypes.byref(origin)):
+        return None
+    left, top = origin.x, origin.y
+    right, bottom = left + client.right, top + client.bottom
+    if not (left <= point.x < right and top <= point.y < bottom):
+        return None
+    bounds = (
+        max(left, point.x - 510),
+        max(top, point.y - 360),
+        min(right, point.x + 510),
+        min(bottom, point.y + 470),
+    )
+    if not stable():
+        return None
+    try:
+        image = ImageGrab.grab(bounds, all_screens=True)
+    except OSError:
+        return None
+    if not stable():
+        image.close()
+        return None
+    return image
+
+
 def capture():
     global last_capture
     last_capture = None
@@ -765,10 +817,17 @@ def capture():
         )
         return
     copy_diagnostics = {}
+    hwnd = p.user.GetForegroundWindow()
+    report_image = None
     try:
         from clipboard_item import fresh_text, parse_item
 
         text = fresh_text(p.user, p.capture_binding, copy_diagnostics)
+        if not text and copy_diagnostics.get("detail") not in {
+            "foreground-lost",
+            "clipboard-owner-mismatch",
+        }:
+            report_image = report_tooltip_image(hwnd, point)
     finally:
         # Do not focus the overlay until the game has answered Ctrl+C.
         emit("scanning", x=point.x, y=point.y)
@@ -802,8 +861,19 @@ def capture():
             or game_catalog.CATALOG_MODE != "installed",
         )
     else:
+        identity = {}
+        if report_image is not None:
+            try:
+                with report_image, io.BytesIO() as png:
+                    report_image.save(png, format="PNG")
+                    identity = tooltip_identity(
+                        p.recognize(png=png.getvalue()), p.BASE, p.UNIQUE
+                    )
+            except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired):
+                pass
         emit(
             "unreadable",
+            **identity,
             reason="format" if text else "copy",
             detail="item-format-unrecognized"
             if text

@@ -11,7 +11,7 @@ const props = defineProps({
   saveLabel: { type: String, default: undefined },
   saved: Boolean,
   canReport: Boolean,
-  reportOpen: Boolean,
+  reportDisabled: Boolean,
 });
 defineEmits(['toggleFavorite', 'startTrade', 'togglePicker', 'toggleReport']);
 function openSource(source) {
@@ -123,7 +123,7 @@ const drop = computed(() => uniqueDrops[props.item?.uid]);
       class="pickerBtn"
       :title="t('Ошибка распознавания?')"
       :aria-label="t('Ошибка распознавания?')"
-      :aria-expanded="reportOpen"
+      :disabled="reportDisabled"
       @click="$emit('toggleReport')"
     >
       <svg
