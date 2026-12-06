@@ -28,6 +28,7 @@ function previewLines(g) {
       .map(([k, v]) => msg(k) + ' · ' + msg(v));
   if (g.group === 'dwarfRunes') return g.rows.slice(1).map(([k, v]) => k.replace(/\bX\b/g, v));
   const lead = [
+    g.preview,
     g.desc,
     g.outcome,
     g.paragraphs?.[0],
@@ -107,6 +108,7 @@ import {
   materialRecipes,
   currenciesFor,
   recordFor,
+  movedBossArticle,
   cubeRecords,
 } from './guides/craftingDatabase.js';
 import WikiPrice from './guides/WikiPrice.vue';
@@ -450,12 +452,9 @@ const relatedArticle = computed(
 const activityLinks = computed(() =>
   database.filter(
     (g) =>
+      g.id !== article.value?.relatedGuide &&
       (article.value?.related?.includes(g.id) || g.related?.includes(article.value?.id)) &&
-      !(
-        g.uniqueId &&
-        article.value?.category === 'mechanics' &&
-        article.value.damageTables?.some((table) => table.group === 'uniqueItems')
-      ),
+      !(g.uniqueId && article.value.damageTables?.some((table) => table.group === 'uniqueItems')),
   ),
 );
 const searchInput = ref(null),
@@ -771,6 +770,12 @@ watch(
     browse(patch ? patch.category : mark.category, patch ? '' : mark.group);
     if (patch) {
       article.value = patch;
+      return;
+    }
+    const moved = mark.mode === 'database' && movedBossArticle(mark.category, mark.id);
+    if (moved) {
+      browse(moved.category, moved.group);
+      article.value = moved;
       return;
     }
     if (mark.mode === 'database' && mark.category === 'patchNotes' && mark.id) {
