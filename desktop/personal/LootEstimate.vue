@@ -8,7 +8,8 @@ import drops from '../uniqueDrops.json';
 import catalogue from '../guides/cubeItems.json';
 import { loadHistory } from '../history';
 import { historicalFloors } from './historicalFloors.mjs';
-import { lootEstimate } from './lootEstimate.mjs';
+import { lootEstimate, unassignedWalletObservations } from './lootEstimate.mjs';
+import { isPinnacleFragment, pinnacleFragmentName } from './pinnacleFragments.mjs';
 const props = defineProps({
   sessions: { type: Array, default: undefined },
   quotes: { type: Object, default: undefined },
@@ -18,7 +19,11 @@ const props = defineProps({
 const tr = (en, ru) => (locale.value === 'ru' ? ru : en);
 const names = new Map(catalogue.uniques.map((i) => [i.id, i]));
 const supported = (id) =>
-  names.has(id) || id.startsWith('rune_') || id.startsWith('Sigil ') || id === 'Core Sigil';
+  names.has(id) ||
+  isPinnacleFragment(id) ||
+  id.startsWith('rune_') ||
+  id.startsWith('Sigil ') ||
+  id === 'Core Sigil';
 const stats = computed(() =>
   lootEstimate(props.sessions, props.quotes, props.date, Date.now(), supported),
 );
@@ -53,6 +58,19 @@ const chase = computed(() =>
     (r) => r.kind === 'item' && drops[r.id]?.flags?.includes('Chase') && r.hour,
   ),
 );
+const fragmentCount = computed(() =>
+  stats.value.rows.reduce((n, r) => n + (isPinnacleFragment(r.id) ? r.hour : 0), 0),
+);
+const walletEvidence = computed(() => unassignedWalletObservations(props.sessions));
+const walletTitle = computed(() =>
+  [
+    tr(
+      'Wallet changed; origin not confirmed. These amounts are not added as extra loot.',
+      'Баланс изменился, источник не подтверждён. Эти суммы не добавлены как новый дроп.',
+    ),
+    ...walletEvidence.value.map(({ id, amount }) => coinName(id) + ' +' + amount),
+  ].join('\n'),
+);
 const scope = ref('hour');
 const breakdown = computed(() =>
   stats.value.rows.filter(
@@ -62,6 +80,7 @@ const breakdown = computed(() =>
 const name = (r) => {
   if (r.kind === 'coin') return coinName(r.id);
   if (names.has(r.id)) return names.get(r.id).name;
+  if (isPinnacleFragment(r.id)) return pinnacleFragmentName(r.id, locale.value);
   if (r.id.startsWith('rune_jw_')) {
     const [, , family, tier] = r.id.split('_');
     const jewel = catalogue.jewels.find(
@@ -81,6 +100,7 @@ const fmt = (n) =>
     ? '—'
     : n.toLocaleString(locale.value, { maximumFractionDigits: n > 0 && n < 0.01 ? 5 : 2 });
 const confidence = (r) => {
+  if (isPinnacleFragment(r.id)) return tr('No market price', 'Без рыночной цены');
   if (r.kind === 'coin' && r.id === 'rivenstone') return '';
   if ((props.quotes?.manual || r.quote?.manual) && r.kind === 'coin' && r.rate !== null)
     return tr('Manual exchange rate', 'Ручной курс');
@@ -98,6 +118,8 @@ const description = computed(() =>
       .map(
         (r) =>
           name(r) +
+          ' ×' +
+          r.hour +
           ' · ' +
           (r.quote
             ? fmt(r.quote.low) +
@@ -131,10 +153,14 @@ function columnValue(r, k) {
     <small v-if="quotes?.referenceLeague"
       >{{ tr('Reference prices', 'Справочные цены') }} · {{ quotes.referenceLeague }}</small
     >
+    <small v-if="fragmentCount">{{ tr('Pinnacle', 'Вершина') }} ×{{ fragmentCount }}</small>
     <small v-if="stats.unknown">{{ tr('Unpriced', 'Без оценки') }} · {{ stats.unknown }}</small>
+    <small v-if="walletEvidence.length" :title="walletTitle">
+      {{ tr('Wallet sync · unassigned', 'Кошелёк · источник неясен') }}
+    </small>
   </div>
   <details
-    v-if="!compact && stats.rows.length"
+    v-if="!compact && (stats.rows.length || walletEvidence.length)"
     ref="details"
     class="loot-detail"
     @toggle="openBreakdown"
@@ -171,6 +197,11 @@ function columnValue(r, k) {
         </button>
       </nav>
     </div>
+    <p v-if="walletEvidence.length" class="quote-as-of">
+      {{ tr('Wallet gains not attributed to loot', 'Изменения кошелька без подтверждения дропа') }}
+      ·
+      {{ walletEvidence.map(({ id, amount }) => coinName(id) + ' +' + amount).join(' · ') }}
+    </p>
     <div class="value-rows">
       <HudDataTable
         v-slot="{ row: r }"

@@ -20,6 +20,7 @@ import EntryArt from '../guides/EntryArt.vue';
 import { uniqueTooltip } from '../guides/uniqueTooltip';
 import runCatalog from './runCatalog.json';
 import { aggregateItemPickups } from './lootEstimate.mjs';
+import { pinnacleFragmentName } from './pinnacleFragments.mjs';
 const emit = defineEmits(['visit-revealed']);
 const props = defineProps({
   adminAnalytics: Boolean,
@@ -300,7 +301,10 @@ const lootLines = computed(() => {
         label:
           kind === 'coins'
             ? coinName(id)
-            : market?.name || names.value.get(id)?.name || id.replaceAll('_', ' '),
+            : pinnacleFragmentName(id, locale.value) ||
+              market?.name ||
+              names.value.get(id)?.name ||
+              id.replaceAll('_', ' '),
         icon:
           kind === 'coins'
             ? coinIcon(id)

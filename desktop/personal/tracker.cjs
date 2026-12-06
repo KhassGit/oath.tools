@@ -307,6 +307,7 @@ async function startTracker(
             coins: s.farm.coins,
             goldComparison: s.farm.goldComparison,
             rewardWarnings: s.farm.rewardWarnings,
+            currencyEvents: s.farm.currencyEvents,
             marketSales: s.farm.marketSales,
             lastItem: s.farm.lastItem,
             minutes: s.farm.minutes,

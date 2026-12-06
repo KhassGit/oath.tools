@@ -1,3 +1,4 @@
+const { pinnaclePickup } = require('./pinnaclePickup.cjs');
 const { newMap, recordMap, capitalLocation } = require('./mapFarm.cjs');
 const BEGIN = /LogBrokenOath: Display: SigTel\d+: Rift start slotted /;
 const EXIT = /LogBrokenOath: Telemetry: zone_exit (\w+) reason (\w+)/;
@@ -246,7 +247,8 @@ function recordVisit(session, line, time, requireStart = false) {
   const sigilKey = sigil?.[2].match(/\(([a-z0-9_.]+)\)$/i)?.[1];
   const core = /LogBrokenOath: Display: Core: \+(\d+) Core Sigil \(drop\)/.exec(line);
   const reveal = /LogBrokenOath: Display: Reveal\d+: picked up (\w+) Roll \d+%/.exec(line);
-  if (sigil || core || reveal) {
+  const fragment = session.visit && line.includes('Pinnacle') && pinnaclePickup(line);
+  if (sigil || core || reveal || fragment) {
     const at = time(line);
     if (at != null)
       (session.lootEvents ||= []).push({
@@ -257,8 +259,12 @@ function recordVisit(session, line, time, requireStart = false) {
         mode: session.visit?.mode,
         kind: session.visit?.kind,
         type: sigil ? 'sigil' : core ? 'core' : 'item',
-        id: sigil ? sigil[2].split(' (')[0].trim() : core ? 'Core Sigil' : reveal[1],
-        n: reveal ? 1 : Number((sigil || core)[1]),
+        id: sigil
+          ? sigil[2].split(' (')[0].trim()
+          : core
+            ? 'Core Sigil'
+            : fragment?.id || reveal[1],
+        n: fragment?.amount ?? (reveal ? 1 : Number((sigil || core)[1])),
       });
   }
   const loadout = session.nextVisit || session.visit;

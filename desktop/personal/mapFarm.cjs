@@ -1,3 +1,4 @@
+const { pinnaclePickup } = require('./pinnaclePickup.cjs');
 const walletMaterials = new Set(require('./currencies.json').filter((id) => id !== 'gold'));
 
 function trace(farm, at, coin, amount, reason, walletObservation = true) {
@@ -134,6 +135,12 @@ function parseMap(farm, line, time) {
     const wallet = /Pouch\d+: ([a-z0-9_]+) (\d+) -> (\d+) \(\+(\d+)\)/.exec(line);
     if (wallet && +wallet[3] - wallet[2] === +wallet[4])
       trace(farm, time(line), wallet[1], +wallet[4], 'outside');
+    return;
+  }
+  const fragment = line.includes('Pinnacle') && pinnaclePickup(line);
+  if (fragment) {
+    const at = time(line);
+    if (at !== null) recordItem(farm, at, fragment.id, fragment.amount);
     return;
   }
   const grant = riftGrant(line);
