@@ -16,6 +16,7 @@ const gameArt = require('./local-game-art.cjs');
 const { createLoginStartup, isLoginStartupUninstall } = require('./personal/loginStartup.cjs');
 const { lotPreviewBounds } = require('./personal/lotPreviewBounds.cjs');
 const { hasBuildLink, shouldRunStartupUpdate } = require('./personal/startupLaunch.cjs');
+const { formatPageLink, parsePageLink } = require('./personal/pageLinks.cjs');
 protocol.registerSchemesAsPrivileged([
   { scheme: gameArt.scheme, privileges: { standard: true, secure: true } },
 ]);
@@ -373,6 +374,14 @@ else {
       captureKey();
       tray.setToolTip('oath.tools' + (bindings.capture ? ' · ' + bindings.capture : ''));
       return { ...bindings };
+    });
+    ipcMain.handle('copy-page-link', (event, route) => {
+      if (event.sender !== win.webContents && event.sender !== marketWindow?.webContents)
+        return false;
+      const link = formatPageLink(route);
+      if (!link || link.length > 1024) return false;
+      require('electron').clipboard.writeText(link);
+      return true;
     });
     ipcMain.handle('copy-build-link', (_, id, source = league.id) => {
       if (typeof id !== 'string' || !/^[a-f0-9]{16}$/.test(id)) throw Error('Invalid character ID');
@@ -980,6 +989,11 @@ else {
       }
     });
     const handleLaunch = (args) => {
+      const page = args.map(parsePageLink).find(Boolean);
+      if (page) {
+        openSection('page-link', page);
+        return;
+      }
       const market = args
         .map((arg) =>
           /^oathtools:\/\/market\/([a-z0-9_]{1,160})\/(?:unique\/([a-z0-9_]{1,160})|(base))\/?$/i.exec(
