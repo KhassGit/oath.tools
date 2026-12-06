@@ -73,6 +73,7 @@ const baseArticles = new Map(
   gameEntries.filter((e) => e.category === 'bases').map((e) => [e.id, e]),
 );
 import CraftGuides from './CraftGuides.vue';
+import CopyPageLink from './CopyPageLink.vue';
 import Ladder from './Ladder.vue';
 import LeagueUsage from './LeagueUsage.vue';
 import Settings from './Settings.vue';
@@ -392,7 +393,106 @@ const categoryIcons = {
   'Вторая рука': 'market-art/i_wpn_kite_shield.webp',
 };
 const guidePanel = ref(null),
-  ladderPanel = ref(null);
+  ladderPanel = ref(null),
+  waybackPanel = ref(null);
+const sharedMarketArchive = ref(null);
+const shareNotice = ref('');
+const marketViews = {
+  all: 'Все предметы',
+  coins: 'Валюты',
+  runes: 'Руны',
+  uniques: 'Уники',
+  idols: 'Идолы',
+  misc: 'Прочее',
+  weapons: 'Уникальное оружие',
+  armour: 'Уникальная броня',
+  accessories: 'Уникальные украшения',
+  offhand: 'Вторая рука',
+  bosses: 'Дроп боссов',
+  core: 'Ядро',
+  catacombs: 'Древние катакомбы',
+  gnomes: 'Миры гномов',
+  tundra: 'Пустыня тундры',
+  oathborn: 'Oathborn',
+  world: 'Общий пул выпадения',
+  wayback: 'market-wayback',
+};
+const waybackLeague = computed(() => sharedMarketArchive.value?.league || marketLeague?.id);
+const shareRoute = computed(() => {
+  if (tab.value === 'guides')
+    return { section: 'guides', ...guidePanel.value?.bookmark?.route?.wiki };
+  if (tab.value === 'ladder') return ladderPanel.value?.shareRoute;
+  if (tab.value === 'home') return { section: 'home' };
+  if (tab.value !== 'market' || category.value === 'personal' || !marketLeague) return null;
+  if (category.value === 'market-wayback')
+    return (
+      waybackPanel.value?.shareRoute || {
+        section: 'market',
+        league: waybackLeague.value,
+        view: 'wayback',
+      }
+    );
+  const [base, unique, rarity, , coin] = detail.value || [];
+  const view = Object.keys(marketViews).find((key) => marketViews[key] === category.value);
+  return {
+    section: 'market',
+    league: marketLeague.id,
+    ...(view ? { view } : {}),
+    ...(base ? { base } : {}),
+    ...(unique ? { unique } : {}),
+    ...(rarity ? { rarity } : {}),
+    ...(coin ? { coin } : {}),
+  };
+});
+function openPageLink(link) {
+  shareNotice.value = '';
+  if (link.section === 'guides') {
+    const bookmark = { mode: 'database', ...link };
+    delete bookmark.section;
+    openCurrencyRecipe({ bookmark });
+  } else if (link.section === 'ladder') linkedBuilds(link);
+  else if (link.section === 'market') {
+    const view = link.view;
+    if (view === 'wayback') {
+      sharedMarketArchive.value = {
+        league: link.league || marketLeague?.id,
+        snapshot: link.snapshot || '',
+      };
+    } else if (link.league && link.league !== marketLeague?.id) {
+      shareNotice.value =
+        locale.value === 'ru'
+          ? 'Ссылка из другой лиги. Выбери эту лигу и открой ссылку снова.'
+          : 'This link is from another league. Select that league, then reopen the link.';
+      return;
+    }
+    back();
+    resetFilters();
+    if (link.coin) currency.value = link.coin;
+    tab.value = 'market';
+    if (link.base) {
+      const unique = link.unique || '';
+      const rarity = link.rarity || (unique ? 'Unique' : 'Normal');
+      const match = current.value.find(
+        (row) =>
+          row[0] === link.base &&
+          row[1] === unique &&
+          row[2] === rarity &&
+          (!link.coin || row[4] === link.coin),
+      );
+      openLots(match || [link.base, unique, rarity, '', currency.value]);
+    }
+    category.value = Object.hasOwn(marketViews, view)
+      ? marketViews[view]
+      : link.unique
+        ? marketViews.uniques
+        : marketViews.all;
+  } else if (link.section === 'search') {
+    shareNotice.value =
+      locale.value === 'ru'
+        ? 'Ссылка из другой лиги. Выбери эту лигу и открой ссылку снова.'
+        : 'This link is from another league. Select that league, then reopen the link.';
+  } else if (link.section === 'home') navigate('home');
+}
 const trail = [];
 const route = computed(() => [
   tab.value,
@@ -786,7 +886,8 @@ onMounted(() => {
     if (d.kind === 'update') updateState.value = d;
     if (d.kind === 'section') {
       fromFavorites.value = Boolean(d.fromFavorites);
-      if (d.section === 'guides' && d.item?.wiki) {
+      if (d.section === 'page-link') openPageLink(d.item);
+      else if (d.section === 'guides' && d.item?.wiki) {
         const source = dropSourcePages.get(d.item.wiki.source);
         guideEntry.value = {
           bookmark: source
@@ -904,6 +1005,7 @@ onMounted(() => {
           "
           icon="./tray.png"
         />
+        <CopyPageLink v-if="shareRoute" :route="shareRoute" />
         <Settings :update-state="updateState" />
         <WindowActions />
         <button
@@ -916,6 +1018,7 @@ onMounted(() => {
         </button>
       </header>
       <UpdateBanner />
+      <p v-if="shareNotice" role="status">{{ shareNotice }}</p>
     </div>
     <Dashboard v-if="tab === 'home'" :catalog="catalog" @open="openHomeShortcut" />
     <section v-if="tab === 'hud'" style="grid-column: 1/-1; min-width: 0">
@@ -1016,10 +1119,12 @@ onMounted(() => {
       @scroll="hover = null"
     >
       <MarketWayback
-        v-if="category === 'market-wayback' && marketLeague"
-        :key="marketLeague.id"
-        :league="marketLeague.id"
-        :market-name="marketName"
+        v-if="category === 'market-wayback' && waybackLeague"
+        ref="waybackPanel"
+        :key="waybackLeague"
+        :league="waybackLeague"
+        :initial-capture="sharedMarketArchive?.snapshot"
+        :market-name="waybackLeague === marketLeague?.id ? marketName : waybackLeague"
         :locale="locale"
         :item-name="name"
       /><PersonalStats v-else-if="category === 'personal'" /><template

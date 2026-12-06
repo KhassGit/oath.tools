@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('oath', {
   selectLeague: (id, code) => ipcRenderer.invoke('league-select', id, code),
   moveSearchWindow: (x, y) => ipcRenderer.send('move-search-window', x, y),
   openDestination: (route) => ipcRenderer.send('open-destination', route),
+  copyPageLink: (route) => ipcRenderer.invoke('copy-page-link', route),
   copyBuildLink: (id, league) => ipcRenderer.invoke('copy-build-link', id, league),
   reloadWiki: () => ipcRenderer.send('reload-wiki'),
   wikiPatchChanged: () => ipcRenderer.invoke('wiki-patch-changed'),
