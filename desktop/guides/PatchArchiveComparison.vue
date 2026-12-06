@@ -33,6 +33,10 @@ const tables = {
   passives: 'Passives|Пассивы|被动天赋|패시브',
   oath_masteries: 'Oath masteries|Мастерства клятв|誓言精通|맹세 숙련',
 };
+const weaponDamageMultiplier =
+  'Weapon damage multiplier|Множитель урона оружия|武器伤害倍率|무기 피해 배율';
+const isWeaponDamageMultiplier = (row) =>
+  row.table === 'skills' && row.file === 'skills.json' && row.field === 'Effectiveness';
 const article = (row) =>
   props.catalog.find(
     (entry) =>
@@ -50,6 +54,7 @@ const rows = computed(() =>
         row.name,
         row.id,
         row.field,
+        isWeaponDamageMultiplier(row) ? msg(weaponDamageMultiplier) : '',
         row.file,
         msg(tables[row.table]),
         String(row.before),
@@ -61,6 +66,9 @@ const rows = computed(() =>
       article: article(row),
       impact: patchArchiveImpact(row, props.snapshot),
     })),
+);
+const noSeparateHotfix = computed(
+  () => props.snapshot.from.hotfix === null || props.snapshot.to.hotfix === null,
 );
 const sources = computed(() => [...new Set(props.snapshot.changes.map((row) => row.file))]);
 const version = ({ build, hotfix }) =>
@@ -101,29 +109,31 @@ async function copySource(url) {
     <p class="patch-source">
       {{
         msg(
-          'Values compared between official build archives, not an editorial patch note or verification of combat formulas.|Значения сравнены между официальными архивами сборок. Это не редакционный патчноут и не проверка боевых формул.|数值对比来自官方构建档案，不是编辑补丁说明，也未验证战斗公式。|공식 빌드 보관본의 값을 비교했습니다. 편집 패치 노트나 전투 공식 검증은 아닙니다.',
+          'Official game tables, not patch notes. These values do not verify combat formulas or measure DPS.|Официальные таблицы игры, не патчноут. Эти значения не подтверждают боевые формулы и не показывают измеренный DPS.|来自官方游戏数据表，并非补丁说明。这些数值未经战斗公式验证，也不是实测 DPS。|공식 게임 데이터 표이며 패치 노트가 아닙니다. 이 값은 전투 공식을 검증하거나 DPS를 측정한 결과가 아닙니다.',
         )
       }}
       {{
-        snapshot.from.hotfix === null || snapshot.to.hotfix === null
+        snapshot.changes.length
           ? msg(
-              'The archives do not identify a separate hotfix.|Архивы не указывают отдельный хотфикс.|档案未注明独立热修复版本。|보관본에는 별도의 핫픽스 버전이 표시되지 않습니다.',
+              'Stronger and weaker describe individual changes only.|Усиление и ослабление относятся только к отдельным изменениям.|增强和削弱仅指单项变化。|강화와 약화는 개별 변경 사항에만 해당합니다.',
             )
           : ''
       }}
     </p>
-    <p v-if="snapshot.changes.length" class="patch-source">
+    <p v-if="notesPending || noSeparateHotfix" class="patch-source">
       {{
-        msg(
-          'Stronger and weaker label individual data changes, not overall combat power.|«Усиление» и «ослабление» относятся к отдельным изменениям, а не к общей силе в бою.|增强与削弱仅指单项数据变更，不代表整体战斗强度。|강화와 약화는 개별 데이터 변경을 뜻하며 전체 전투력을 나타내지 않습니다.',
-        )
+        notesPending
+          ? msg(
+              'No verified Wiki notes for this version yet.|Проверенного патчноута для этой версии пока нет.|暂无已核实的此版本百科补丁说明。|이 버전의 검증된 위키 패치 노트는 아직 없습니다.',
+            )
+          : ''
       }}
-    </p>
-    <p v-if="notesPending" class="patch-source">
       {{
-        msg(
-          'There are no verified Wiki notes for this archive version yet.|Проверенного патчноута для этой версии архива пока нет.|维基暂未收录此档案版本的已核实补丁说明。|이 보관본 버전의 검증된 위키 패치 노트는 아직 없습니다.',
-        )
+        noSeparateHotfix
+          ? msg(
+              'Archives do not identify a separate hotfix.|Архивы не указывают отдельный хотфикс.|档案未注明独立热修复。|보관본에는 별도의 핫픽스가 표시되지 않습니다.',
+            )
+          : ''
       }}
     </p>
     <p v-if="snapshot.truncated" class="patch-source">
@@ -172,12 +182,8 @@ async function copySource(url) {
         <div class="patch-change-measure">
           <span>
             <CraftKeywords
-              v-if="
-                row.table === 'skills' &&
-                row.file === 'skills.json' &&
-                row.field === 'Effectiveness'
-              "
-              :text="row.field"
+              v-if="isWeaponDamageMultiplier(row)"
+              :text="msg(weaponDamageMultiplier)"
               exact
               @read="$emit('read', $event)"
             />
