@@ -28,7 +28,7 @@ class ItemIdentity(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, {"LOCALAPPDATA": str(self.home)}))
         self.saved = self.home / "BrokenOathPricecheck/item-identity-v1.json"
 
-    def write_catalog(self, base_name, unique_name, base="fixture_coat"):
+    def write_catalog(self, base_name, unique_name, base="fixture_coat", high=25):
         (self.folder / "item_bases.json").write_text(
             json.dumps(
                 {
@@ -48,6 +48,26 @@ class ItemIdentity(unittest.TestCase):
                 {
                     "uniques": [
                         {"Id": "fixture_red", "Name": unique_name, "BaseId": base},
+                    ]
+                }
+            )
+        )
+
+        (self.folder / "stat_text.json").write_text(
+            json.dumps(
+                {"texts": [{"Key": "Life.Base", "Text": "+{v} to maximum Life"}]}
+            )
+        )
+        (self.folder / "affixes.json").write_text(
+            json.dumps(
+                {
+                    "affixes": [
+                        {
+                            "Id": "fixture_life",
+                            "Type": "Prefix",
+                            "Mod": {"Stat": "Life", "Mode": "Base"},
+                            "Tiers": [{"Min": 1, "Max": high}],
+                        }
                     ]
                 }
             )
@@ -102,6 +122,47 @@ class ItemIdentity(unittest.TestCase):
         self.assertFalse(fallback[2])
         self.assertNotIn("Broken New Name", catalog.BASE_NAME_ALIASES["fixture_coat"])
         self.assertIn("ct_poison_prismatic_ring", fallback[0])
+
+    def test_incomplete_game_update_does_not_enable_installed_affix_ranges(self):
+        self.write_catalog("Old Hide Coat", "Original Warden")
+        catalog.load()
+        self.write_catalog("Unfinished New Coat", "New Warden")
+        (self.folder / "affixes.json").write_text('{"affixes":[]}')
+        fallback = catalog.load()
+        self.assertEqual(catalog.CATALOG_MODE, "saved")
+        self.assertFalse(catalog.AFFIX_DEFS)
+        item = self.parse("Original Warden\nOld Hide Coat · Unique Chest", fallback)
+        self.assertEqual(item[:3], ("fixture_coat", "fixture_red", "Unique"))
+        self.assertNotIn(
+            "Unfinished New Coat", catalog.BASE_NAME_ALIASES["fixture_coat"]
+        )
+
+    def test_changed_files_during_load_are_not_treated_as_one_catalog(self):
+        self.write_catalog("Old Hide Coat", "Original Warden")
+        catalog.load()
+        self.write_catalog("Unfinished New Coat", "New Warden")
+        original = catalog._load_installed
+
+        def loading_update(folder):
+            tables = original(folder)
+            (folder / "affixes.json").write_text('{"affixes":[]}')
+            return tables
+
+        with patch.object(catalog, "_load_installed", side_effect=loading_update):
+            fallback = catalog.load()
+        self.assertEqual(catalog.CATALOG_MODE, "saved")
+        self.assertFalse(catalog.AFFIX_DEFS)
+        self.assertEqual(fallback[0]["fixture_coat"], "Old Hide Coat")
+
+    def test_running_scan_detects_changed_affixes_without_a_patch_number_change(self):
+        self.write_catalog("Old Hide Coat", "Original Warden")
+        catalog.load()
+        self.assertTrue(catalog.catalog_is_current())
+        self.write_catalog("Old Hide Coat", "Original Warden", high=500)
+        self.assertFalse(catalog.catalog_is_current())
+        catalog.load()
+        self.assertTrue(catalog.catalog_is_current())
+        self.assertEqual(catalog.AFFIX_DEFS["fixture_life"]["Tiers"][0]["Max"], 500)
 
     def test_unknown_history_schema_uses_bundled_identity_without_guessing(self):
         self.saved.parent.mkdir()
