@@ -1,15 +1,22 @@
 import rules from './bossRewardsData.mjs';
 
+export const STANDARD_CORE_LAND = 'standard';
+
 export const coreEstimateCaveat = {
-  en: 'Unverified estimate; does not account for Core Pressure.',
-  ru: 'Непроверенная оценка; Core Pressure не учитывается.',
+  en: 'Unverified estimate with an unconfirmed seal multiplier; excludes Core Pressure.',
+  ru: 'Непроверенная оценка с неподтверждённым множителем печатей; Core Pressure не учитывается.',
+};
+
+export const coreJackpotSourceNote = {
+  en: 'This model uses a bundled base of 16.8%; the public Patch 104.0 tables list 14.7%.',
+  ru: 'В этой модели базовый шанс 16,8%; в публичных таблицах патча 104.0 указано 14,7%.',
 };
 
 const sigilBoost = (slots) => 1 + slots * 0.25;
 export const coreJackpotChance = (slots) => Math.min(1, rules.jackpot * sigilBoost(slots));
 
 // Jackpot categories are mutually exclusive. Separate reward calls can both succeed.
-export function coreRoll({ slots, rl, depth, land, level }) {
+export function coreRoll({ slots, rl, depth, land = STANDARD_CORE_LAND, level }) {
   const rows = new Map();
   function add(id, name, branch, probability) {
     const row = rows.get(id) || { id, name, parts: {}, chance: 0 };
@@ -34,21 +41,35 @@ export function coreRoll({ slots, rl, depth, land, level }) {
         add(i[0], i[1], 'deep', share * Math.min(1, rules.deepForge * boost));
     }
   }
-  const regional = Object.entries(rules.pools).filter(([k]) => k.startsWith('land:'));
-  const all = regional.flatMap(([, items]) => items);
-  const local = rules.pools['land:' + land] || all;
-  for (const [id, name] of all)
-    add(
-      id,
-      name,
-      'land',
-      local.some((i) => i[0] === id)
-        ? Math.min(1, 0.15 * 0.5 * Math.max(1, depth / 100)) / local.length
-        : 0,
-    );
+  // The regional roll is not an ordinary Core roll. Only the selected land can add it.
+  const local = rules.pools['land:' + land] || [];
+  const regionalChance = Math.min(1, 0.15 * 0.5 * Math.max(1, depth / 100));
+  for (const [id, name] of local) add(id, name, 'land', regionalChance / local.length);
   for (const [id, name, min, den] of rules.coreChase)
     add(id, name, 'chase', rl >= min ? 1 / den : 0);
   for (const row of rows.values())
     row.chance = -Math.expm1(Object.values(row.parts).reduce((a, p) => a + Math.log1p(-p), 0));
   return [...rows.values()].sort((a, b) => b.chance - a.chance || a.id.localeCompare(b.id));
+}
+
+// Item cards show only modeled routes, not a game-wide 0% for unverified routes.
+export function coreExampleSummary(examples, locale) {
+  const available = examples.filter(([, row]) => row);
+  const regional = available.some(([, row]) => Object.hasOwn(row.parts, 'land'));
+  return (regional ? available : available.filter(([land]) => land === STANDARD_CORE_LAND))
+    .map(([land, row]) => {
+      const rate = Math.max(0, row.chance).toLocaleString(locale, {
+        style: 'percent',
+        maximumFractionDigits: 4,
+      });
+      if (!regional) return rate;
+      const label =
+        land === STANDARD_CORE_LAND
+          ? locale === 'ru'
+            ? 'Обычное Ядро'
+            : 'Standard Core'
+          : land.replaceAll('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+      return label + ' · ' + rate;
+    })
+    .join('; ');
 }

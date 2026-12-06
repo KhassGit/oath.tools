@@ -153,3 +153,46 @@ test('the jackpot guide qualifies both localized estimates before giving numbers
   assert.ok(english.startsWith(coreEstimateCaveat.en));
   assert.ok(russian.startsWith(coreEstimateCaveat.ru));
 });
+
+test('Core estimates keep the two special reward pools out of Standard Core', async () => {
+  const { coreRoll } = await import('../guides/coreRoll.mjs');
+  const roll = (land) => coreRoll({ slots: 0, rl: 200, depth: 200, level: 84, land });
+  const specialRows = (land) => roll(land).filter((row) => Object.hasOwn(row.parts, 'land'));
+  assert.deepEqual(specialRows('standard'), []);
+  assert.deepEqual(specialRows(undefined), []);
+  assert.deepEqual(specialRows('unrecognized'), []);
+  assert.deepEqual(
+    specialRows('sigil_unmade').map((row) => [row.id, row.chance]),
+    [['chaos_heart_of_entropy', 0.15]],
+  );
+  assert.deepEqual(
+    specialRows('sundered_sky').map((row) => [row.id, row.chance]),
+    [
+      ['chaos_ninefold_quiver', 0.0375],
+      ['chaos_sundered_vow', 0.0375],
+      ['core_link_of_the_sundered_chain', 0.0375],
+      ['drune_falling_sky', 0.0375],
+    ],
+  );
+  const band = (land) => roll(land).find((row) => row.id === 'deep_forged_band');
+  assert.ok(band('standard').chance > 0);
+  assert.deepEqual(band('standard'), band('sigil_unmade'));
+});
+
+test('Heart of Entropy item examples only show the sourced special Core mode', async () => {
+  const { coreExampleSummary, coreRoll, STANDARD_CORE_LAND } =
+    await import('../guides/coreRoll.mjs');
+  const modes = [STANDARD_CORE_LAND, 'sundered_sky', 'sigil_unmade'];
+  const examples = (id) =>
+    modes.map((land) => [
+      land,
+      coreRoll({ slots: 0, rl: 200, depth: 200, level: 84, land }).find((row) => row.id === id),
+    ]);
+  for (const locale of ['en', 'ru']) {
+    assert.match(
+      coreExampleSummary(examples('chaos_heart_of_entropy'), locale),
+      /^Sigil Unmade · 15\s*%$/u,
+    );
+    assert.match(coreExampleSummary(examples('deep_forged_band'), locale), /^\d/u);
+  }
+});
