@@ -347,7 +347,9 @@ onMounted(() => {
         @click="favoritesOpen = !favoritesOpen"
       >
         ★</button
-      ><CopyPageLink :route="shareRoute" /><Settings :update-state="updateState" /><WindowActions /><button
+      ><CopyPageLink :route="shareRoute" /><Settings
+        :update-state="updateState"
+      /><WindowActions /><button
         class="aw-close"
         :title="t('Свернуть в трей')"
         :aria-label="t('Свернуть в трей')"
