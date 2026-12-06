@@ -827,9 +827,10 @@ onMounted(() => {
     if (d.kind === 'appraisal') appraisal.value = d;
     if (d.kind === 'catalog') {
       refreshTime.value = Date.now();
-      const liveRows = selectMarketSnapshot(d, undefined, marketLeague?.id, refreshTime.value)?.rows;
+      const leagueId = marketLeague?.id;
+      const liveRows = selectMarketSnapshot(d, undefined, leagueId, refreshTime.value)?.rows;
       if (
-        !selectMarketSnapshot(catalog.value, undefined, marketLeague?.id) &&
+        !selectMarketSnapshot(catalog.value, undefined, leagueId, refreshTime.value) &&
         liveRows?.length &&
         !liveRows.some((r) => r[4] === currency.value)
       )
