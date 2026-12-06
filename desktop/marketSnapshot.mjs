@@ -1,18 +1,25 @@
-function snapshot(time, rows, capped, source) {
-  return typeof time === 'string' && Number.isFinite(Date.parse(time)) && Array.isArray(rows)
+export function marketObservationTime(time, now = Date.now()) {
+  const instant = typeof time === 'string' ? Date.parse(time) : NaN;
+  return instant <= now ? instant : NaN;
+}
+
+function snapshot(time, rows, capped, source, now) {
+  return Number.isFinite(marketObservationTime(time, now)) && Array.isArray(rows)
     ? { time, rows, capped: Boolean(capped), source }
     : null;
 }
 
-export function selectMarketSnapshot(catalog, saved, leagueId) {
+export function selectMarketSnapshot(catalog, saved, leagueId, now = Date.now()) {
   // Scanner state can contain an empty startup message, a foreign cache or
   // a manual exchange-rate timestamp. None is a live offers snapshot.
   // The renderer only passes history loaded for this market league.
-  const stored = leagueId ? snapshot(saved?.time, saved?.rows, saved?.capped, 'archive') : null;
+  const stored = leagueId
+    ? snapshot(saved?.time, saved?.rows, saved?.capped, 'archive', now)
+    : null;
   const source = catalog?.lootQuotes;
   if (leagueId && source?.league === leagueId && !source.offline) {
     const origin = catalog.snapshotOrigin === 'cached' ? 'scanner-cache' : 'scanner';
-    const current = snapshot(catalog.date, catalog.marketRows, catalog.capped, origin);
+    const current = snapshot(catalog.date, catalog.marketRows, catalog.capped, origin, now);
     if (current && (!stored || Date.parse(current.time) >= Date.parse(stored.time))) return current;
   }
   return stored;
@@ -46,12 +53,8 @@ export function historyWithLiveMarket(history, catalog, league, now) {
     !Array.isArray(catalog.marketRows)
   )
     return unchanged;
-  const at = Date.parse(catalog.date);
-  if (
-    !Number.isFinite(at) ||
-    at > now ||
-    Object.keys(history).some((time) => Date.parse(time) > at)
-  )
+  const at = marketObservationTime(catalog.date, now);
+  if (!Number.isFinite(at) || Object.keys(history).some((time) => marketObservationTime(time, now) > at))
     return unchanged;
   const time = new Date(at).toISOString();
   const live = {
