@@ -11,14 +11,17 @@ test('new installed patch changes the displayed unlock, level, odds and Atlas nu
       need: 4,
       unlock: 175,
       fragmentLevel: 165,
-      fragmentChance: 0.4,
+      fragmentChance: 0.335,
       fragmentEvery: 6,
       fragmentMilestoneFirst: true,
       atlasPinnacle: [{ name: 'Node', effects: [['GuardRolls', 2]] }],
     },
   };
   const page = pinnacleGuide(locations);
-  assert.match(page.paragraphs[0], /RL 165.*40%.*divisible by 6/);
+  assert.match(page.paragraphs[0], /RL 165.*33\.5%.*divisible by 6/);
+  assert.match(page.paragraphs[0], /33,5\s?%/);
+  assert.doesNotMatch(page.paragraphs[0], /Catacomb|Катакомб|RL 160/);
+  assert.match(page.paragraphs[4], /Patch 104.*Catacomb Guardians.*RL 160/);
   assert.match(page.paragraphs[1], /RL 175.*4 fragments/);
   assert.equal(page.damageTables[1].rows[0][1].split('|')[0], '+2 extra loot roll(s)');
   const rows = updatePinnacleLessons(

@@ -7,7 +7,10 @@ export function pinnacleGuide(locations) {
   const level = rule.fragmentLevel;
   const { need, unlock, fragmentChance, fragmentEvery, fragmentMilestoneFirst, atlasPinnacle } =
     rule;
-  const regular = Number.isFinite(fragmentChance) ? Math.round(fragmentChance * 100) + '%' : null;
+  const regular = (locale) =>
+    Number.isFinite(fragmentChance) && fragmentChance >= 0 && fragmentChance <= 1
+      ? fragmentChance.toLocaleString(locale, { style: 'percent', maximumFractionDigits: 4 })
+      : null;
   const guaranteed =
     fragmentMilestoneFirst && Number.isSafeInteger(fragmentEvery) && fragmentEvery > 0;
   const atlasLabels = {
@@ -24,19 +27,20 @@ export function pinnacleGuide(locations) {
     });
   const dropsEn = [
     'Kill Riven Guardians from RL ' + level + '.',
-    regular && 'Regular kills, including repeats, have a ' + regular + ' base chance.',
+    regular('en') && 'Regular kills, including repeats, have a ' + regular('en') + ' base chance.',
     guaranteed &&
       'The first clear at each eligible level divisible by ' + fragmentEvery + ' guarantees one.',
-    'Pick up the fragment when it drops. Patch 104 also added fragments to Catacomb Guardians from RL 160; the same odds are not confirmed there.',
+    'Pick up the fragment when it drops.',
   ];
   const dropsRu = [
     'Убивайте стражей Ривен с RL ' + level + '.',
-    regular && 'Базовый шанс на обычном убийстве, в том числе повторном: ' + regular + '.',
+    regular('ru') &&
+      'Базовый шанс за обычное убийство, в том числе повторное: ' + regular('ru') + '.',
     guaranteed &&
       'Первое прохождение каждого подходящего уровня, кратного ' +
         fragmentEvery +
         ', гарантирует фрагмент.',
-    'Подберите выпавший фрагмент. В патче 104 фрагменты добавили и стражам Катакомб с RL 160; тот же шанс для них не подтверждён.',
+    'Поднимите выпавший фрагмент.',
   ];
   const table = displayAtlas();
   return {
@@ -48,6 +52,7 @@ export function pinnacleGuide(locations) {
       'Open the fight|Как открыть бой',
       'Atlas passives|Пассивки Атласа',
       'Sigils|Сигилы',
+      'Catacombs · Patch 104 note|Катакомбы · примечание к патчу 104',
     ],
     paragraphs: [
       dropsEn.filter(Boolean).join(' ') + '|' + dropsRu.filter(Boolean).join(' '),
@@ -62,6 +67,7 @@ export function pinnacleGuide(locations) {
         ' фрагмента одного босса; набор тратится даже при поражении.',
       'The Lords nodes listed below improve loot from the Pinnacle fight, not fragment farming.|Ниже приведены узлы The Lords для добычи с самого Pinnacle. Бонуса к фрагментам не подтверждено.',
       'No direct fragment bonus is verified for Hoard or Fortune. Twin Guardians adds a second Guardian, but a separate fragment roll is unconfirmed. For fragments per hour, prioritize fast Guardian clears.|Прямой бонус к фрагментам от Hoard или Fortune не подтверждён. Twin Guardians добавляет второго стража, но отдельный бросок на фрагмент не подтверждён. Для фарма в час важнее быстро убивать стражей.',
+      'Patch 104 added drops from Catacomb Guardians at RL 160+. It is a separate rule: the Riven odds and first-clear guarantee are not confirmed for Catacombs.|Патч 104 добавил дроп со Стражей Катакомб с RL 160. Это отдельное правило: шанс и гарантия первого прохождения для Стражей Ривен не подтверждены для Катакомб.',
     ],
     damageTables: [
       {
