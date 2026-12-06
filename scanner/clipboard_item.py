@@ -388,6 +388,31 @@ def parse_item(
             block.append(row)
         if block:
             mod_blocks.append(block)
+    if not unfamiliar and rarity.casefold() == "rare" and len(mod_blocks) > 2:
+        # A rare item's comparison and action hints can be separate footer
+        # sections. Only remove the exact UI shapes, after both modifier blocks.
+        footer = mod_blocks[-1]
+        if (
+            re.fullmatch(r"right[ -]click:\s*equip", footer[0], re.IGNORECASE)
+            and len(footer) == 2
+            and re.fullmatch(
+                r"shift\s*\+\s*right[ -]click:\s*salvage for [\d,]+ gold",
+                footer[1],
+                re.IGNORECASE,
+            )
+        ):
+            mod_blocks.pop()
+        footer = mod_blocks[-1]
+        if (
+            len(mod_blocks) > 2
+            and footer[0].casefold() == "if equipped"
+            and 2 <= len(footer) <= 9
+            and all(
+                re.fullmatch(r"[↑↓]\s*[+-]?\d[\d,.]*(?:%)?\s+\S.*", row)
+                for row in footer[1:]
+            )
+        ):
+            mod_blocks.pop()
     # Unique exports may finish with a separate flavour-text paragraph.
     if (
         uid
