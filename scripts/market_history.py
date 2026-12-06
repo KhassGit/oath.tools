@@ -30,6 +30,7 @@ MAX_JSON_BYTES = 32 * 1024 * 1024
 ROLLOVER_WAIT_SECONDS = 125
 POLL_INTERVAL = dt.timedelta(minutes=5)
 THROTTLED_INTERVAL = dt.timedelta(minutes=15)
+RECOVERY_GRACE = dt.timedelta(minutes=15)
 STATE_FILE = "collector-state.json"
 SOURCE_TEMP_FAILURE = 75
 
@@ -277,7 +278,7 @@ def utc_now():
     return dt.datetime.now(dt.UTC)
 
 
-def collect_scheduled(folder, league, started=None, *, clock=None):
+def collect_scheduled(folder, league, started=None, *, clock=None, recovery=False):
     """Read one generation with a persisted five-minute minimum per league."""
     root = pathlib.Path(folder)
     state_path = root / STATE_FILE
@@ -289,6 +290,12 @@ def collect_scheduled(folder, league, started=None, *, clock=None):
             raise SnapshotChanged("Invalid market collector state")
         if started < snapshot_time(state.get("notBefore")):
             print(f"{league}: cooldown until {state['notBefore']}; no requests sent")
+            return 0
+        if (
+            recovery
+            and started < snapshot_time(state.get("attemptAt")) + RECOVERY_GRACE
+        ):
+            print(f"{league}: recent collection attempt; no recovery requests sent")
             return 0
 
     def read_once(requested_league, newer_than):
@@ -387,7 +394,7 @@ def active_leagues():
 if __name__ == "__main__":
     if sys.argv[1:] == ["--list"]:
         print(json.dumps(active_leagues()))
-    elif len(sys.argv) == 4 and sys.argv[1] == "--scheduled":
+    elif len(sys.argv) == 4 and sys.argv[1] in {"--scheduled", "--recover"}:
         root, league = pathlib.Path(sys.argv[2]), sys.argv[3]
         if not re.fullmatch(r"[a-z0-9]+-(sc|hc)-trade", league):
             raise ValueError("Invalid public trade league")
@@ -395,6 +402,7 @@ if __name__ == "__main__":
             collect_scheduled(
                 root if league == "bt1-sc-trade" else root / "leagues" / league,
                 league,
+                recovery=sys.argv[1] == "--recover",
             )
         )
     else:

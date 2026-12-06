@@ -10,20 +10,36 @@ on:
     # Stay away from minute zero. The collector persists a five-minute floor
     # per league, including across scheduled, manual and deploy-triggered jobs.
     - cron: '3-58/5 * * * *'
+  workflow_run:
+    workflows: [Public ladder index]
+    types: [completed]
+    branches: [main]
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: market-history
   queue: max
   cancel-in-progress: false
 jobs:
   leagues:
+    # A trusted scheduled Ladder run may serve as a fallback signal. Never
+    # consume its artifacts, code revision, or outputs in the write job.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'schedule' &&
+       github.event.workflow_run.run_attempt == 1 &&
+       github.event.workflow_run.path == '.github/workflows/ladder.yml' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       ids: ${{ steps.list.outputs.ids }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - run: python3 -m pip install -r scanner/requirements-runtime.txt
       - id: list
         run: |
@@ -31,6 +47,8 @@ jobs:
           echo "ids=$ids" >> "$GITHUB_OUTPUT"
   snapshot:
     needs: leagues
+    permissions:
+      contents: write
     if: needs.leagues.outputs.ids != '[]'
     strategy:
       max-parallel: 1
@@ -43,6 +61,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           ref: market-history
@@ -54,7 +74,11 @@ jobs:
         run: |
           set -euo pipefail
           status=0
-          python3 scripts/market_history.py --scheduled market-data "$MARKET_LEAGUE" || status=$?
+          mode=--scheduled
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_run" ]]; then
+            mode=--recover
+          fi
+          python3 scripts/market_history.py "$mode" market-data "$MARKET_LEAGUE" || status=$?
           case "$status" in
             0) echo "source_error=false" >> "$GITHUB_OUTPUT" ;;
             75) echo "source_error=true" >> "$GITHUB_OUTPUT" ;;
