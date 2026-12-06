@@ -55,12 +55,13 @@ def tooltip_identity(lines, bases, uniques):
             if len(titles) != 1:
                 continue
             uid, variant = titles.pop()
-            if variant and not any(
+            emberforged_line = any(
                 normalized(row["text"]).startswith("emberforged ")
                 and 0 < coordinate(row, "y") - y < 112
                 and abs(coordinate(row, "x") - x) <= 24
                 for row in rows
-            ):
+            )
+            if bool(variant) != emberforged_line:
                 continue
         else:
             title = title_rows[-1]

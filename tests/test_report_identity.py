@@ -38,6 +38,10 @@ class ReportIdentity(unittest.TestCase):
 
     def test_does_not_guess_at_incomplete_or_fuzzy_headers(self):
         self.assertEqual(self.identify(forged()[:-1]), {})
+        missing_title_prefix = [row("Pyreheart Signet", 60), *forged()[2:]]
+        self.assertEqual(self.identify(missing_title_prefix), {})
+        ordinary = self.identify(missing_title_prefix[:-1])
+        self.assertEqual(ordinary["title"], "Pyreheart Signet")
         self.assertEqual(
             self.identify(
                 [row("Pyrehaart Signet", 60), row("Unique Cinderstone Ring", 80)]
