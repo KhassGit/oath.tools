@@ -178,13 +178,15 @@ const fmt = (n, compactFrom = 100000) =>
       :compact="compact"
     />
     <div v-if="compact && !hideQuote" class="hud-rate" :title="exchangeTitle">
-      <span>{{ ru ? 'Курс' : 'Exchange' }}</span>
-      <b>1 <img :src="coinIcon('rivenstone')" alt="Rivenstone" /></b>
-      <template v-if="exchange.rate !== null">
-        ≈
-        <b>{{ fmt(exchange.rate) }} <img :src="coinIcon('gloomsilver')" alt="Gloomsilver" /></b>
-      </template>
-      <small v-if="exchangeLabel">{{ exchangeLabel }}</small>
+      <span class="hud-rate-label">{{ ru ? 'Курс' : 'Exchange' }}</span>
+      <span v-if="exchange.rate !== null" class="hud-rate-values">
+        <b class="hud-money-chip"><img :src="coinIcon('rivenstone')" alt="Rivenstone" />1</b>
+        <span aria-hidden="true">≈</span>
+        <b class="hud-money-chip">
+          <img :src="coinIcon('gloomsilver')" alt="Gloomsilver" />{{ fmt(exchange.rate) }}
+        </b>
+      </span>
+      <small v-if="exchangeLabel" class="hud-rate-status">{{ exchangeLabel }}</small>
     </div>
   </div>
   <template v-if="!compact">
@@ -210,53 +212,54 @@ const fmt = (n, compactFrom = 100000) =>
 }
 .hud-loot-card {
   display: grid;
-  gap: 0.25em;
-  padding: 0.4em 0.55em;
-  border: 1px solid #40535d;
-  border-radius: 5px;
-  background: #182630;
+  gap: 2px;
+  min-width: 0;
 }
 .hud-loot-card:empty {
   display: none;
 }
-.hud-loot-card :deep(.loot-value),
-.hud-loot-card .hud-rate {
-  padding: 0;
-  border: 0;
-}
-
-.hud-estimate,
 .hud-rate {
   display: flex;
   align-items: center;
-  gap: 0.45em;
-  padding: 0.35em 0.55em;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  padding: 2px 4px;
+  border-radius: 2px;
+  background: #192a33;
   font-variant-numeric: tabular-nums;
 }
-.hud-estimate {
-  background: #20352f;
-  border-left: 2px solid #91d6bb;
-}
-.hud-estimate strong,
-.hud-rate b {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25em;
-}
-.hud-estimate strong {
-  font-size: 1.04em;
-}
-.hud-estimate img,
-.hud-rate img {
-  height: 1.1em;
-  width: 1.1em;
-}
-.hud-estimate small {
-  margin-left: auto;
-}
-.hud-rate {
+.hud-rate-label {
   color: #b4c1cc;
   font-size: 0.88em;
+}
+.hud-rate-values {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.hud-money-chip,
+.hud-loot-card :deep(.hud-money-chip) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: #223741;
+  color: #fcf5e9;
+  white-space: nowrap;
+}
+.hud-money-chip img {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+.hud-rate-status {
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: #22333d;
+  color: #b9c9d2;
+  font-size: 0.82em;
 }
 .quote {
   display: flex;
