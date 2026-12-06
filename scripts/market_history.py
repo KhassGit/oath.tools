@@ -25,10 +25,16 @@ from currency_quotes import exchange_rates, silver_price
 API = "https://api.playbrokenoath.com/v1/"
 MAX_WIRE_BYTES = 16 * 1024 * 1024
 MAX_JSON_BYTES = 32 * 1024 * 1024
+# Public market files can be cached for up to two minutes.
+ROLLOVER_WAIT_SECONDS = 125
 
 
 class SnapshotChanged(ValueError):
     """Snapshot metadata or pages are incomplete or inconsistent."""
+
+
+class SnapshotRollover(SnapshotChanged):
+    """The index and its valid pages disagree on the published generation."""
 
 
 def fetch(path):
@@ -93,12 +99,13 @@ def load_snapshot(league):
         rows = page.get("listings")
         if (
             page.get("league") != league
-            or snapshot_time(page.get("generated_at")) != stamp
             or page.get("page") != int(file[5:-5])
             or not isinstance(rows, list)
             or page.get("count") != len(rows)
         ):
             raise SnapshotChanged("Market page did not match its index")
+        if snapshot_time(page.get("generated_at")) != stamp:
+            raise SnapshotRollover("Market page belongs to a different generation")
         return rows
 
     listings = {}
@@ -109,17 +116,19 @@ def load_snapshot(league):
                 if key in listings:
                     raise SnapshotChanged("Duplicate listing in market snapshot")
                 listings[key] = row
-    if len(listings) != total or market("index.json") != index:
-        raise SnapshotChanged("Market snapshot changed before completion")
+    if len(listings) != total:
+        raise SnapshotChanged("Market listing total did not match its index")
+    if market("index.json") != index:
+        raise SnapshotRollover("Market index changed before completion")
     return index, stamp, listings
 
 
 def read_snapshot(league):
-    for delay in (2, 5, None):
+    for delay in (2, 5, ROLLOVER_WAIT_SECONDS, None):
         try:
             return load_snapshot(league)
         except HTTPError as exc:
-            if delay is None or exc.code not in {404, 500, 502, 503, 504}:
+            if delay not in (2, 5) or exc.code not in {404, 500, 502, 503, 504}:
                 raise
             reason = f"HTTP {exc.code}"
         except (
@@ -134,7 +143,9 @@ def read_snapshot(league):
             zlib.error,
             EOFError,
         ) as exc:
-            if delay is None:
+            if delay is None or (
+                delay == ROLLOVER_WAIT_SECONDS and not isinstance(exc, SnapshotRollover)
+            ):
                 raise
             reason = type(exc).__name__
         print(
