@@ -749,6 +749,12 @@ for (const item of cubeItems.uniques) {
         summary('ru') +
         ' (ilvl 84, RL 200, глубина 200, целых печатей 0).',
     );
+  } else if (item.id === 'oathborn_stride_of_the_first_oath') {
+    // Drop odds shown explicitly for this unique in the Patch 104 in-game tooltip.
+    page.headings.push('Drop chance (game tooltip)|Шанс выпадения (подсказка игры)');
+    page.paragraphs.push(
+      '1 in 200,000 Guardian kills in Ruptures at RL 100+. This is per Guardian, not per map.|1 из 200 000 убийств Стража в разломах от RL 100. Это шанс за Стража, а не за карту.',
+    );
   } else if (!rates.length && !guardians.length) {
     page.headings.push('Drop chance|Шанс выпадения');
     page.paragraphs.push(
