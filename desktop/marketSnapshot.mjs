@@ -54,7 +54,10 @@ export function historyWithLiveMarket(history, catalog, league, now) {
   )
     return unchanged;
   const at = marketObservationTime(catalog.date, now);
-  if (!Number.isFinite(at) || Object.keys(history).some((time) => marketObservationTime(time, now) > at))
+  if (
+    !Number.isFinite(at) ||
+    Object.keys(history).some((time) => marketObservationTime(time, now) > at)
+  )
     return unchanged;
   const time = new Date(at).toISOString();
   const live = {
