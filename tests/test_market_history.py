@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from io import BytesIO
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import call, patch
 from urllib.error import HTTPError
 
 import brotli
@@ -71,11 +71,25 @@ class MarketHistory(unittest.TestCase):
         self.assertEqual(newest["rows"][0][5:8], [1, 1, 1])
 
     def test_mixed_pages_at_identical_total_never_publish(self):
-        self.fetch.side_effect = [index(), page(OLD)] * 3
+        self.fetch.side_effect = [index(), page(OLD)] * 4
         with self.assertRaises(history.SnapshotChanged):
             history.record(self.folder, LEAGUE)
         self.assertEqual(list(self.folder.iterdir()), [])
-        self.assertEqual(self.sleep.call_count, 2)
+        self.assertEqual(self.sleep.call_args_list, [call(2), call(5), call(125)])
+
+    def test_cache_rollover_gets_one_retry_after_the_edge_cache_window(self):
+        self.fetch.side_effect = [index(), page(OLD)] * 3 + [index(), page(), index()]
+        history.record(self.folder, LEAGUE)
+        self.assertEqual(self.sleep.call_args_list, [call(2), call(5), call(125)])
+        daily = json.loads((self.folder / "history.json").read_text())
+        self.assertEqual(daily["2026-12-05"]["time"], NEW)
+
+    def test_invalid_page_does_not_trigger_a_long_retry(self):
+        self.fetch.side_effect = [index(), page(league="am2-hc-trade")] * 3
+        with self.assertRaises(history.SnapshotChanged):
+            history.record(self.folder, LEAGUE)
+        self.assertEqual(self.sleep.call_args_list, [call(2), call(5)])
+        self.assertEqual(list(self.folder.iterdir()), [])
 
     def test_rollover_after_last_page_restarts_at_new_index(self):
         old = index(OLD)
