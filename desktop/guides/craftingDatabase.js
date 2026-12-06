@@ -1,3 +1,4 @@
+import { buildDropRoutes } from './dropCardRoutes.mjs';
 import { itemTypes } from './itemTypes.js';
 import { applyWikiDiscovery } from './wikiDiscovery.mjs';
 import { ailmentPages, dotDetails } from './ailments.js';
@@ -554,19 +555,26 @@ for (const [group, label] of Object.entries(rateGroups)) {
   });
 }
 
-// One row per visible offer; the disclosure retains the individual game IDs.
-for (const page of database.filter((p) => ['boss-drops', 'drop-catalog-Unique'].includes(p.id))) {
-  const uniqueRows = new Map();
-  const idsByRow = {};
-  for (const row of page.rows) {
+// Keep the boss summary and individual cards on the same drop catalog.
+const bossDropOverview = database.find((page) => page.id === 'boss-drops');
+if (bossDropOverview) {
+  const rows = new Map();
+  bossDropOverview.variants = {};
+  for (const [id, drop] of Object.entries(uniqueDrops)) {
+    const item = itemsById.get(id);
+    if (!drop.bossDrop || !drop.sources?.length || !item) continue;
+    const row = [item.name, drop.sources.join(', ')];
     const key = JSON.stringify(row);
-    if (!uniqueRows.has(key)) uniqueRows.set(key, row);
-    if (page.id === 'boss-drops') idsByRow[key] = [...(dropVariants.get(key) || [])];
-    else if (!idsByRow[key]) idsByRow[key] = page.variants?.[key] || [];
+    rows.set(key, row);
+    (bossDropOverview.variants[key] ||= []).push(id);
   }
-  page.rows = [...uniqueRows.values()];
-  page.variants = idsByRow;
+  bossDropOverview.rows = [...rows.values()];
 }
+const uniqueDropCatalog = database.find((page) => page.id === 'drop-catalog-Unique');
+if (uniqueDropCatalog)
+  uniqueDropCatalog.rows = [
+    ...new Map(uniqueDropCatalog.rows.map((row) => [JSON.stringify(row), row])).values(),
+  ];
 
 export const uniquePages = new Map();
 const ratesById = new Map(
@@ -654,6 +662,7 @@ for (const item of cubeItems.uniques) {
     );
   }
   const rates = ratesById.get(item.id) || [];
+  page.dropRoutes = buildDropRoutes(item.id, page.sourceLines, rates);
   if (rates.length)
     page.paragraphs[2] =
       [...new Set(sources.map((s) => s.replace(/ · (?:RL |RT |1\/).*$/, '')))].join(', ') ||
