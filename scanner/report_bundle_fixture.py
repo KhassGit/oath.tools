@@ -39,14 +39,16 @@ def verify_report_ocr(bases, uniques):
                 draw.text((24, 16 + i * 30), line, font=font, fill="#ffffff")
             rows = []
 
-            def record_rows(*, png):
+            def record_rows(*, png, rows=rows):
                 rows.extend(recognize(png=png))
                 return rows
 
             started = time.monotonic()
             result = report_image_identity(image, record_rows, bases, uniques)
             seconds = time.monotonic() - started
-            print(f"Packaged synthetic report OCR {name}: {seconds:.2f}s", file=sys.stderr)
+            print(
+                f"Packaged synthetic report OCR {name}: {seconds:.2f}s", file=sys.stderr
+            )
             if result != expected:
                 raise ValueError(
                     f"Packaged report OCR identity check failed: {name}; "
