@@ -7,8 +7,8 @@ from pathlib import Path
 
 from clipboard_item import parse_item
 from PIL import Image, ImageDraw, ImageFont
-from pricecheck import recognize
 from report_identity import clipboard_result_with_report_image, report_image_identity
+from report_ocr import PreparedReportOcr
 
 TITLE = "Pyreheart Signet"
 HEADER = "Cinderstone Ring · Unique"
@@ -22,6 +22,23 @@ EXPECTED = {
 
 
 def verify_report_ocr(bases, uniques):
+    ocr = PreparedReportOcr()
+    started = time.monotonic()
+    try:
+        # Model entering the game before pressing the capture shortcut.
+        ocr.prepare()
+        if ocr.ready is None or not ocr.ready.result(timeout=12):
+            raise RuntimeError("Packaged Windows OCR preparation failed")
+        print(
+            f"Packaged report OCR readiness: {time.monotonic() - started:.2f}s",
+            file=sys.stderr,
+        )
+        return verify_report_cases(bases, uniques, ocr.recognize)
+    finally:
+        ocr.close()
+
+
+def verify_report_cases(bases, uniques, recognize):
     font = ImageFont.truetype(
         str(Path(os.environ["WINDIR"]) / "Fonts" / "segoeui.ttf"), 28
     )

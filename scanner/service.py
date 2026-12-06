@@ -59,6 +59,7 @@ from hud_market import hud_market
 from market_transport import next_refresh_at
 from recent_market_lots import RecentMarketLots
 from report_identity import clipboard_result_with_report_image, report_image_identity
+from report_ocr import PreparedReportOcr
 from riven_growth import growth_source
 from zoom_ocr import enlarged_tooltip_lines
 
@@ -751,6 +752,9 @@ def item(
     )
 
 
+report_ocr = PreparedReportOcr()
+
+
 def report_tooltip_image(hwnd, point):
     """Capture only the small game-client area surrounding the original cursor."""
     from game_search import is_game_window
@@ -869,7 +873,7 @@ def capture():
             try:
                 with report_image:
                     identity = report_image_identity(
-                        report_image, p.recognize, p.BASE, p.UNIQUE
+                        report_image, report_ocr.recognize, p.BASE, p.UNIQUE
                     )
             except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired):
                 pass
@@ -1092,6 +1096,10 @@ def main():
                 update_item_catalog(catalog_reload, now, refreshing)
             foreground = p.foreground_game()
             if foreground != previous_foreground:
+                if foreground:
+                    report_ocr.prepare()
+                else:
+                    report_ocr.close()
                 rect = wintypes.RECT()
                 point = None
                 if foreground and p.user.GetWindowRect(
@@ -1235,6 +1243,7 @@ def main():
             logging.getLogger(__name__).debug("Scanner event failed", exc_info=True)
             emit("unreadable", message=str(exc))
     stop.set()
+    report_ocr.close()
 
 
 if __name__ == "__main__":
