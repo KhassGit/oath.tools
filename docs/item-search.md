@@ -8,13 +8,21 @@ Hover a drop and press **Ctrl+D** to see its unit price, currency and comparable
 
 ## Check a price
 
-Hover an item in Broken Oath and press **Ctrl+D**. Magic and rare items start on the same base with **Non-unique** selected, including Normal, Magic and Rare listings. Exact unique matches the unique ID across bases. Primal variants retain their own IDs. Listing counts reflect the available API snapshot. Select rolled modifiers to narrow the offers. Base implicits appear first in the modifier list with an Implicit label. Select an implicit to require that line on the listing base. Clear it to remove this condition.
+1. With Broken Oath in the foreground, hover the item and press **Ctrl+D**. If you've changed the shortcut, use the capture key from **Settings → Shortcuts**.
+2. Check the listed base or unique and compare **asking prices per unit**. Magic and rare items start on the same base with **Non-unique** selected. Exact unique searches keep Primal and non-Primal identities separate.
+3. Select the rolls or lines marked **Implicit** that you care about to narrow the results. Clear a selection to remove that condition.
 
 The price card shows the first sorted offer and its seller. Below it, choose **Lowest ask** or **Median** and a period. The start and end prices show how asking prices changed between observations. Use **Conversions** above the listings for currency equivalents. Stack prices are per unit.
 
 Hover a seller's row to inspect its item, base, implicits, rolls and available tiers. Move onto the tooltip to scroll.
 
 ![Inspecting a player's item and rolled modifiers](listing-tooltip.png)
+
+## When a price check doesn't open or match
+
+- **Nothing opened:** Return to Broken Oath, hover the next item and press the capture key once. Press **Ctrl+Shift+D** to reopen a hidden Price Check window; that shortcut doesn't scan a new item. Check **Settings → Shortcuts** if your key was changed or is unavailable.
+- **The item wasn't recognized:** Check that its in-game description is in English. Hover and retry, or choose the base or exact unique manually. Use **Report a scan issue** if the item is repeatedly misread.
+- **No price appeared:** If you see **No matching listings in this snapshot**, check the league, filters, and currency. If the app says the API capped the snapshot, other listings may exist. Never treat any of these as a zero price or evidence of a sale.
 
 ## Search from scratch
 
@@ -112,20 +120,10 @@ On hybrid equipment, a local Riven modifier can name both defences across two li
 
 ![Ash Hold hybrid Riven modifier](ash-hold.png)
 
-Compact tier badges take priority over estimates. On Ash Hold the game labels **Adds 9 to 15 Physical Damage to Attacks** as **T3**. When a badge cannot be read, the overlay prefixes a roll-based estimate with **≈**.
-
-The tier next to each roll is red for T0, gold for T1 and steel for T2 and below. A downloaded update stays above the item until you choose Restart now or exit the app.
-
-![Oath Heart tier badges and a simulated update-ready notification](update-ready.png)
-
-For each detected tier badge, price check rereads the corresponding modifier and its numeric rolls. A warning identifies an unresolved row by its order, tier and any readable text.
-
-![Unresolved fourth modifier with its T4 badge](scan-missing-row.png)
+A tier reported by the game takes priority over an estimate. A **?** before a tier means oath.tools inferred it from the roll; don't treat it as a confirmed tier.
 
 Ctrl+D fills **Item type** from the scanned base. To compare all idols, keep **Idol** and choose **Any base**. You can still change either filter.
 
 ![Item type prefilled for a scanned idol](idol-slot.png)
 
-![Exact unique search for Shadowsilk Wraps after a clipped tooltip scan](shadowsilk-scan.png)
-
-For consecutive checks, hover the next item and press your capture shortcut. The price-check window hides while the game redraws its tooltip and returns after the screenshot is taken.
+For consecutive checks, hover the next item and press your capture shortcut once. Price Check briefly hides while it asks the game to copy the hovered item. It doesn't queue extra scans if you press again while a check is active.
