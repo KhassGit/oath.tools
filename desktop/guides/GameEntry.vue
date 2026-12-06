@@ -113,6 +113,15 @@ const labels = {
         }}</small>
         <h1>{{ msg(entry.name) }}</h1>
       </div>
+      <button
+        v-if="entry.category === 'gems' && entry.group === 'active'"
+        class="skill-ladder-link"
+        type="button"
+        @click="$emit('builds', { skill: entry.id })"
+      >
+        {{ msg('View in Ladder|Билды в ладдере|查看天梯配装|랭킹에서 빌드 보기') }}
+        <span aria-hidden="true">→</span>
+      </button>
     </header>
     <p v-if="entry.desc">
       <CraftKeywords :text="msg(entry.desc)" :current="entry" @read="$emit('read', $event)" />
@@ -311,6 +320,26 @@ const labels = {
 }
 .entry header {
   margin-bottom: 14px;
+}
+.entry header {
+  flex-wrap: wrap;
+}
+.skill-ladder-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  padding: 6px 10px;
+  color: #b6e4d8;
+  background: #233d43;
+  border: 1px solid #45696b;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.skill-ladder-link:hover,
+.skill-ladder-link:focus-visible {
+  color: #e2fbf3;
+  background: #2a514c;
 }
 .base header .entry-art {
   box-sizing: border-box;
