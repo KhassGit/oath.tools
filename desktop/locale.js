@@ -209,6 +209,11 @@ for (const line of `
 Ладдер|Ladder|排行榜|순위표
 Кто носит|Who wears it|使用者|착용자
 Профили|Profiles|档案|프로필
+Срез экипировки|Gear snapshot|装备快照|장비 스냅샷
+Профили загружены|Profiles loaded|已加载角色|불러온 프로필
+Полные архивные билды|Full archived builds|完整归档配装|전체 보관 빌드
+Замер DPS по Стражу|Measured Guardian DPS|实测守护者 DPS|수호자 실측 DPS
+Расчётный DPS|Estimated DPS|预估 DPS|추정 DPS
 Минимальный EHP|Minimum EHP|最低 EHP|최소 EHP
 Фильтры билдов|Build filters|构筑筛选|빌드 필터
 Рейтинг|Rankings|排名|순위
