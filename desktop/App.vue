@@ -444,6 +444,10 @@ onMounted(() => {
             }}
           </div>
           <div v-if="status && scanFailure" class="scan-diagnostic">
+            <small v-if="scanFailure.base">
+              {{ locale === 'ru' ? 'Для отчёта: ' : 'For this report: ' }}
+              {{ scanFailure.title || catalog.bases?.[scanFailure.base] || scanFailure.base }}
+            </small>
             <button
               type="button"
               class="ui-primary"

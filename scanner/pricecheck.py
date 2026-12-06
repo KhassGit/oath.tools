@@ -1,3 +1,4 @@
+import base64
 import collections
 import concurrent.futures
 import ctypes
@@ -308,7 +309,7 @@ def read_cache():
     return ["", [], False]
 
 
-def recognize(path):
+def recognize(path=None, *, png=None):
     result = subprocess.run(
         [
             "powershell.exe",
@@ -317,12 +318,13 @@ def recognize(path):
             "Bypass",
             "-File",
             str(HERE / "ocr.ps1"),
-            str(path),
+            *([str(path)] if png is None else ["-Memory"]),
         ],
+        input=None if png is None else base64.b64encode(png) + b"\n",
         capture_output=True,
         check=False,
         creationflags=0x08000000,
-        timeout=18,
+        timeout=18 if png is None else 5,
     )
     if result.returncode:
         raise RuntimeError(result.stderr.decode(errors="replace")[-450:])
