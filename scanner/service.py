@@ -77,8 +77,8 @@ def emit(kind, **data):
     )
 
 
-def mod_text(uid, mid, values):
-    template = p.label(uid, mid)
+def mod_text(uid, mid, values, *, trusted=True):
+    template = p.label(uid, mid) if trusted else None
     if not template:
         return "Modifier description unavailable"
     text = render_mod(template, *values)
@@ -112,11 +112,12 @@ def mod_kind(mid):
 def listing_card(row):
     listing_id, title, affixes = row[9]
     mods = []
+    trusted = not modifier_catalog_stale()
     growth_factors = row[15] if len(row) > 15 and isinstance(row[15], dict) else {}
     for mid, v, v2, tier in affixes:
         number = affix_rank(mid, tier)
         mod = {
-            "text": mod_text(row[1], mid, [v, v2]),
+            "text": mod_text(row[1], mid, [v, v2], trusted=trusted),
             "kind": mod_kind(mid),
             "origins": row[12].get(mid, []) if len(row) > 12 else [],
             "rank": f"T{number}" if number is not None else "",
@@ -287,6 +288,7 @@ def load_catalog():
     book = market_rates()
     groups = collections.defaultdict(list)
     samples = {}
+    trusted = not modifier_catalog_stale()
     for row in market[1]:
         base, uid, rarity, affixes, prices, _, level, count = row[:8]
         if not prices:
@@ -306,7 +308,7 @@ def load_catalog():
             continue
         mods = []
         for mid, values in affixes.items():
-            mods.append(mod_text(uid, mid, values))
+            mods.append(mod_text(uid, mid, values, trusted=trusted))
         samples[key] = {
             "level": level,
             "mods": mods,
@@ -757,13 +759,16 @@ def capture():
         emit(
             "unreadable",
             reason="focus",
+            detail="foreground-lost",
+            catalogState=game_catalog.CATALOG_MODE,
             message="Наведи курсор на предмет в Broken Oath.",
         )
         return
+    copy_diagnostics = {}
     try:
         from clipboard_item import fresh_text, parse_item
 
-        text = fresh_text(p.user, p.capture_binding)
+        text = fresh_text(p.user, p.capture_binding, copy_diagnostics)
     finally:
         # Do not focus the overlay until the game has answered Ctrl+C.
         emit("scanning", x=point.x, y=point.y)
@@ -800,13 +805,10 @@ def capture():
         emit(
             "unreadable",
             reason="format" if text else "copy",
-            export=text
+            detail="item-format-unrecognized"
             if text
-            and re.search(
-                r"(?im)^(Rarity:|[^\n]{1,120}\s*·\s*(Normal|Magic|Rare|Unique)\b|Sockets:|Forge Potential)",
-                text,
-            )
-            else None,
+            else copy_diagnostics.get("detail"),
+            catalogState=game_catalog.CATALOG_MODE,
             message="Игра не передала распознаваемый предмет. Наведи курсор и повтори проверку.",
         )
 

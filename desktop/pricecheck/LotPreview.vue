@@ -1,4 +1,7 @@
 <script setup>
+import MarketModifierStatus from '../MarketModifierStatus.vue';
+import { marketModifierPreview } from '../marketModifierPreview.mjs';
+import wikiCatalog from '../guides/cubeItems.json';
 import ItemArtwork from '../ItemArtwork.vue';
 import { computed, shallowRef, nextTick, onBeforeUnmount, onMounted } from 'vue';
 import { locale, t } from '../locale';
@@ -6,6 +9,11 @@ import { itemIcon } from '../marketArt';
 import AffixBadge from '../AffixBadge.vue';
 import { formatTooltipRolls } from './tooltipRolls.mjs';
 const payload = shallowRef(null);
+const reference = new Map(wikiCatalog.uniques.map((item) => [item.id, item]));
+const modifierPreview = computed(() => {
+  const item = payload.value;
+  return marketModifierPreview(item?.card?.mods, reference.get(item?.uid), item?.base, item?.uid);
+});
 const subtitle = computed(() => {
   const item = payload.value;
   if (!item?.card) return '';
@@ -64,7 +72,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure));
     <div v-for="(line, index) in payload.implicits" :key="index" class="lot-implicit">
       <AffixBadge kind="Implicit" /> {{ formatTooltipRolls(line) }}
     </div>
-    <div v-for="(mod, n) in payload.card.mods" :key="n" class="lot-affix">
+    <div v-for="(mod, n) in modifierPreview.valid" :key="n" class="lot-affix">
       <span class="lot-roll">
         {{ formatTooltipRolls(mod.text) }}
         <small v-if="mod.rivenGrowth">
@@ -80,6 +88,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure));
           :kind="mod.kind" /></span
       ><b>{{ mod.rank }}</b>
     </div>
+    <MarketModifierStatus :preview="modifierPreview" />
     <div v-if="payload.card.sockets > 0" class="lot-implicit">
       {{ t('Гнёзда для рун') }} · {{ payload.card.sockets }}
     </div>

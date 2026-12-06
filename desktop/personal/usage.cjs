@@ -68,6 +68,14 @@ function startUsage(
     delete state.shareHero;
     save();
   }
+  if (Array.isArray(state.failures) && state.failures.some((entry) => entry?.text)) {
+    for (const entry of state.failures) if (entry?.text) entry.text = '';
+    try {
+      save();
+    } catch {
+      // The upload payload below also excludes text from legacy queues.
+    }
+  }
   let controller, versionController, historyController, queuedHistory;
   const pendingFile = path.join(app.getPath('userData'), 'rift-upload.pending');
   let newerVisitPending = false;
@@ -349,7 +357,11 @@ function startUsage(
           method: 'POST',
           redirect: 'error',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: state.id, version: pending.version, scanFailure: pending }),
+          body: JSON.stringify({
+            id: state.id,
+            version: pending.version,
+            scanFailure: { ...pending, text: '' },
+          }),
           signal: controller.signal,
         });
         if (receipt.ok && state.failures?.[0]?.key === pending.key) {
@@ -397,20 +409,14 @@ function startUsage(
     const day = Math.floor(Date.now() / 86400000);
     if (!success) {
       const reason = ['focus', 'format', 'copy'].includes(data?.reason) ? data.reason : 'unknown';
-      const text =
-        reason === 'format' && typeof data.export === 'string' ? data.export.slice(0, 32768) : '';
       state.failures ??= [];
-      if (
-        !state.failures.some(
-          (x) => x.reason === reason && x.text === text && x.version === app.getVersion(),
-        )
-      ) {
+      if (!state.failures.some((x) => x.reason === reason && x.version === app.getVersion())) {
         state.failures.push({
           key: randomUUID(),
           at: Date.now(),
           version: app.getVersion(),
           reason,
-          text,
+          text: '',
         });
         state.failures = state.failures.slice(-32);
       }

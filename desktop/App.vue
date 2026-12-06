@@ -5,6 +5,7 @@ import { matchesUnique } from './pricecheck/listingFilters.mjs';
 import LeaguePicker from './LeaguePicker.vue';
 import { coinIcon, coinName, itemIcon } from './marketArt';
 import { baseStatSections } from './pricecheck/baseStats.mjs';
+import { scanDiagnostics } from './pricecheck/scanDiagnostics.mjs';
 import ScanReport from './pricecheck/ScanReport.vue';
 import WindowActions from './WindowActions.vue';
 import WindowGlyph from './WindowGlyph.vue';
@@ -188,6 +189,34 @@ function jump(section) {
 }
 const reportScan = ref(null);
 const reportOpen = ref(false);
+const scanFailure = ref(null);
+const diagnosticCopy = ref('');
+const scanFailureLabel = computed(() => {
+  const reason = scanFailure.value?.reason;
+  if (reason === 'focus')
+    return locale.value === 'ru'
+      ? 'Во время проверки игра была не в фокусе.'
+      : 'Broken Oath was not focused during the scan.';
+  if (reason === 'copy')
+    return locale.value === 'ru'
+      ? 'Не удалось получить новый текст предмета из игры.'
+      : 'Price Check did not receive new item text from the game.';
+  if (reason === 'format')
+    return locale.value === 'ru'
+      ? 'Игра передала текст, но его не удалось распознать как предмет.'
+      : 'The game copied text, but Price Check could not recognize an item.';
+  return '';
+});
+async function copyScanDiagnostic() {
+  const failure = scanFailure.value;
+  if (!failure) return;
+  try {
+    await navigator.clipboard.writeText(scanDiagnostics(failure, failure.appVersion));
+    if (scanFailure.value === failure) diagnosticCopy.value = 'copied';
+  } catch {
+    if (scanFailure.value === failure) diagnosticCopy.value = 'failed';
+  }
+}
 const evidence = ref(null);
 watch(
   () => favoritesOpen.value,
@@ -224,6 +253,8 @@ function receive(data) {
     favoritesOpen.value = false;
   if (data.kind === 'scanning' || (data.kind === 'item' && !data.background)) {
     reportOpen.value = false;
+    scanFailure.value = null;
+    diagnosticCopy.value = '';
     reportScan.value = null;
     evidence.value = null;
   }
@@ -238,6 +269,7 @@ function receive(data) {
       warnings: data.scanWarnings,
     };
   }
+  if (data.kind === 'unreadable') scanFailure.value = data;
   if (data.kind === 'search-layout') {
     wideSearch.value = data.wide;
     document.title = data.wide ? t('Поиск предметов') + ' · oath.tools' : 'oath.tools';
@@ -392,8 +424,24 @@ onMounted(() => {
           </div>
           <div v-if="status" class="status scan-state" role="status">
             <span aria-hidden="true">{{ status === 'Распознаю предмет…' ? '⌕' : 'ⓘ' }}</span>{{
-              message(status)
+              scanFailureLabel || message(status)
             }}
+          </div>
+          <div v-if="status && scanFailure" class="scan-diagnostic">
+            <button type="button" class="ui-secondary" @click="copyScanDiagnostic">
+              {{ locale === 'ru' ? 'Копировать диагностику' : 'Copy diagnostics' }}
+            </button>
+            <small v-if="diagnosticCopy" role="status">
+              {{
+                diagnosticCopy === 'copied'
+                  ? locale === 'ru'
+                    ? 'Скопировано без текста предмета.'
+                    : 'Copied without item text.'
+                  : locale === 'ru'
+                    ? 'Не удалось скопировать.'
+                    : 'Could not copy.'
+              }}
+            </small>
           </div>
           <div class="columns">
             <section v-if="item" ref="filterSection" class="left" tabindex="-1">

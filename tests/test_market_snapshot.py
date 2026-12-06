@@ -375,7 +375,9 @@ class MarketSnapshots(unittest.TestCase):
         self.save([NEW, [row], False, LEAGUE, STARTED])
         cached = p.read_cache()[1][0]
         with patch.object(
-            service, "mod_text", side_effect=lambda _, mid, rolls: str(rolls[0])
+            service,
+            "mod_text",
+            side_effect=lambda _, mid, rolls, **kwargs: str(rolls[0]),
         ):
             card = service.listing_card(cached)
             legacy = service.listing_card(cached[:15])
@@ -385,6 +387,23 @@ class MarketSnapshots(unittest.TestCase):
         self.assertEqual(card["prices"], offer["price_resources"])
         self.assertEqual(legacy["mods"][0]["text"], "307")
         self.assertNotIn("rivenGrowth", legacy["mods"][0])
+
+    def test_market_lot_hides_stale_templates_and_recovers_after_steam_finishes(self):
+        offer = listing("recovery")
+        offer["item"] = {
+            "affixes": [{"affixId": "fixture_mod", "value": 21, "tier": 0}],
+        }
+        row = p.compact(offer)
+        with (
+            patch.object(service, "modifier_catalog_stale", side_effect=[True, False]),
+            patch.object(p, "label", return_value="+X to maximum Life") as label,
+        ):
+            waiting = service.listing_card(row)
+            label.assert_not_called()
+            recovered = service.listing_card(row)
+        self.assertEqual(waiting["mods"][0]["text"], "Modifier description unavailable")
+        self.assertEqual(recovered["mods"][0]["text"], "+21 to maximum Life")
+        self.assertEqual(waiting["prices"], recovered["prices"])
 
     def test_listing_time_survives_cache_and_both_lot_payloads(self):
         listed = "2026-12-05T00:45:50.085319+00:00"
