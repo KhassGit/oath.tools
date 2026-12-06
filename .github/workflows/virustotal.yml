@@ -36,7 +36,20 @@ jobs:
           set -euo pipefail
           publish() {
             gh release view "$TAG" --json body --jq .body | sed '/<!-- vt:start -->/,/<!-- vt:end -->/d' > notes
-            { cat notes; echo; echo '<!-- vt:start -->'; echo '## VirusTotal'; echo; cat results; echo '<!-- vt:end -->'; } > updated
+            {
+              cat notes
+              echo
+              echo '<!-- vt:start -->'
+              echo '<details>'
+              echo '<summary>Download details</summary>'
+              echo
+              echo '[How to verify the download](https://github.com/KhassGit/oath.tools/blob/main/docs/download-verification.md)'
+              echo
+              cat results
+              echo
+              echo '</details>'
+              echo '<!-- vt:end -->'
+            } > updated
             gh release edit "$TAG" --notes-file updated
           }
           assets=(oath.tools-Setup.exe oath.tools-Windows-x64.zip)
