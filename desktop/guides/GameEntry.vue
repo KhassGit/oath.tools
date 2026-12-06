@@ -233,6 +233,7 @@ const labels = {
         </button>
       </div>
     </section>
+    <slot name="patch-history" />
     <LeagueUsage
       v-if="entry.category === 'gems'"
       :skill="entry.group === 'active' ? entry.id : undefined"

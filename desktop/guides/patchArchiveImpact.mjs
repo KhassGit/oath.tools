@@ -22,6 +22,24 @@ const numericIncreases = {
   'passives/passive_tree.json/Mods[EnergyShield,Inc].Value': new Set(['spell_n1']),
 };
 
+const patch104Multipliers = new Set([
+  'blade_vortex',
+  'crescent_slash',
+  'cyclone',
+  'flurry',
+  'fuse_arrow',
+  'glacial_shards',
+  'hallowed_slam',
+  'hoarfrost_volley',
+  'lightning_arrow',
+  'power_shot',
+  'rending_slam',
+  'shield_charge',
+  'thousand_cuts',
+  'thunderfall',
+  'wheeling_axe',
+]);
+
 // Classify the individual archived value, never the overall skill or combat outcome.
 export function patchArchiveImpact({ table, file, field, id, before, after }, { from, to }) {
   if (!Number.isFinite(before) || !Number.isFinite(after) || before === after) return 'neutral';
@@ -40,6 +58,19 @@ export function patchArchiveImpact({ table, file, field, id, before, after }, { 
     id === 'oath_glass_edge' &&
     before <= 0 &&
     after <= 0
+  )
+    return after > before ? 'stronger' : 'weaker';
+
+  // The field is a direct damage multiplier for these Patch 104 skills.
+  // The color applies to this coefficient, not to the full level curve.
+  if (
+    key === 'skills/skills.json/Effectiveness' &&
+    patch104Multipliers.has(id) &&
+    from.build === 103 &&
+    to.build === 104 &&
+    (to.hotfix === null || to.hotfix === 0) &&
+    before > 0 &&
+    after > 0
   )
     return after > before ? 'stronger' : 'weaker';
 

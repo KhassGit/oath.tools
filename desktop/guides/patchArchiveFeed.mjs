@@ -1,4 +1,4 @@
-import { createPatchFeed } from './patchFeedClient.mjs';
+import { createPatchFeed, readPatchJson } from './patchFeedClient.mjs';
 
 export const PATCH_ARCHIVE_MAX_BYTES = 256 * 1024;
 const maximumRows = 250;
@@ -119,4 +119,37 @@ export function archiveAppliesToArticle(snapshot, article) {
     snapshot.to.build === article.patch &&
     (snapshot.to.hotfix ?? 0) === article.hotfix,
   );
+}
+
+export async function fetchPreviousPatchArchives(
+  newest,
+  bundled,
+  { fetchImpl = globalThis.fetch, signal } = {},
+) {
+  const versions = [];
+  let to = newest.from.build;
+  // Published archive pairs are consecutive; do not guess across a missing pair.
+  for (let i = 0; i < 6 && to > bundled.to.build; i++, to--) {
+    const from = to - 1;
+    const timeout = AbortSignal.timeout(6000);
+    const request = signal ? AbortSignal.any([signal, timeout]) : timeout;
+    try {
+      const url = new URL(`history/${from}-${to}.json`, feedUrl);
+      const response = await fetchImpl(url.href, {
+        signal: request,
+        redirect: 'error',
+        credentials: 'omit',
+        cache: 'force-cache',
+      });
+      if (!response.ok) break;
+      const snapshot = parsePatchArchive(
+        await readPatchJson(response, request, PATCH_ARCHIVE_MAX_BYTES),
+      );
+      if (snapshot.from.build !== from || snapshot.to.build !== to) break;
+      versions.push(snapshot);
+    } catch {
+      break;
+    }
+  }
+  return versions;
 }
