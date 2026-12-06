@@ -66,7 +66,7 @@ async function show() {
   }
 }
 function openLinkedCapture(key) {
-  if (!key || status.value === 'loading') return;
+  if (!key || (!entries.value.length && status.value === 'loading')) return;
   if (!entries.value.some((entry) => entry.key === key)) {
     selected.value = '';
     data.value = null;
