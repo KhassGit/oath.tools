@@ -109,6 +109,12 @@ Builds produce a Windows installer and portable ZIP under `release`. The build s
 
 Run `python scripts/check_windows_release.py release --version <expected-version>` before staging a Windows release. The same read-only check runs in Windows CI: it verifies both package checksums, updater metadata, blockmap structure and size, and the portable manifest version. It does not launch the installer or replace packaged UI and public updater checks.
 
+### Preserve the verified Windows release commit
+
+After the Windows package and Contributor checks pass on the same release-branch commit, use **Create a merge commit**. Do not squash or rebase a release PR: the publisher requires the exact tested commit to be an ancestor of `main`.
+
+If a release PR was squashed, keep the ancestry check in place. Restore the tested commit through a separately reviewed merge PR without changing the existing package inputs or rewriting `main`. Once the ancestry is restored and both exact checks are verified, run the standard publisher on `main`.
+
 ## Player documentation
 
 Document new controls, examples and English screenshots in the corresponding player guide under `docs/`. Keep the main README focused on installation, quick start and guide navigation.
