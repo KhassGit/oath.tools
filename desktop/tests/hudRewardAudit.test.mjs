@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { appendFile, mkdtemp, rm, rmdir, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import audit from '../personal/rewardAudit.cjs';
+import log from '../personal/log.cjs';
 
 const own = (text) => '[2026.12.06-03.16.53:163][826]LogBrokenOath: Display: ' + text;
 const now = () => 60000;
@@ -58,4 +62,34 @@ test('recognized grammar stays quiet independently of duplicate suppression; cou
       () => null,
     );
   assert.deepEqual(farm.rewardWarnings, { depthCache: 999 });
+});
+
+test('log ingestion counts a recognized grant and warns once for a complete unknown line', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'oath-reward-audit-'));
+  const file = join(directory, 'fixture.log');
+  t.after(async () => {
+    await rm(file, { force: true });
+    await rmdir(directory);
+  });
+  const state = { sessions: {} };
+  await writeFile(
+    file,
+    ' '.repeat(512) +
+      '\n' +
+      own('TelLevel72: zone_enter L_Zone_Rift') +
+      '\r\n' +
+      own('Delve89: depth cache opened - gloomsilver:3') +
+      '\r\n' +
+      own('QhikPick114: card 2 paid oath: new format'),
+  );
+  assert.equal(await log.ingest(file, state), true);
+  const [{ farm }] = Object.values(state.sessions);
+  assert.equal(farm.coins.gloomsilver.gain, 3);
+  assert.equal(farm.rewardWarnings, undefined);
+  await appendFile(file, '\r\n');
+  assert.equal(await log.ingest(file, state), true);
+  assert.equal(await log.ingest(file, state), false);
+  assert.deepEqual(farm.rewardWarnings, { oathCard: 1 });
+  assert.equal(farm.coins.gloomsilver.gain, 3);
+  assert.equal(JSON.stringify(farm).includes('new format'), false);
 });
