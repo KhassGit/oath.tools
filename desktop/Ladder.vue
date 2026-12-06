@@ -1030,6 +1030,10 @@ function simNote(row, displayedProfileTime) {
     .filter(Boolean)
     .join(' · ');
 }
+const detailSimTime = computed(() => {
+  const value = hero.value?.sim_context?.profile_updated_at;
+  return Number.isFinite(Date.parse(value)) ? formatLadderSnapshotTime(value) : '';
+});
 const detailSimContext = computed(() =>
   hero.value ? simContextLabel(hero.value, build.value ? profileUpdated.value : undefined) : '',
 );
@@ -1484,6 +1488,25 @@ function shortStamp(value) {
               </small>
             </div>
           </div>
+        </div>
+
+        <div v-if="hero.sim_dps != null && !buildFallback" class="lad-profile-source">
+          <strong>{{ t('Оценка Builder, не замер в бою') }}</strong>
+          <span v-if="hero.simSource">Builder {{ hero.simSource.revision }}</span>
+          <span v-if="hero.simSource">Patch {{ hero.simSource.patch }}</span>
+          <span v-else>{{ t('Версия расчёта неизвестна') }}</span>
+          <span
+            v-if="
+              hero.sim_context?.rupture_level &&
+              hero.sim_context.rupture_level !== hero.rupture_level
+            "
+          >
+            {{ locale === 'ru' ? 'Расчёт для RL' : 'Estimate at RL' }}
+            {{ hero.sim_context.rupture_level }}
+          </span>
+          <time v-if="detailSimTime" :datetime="hero.sim_context.profile_updated_at">
+            {{ detailSimTime }}
+          </time>
         </div>
 
         <div class="lad-profile-toolbar">
@@ -3575,6 +3598,26 @@ summary {
 .lad-profile-chips .lad-profile-mismatch {
   color: #f0cd94;
   background: #42382f;
+}
+.lad-profile-source {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  color: #b7cbd7;
+  font-size: 11px;
+}
+.lad-profile-source strong {
+  margin-right: 4px;
+  color: #d3e2e8;
+  font-weight: 600;
+}
+.lad-profile-source :is(span, time) {
+  padding: 3px 7px;
+  border: 1px solid #39515c;
+  border-radius: 4px;
+  background: #192832;
 }
 .lad-profile-toolbar {
   flex: 1 1 100%;
