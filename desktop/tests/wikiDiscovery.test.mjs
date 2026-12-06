@@ -195,6 +195,16 @@ test('Bosses exposes distinct encounter groups and canonically links all four Pi
   const table = gate.damageTables[0];
   assert.equal(table.rows.length, 8);
   assert.ok([...table.targets.values()].every((id) => byId.get(id)?.category === 'bestiary'));
+  const milestones = gate.damageTables.find(({ group }) => group === 'gateMilestones');
+  assert.match(milestones.title, /Patch 104/);
+  assert.deepEqual(
+    milestones.rows.map((row) => row.map((cell) => cell.split('|')[0])),
+    [
+      ['Gate 30', "Elysia's Dragonling egg", 'Defeat Elysia'],
+      ['Gate 50', 'First Core Sigil', 'First kill of the Gate Guardian'],
+    ],
+  );
+  assert.equal(findGuides(database, 'bosses', 'gateBosses', 'first core sigil')[0], gate);
 });
 
 test('The Pinnacle uses linked unique rows with mode, requirement and chance', () => {

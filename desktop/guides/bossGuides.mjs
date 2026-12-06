@@ -21,6 +21,20 @@ export function gateBossGuide(combatEntries) {
     const page = guardians.get('bestiary-g_' + id);
     if (page) targets.set([page.title], page.id);
   }
+  // Verified in Patch 104 Gameplay/unlocks.json (dragonling and core_gift).
+  // These are progression milestones, not the repeatable Guardian drop pool.
+  const gateMilestones = [
+    [
+      'Gate 30|Врата 30|关门 30|관문 30',
+      "Elysia's Dragonling egg|Яйцо дракончика Элизии|伊莉西亚的龙蛋|엘리시아의 새끼용 알",
+      'Defeat Elysia|Победите Элизию|击败伊莉西亚|엘리시아 처치',
+    ],
+    [
+      'Gate 50|Врата 50|关门 50|관문 50',
+      'First Core Sigil|Первая печать Ядра|首枚核心印记|첫 코어 인장',
+      'First kill of the Gate Guardian|Первое убийство Стража Врат|首次击杀关门守卫|관문 수호자 첫 처치',
+    ],
+  ];
   return {
     id: GATE_BOSSES_ID,
     category: 'bosses',
@@ -28,7 +42,7 @@ export function gateBossGuide(combatEntries) {
     recipe: 'Gate bosses',
     title: 'Gate bosses|Боссы Врат|关门首领|관문 보스',
     aliases: ['Gates', 'Oath-Eater', 'Боссы гейта'],
-    keys: [...targets.keys()].flat().join(' '),
+    keys: [...targets.keys(), ...gateMilestones].flat().join(' '),
     preview:
       'Fight Gate bosses to unlock harder Ruptures.|Боссы Врат открывают более сложные Разломы.|击败关门首领以解锁更难的裂隙。|관문 보스를 처치해 더 어려운 균열을 여세요.',
     imageSrc: './mechanics/boss.webp',
@@ -46,8 +60,19 @@ export function gateBossGuide(combatEntries) {
         rows: [...targets.keys()],
         targets,
       },
+      {
+        group: 'gateMilestones',
+        title:
+          'Progression rewards · Patch 104|Награды прогрессии · патч 104|进度奖励 · 补丁 104|진행 보상 · 패치 104',
+        headers: [
+          'Gate|Врата|关门|관문',
+          'Reward|Награда|奖励|보상',
+          'Condition|Условие|条件|조건',
+        ],
+        rows: gateMilestones,
+      },
     ],
-    related: [RIVEN_LORDS_ID, 'boss-drops'],
+    related: [RIVEN_LORDS_ID, 'boss-drops', 'codex-c30_dragonling_passives', 'core'],
   };
 }
 
