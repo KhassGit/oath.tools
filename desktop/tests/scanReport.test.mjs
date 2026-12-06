@@ -66,3 +66,14 @@ test('network paths require an explicit receipt and reuse the payload on retry',
     'failed',
   );
 });
+
+test('a report cannot leave over an insecure receiver URL', async () => {
+  const payload = report.scanReport(ring, '1.4.257', key);
+  let contacted = false;
+  const result = await report.submitScanReport(payload, 'http://receiver.example/heartbeat', () => {
+    contacted = true;
+    return { status: 204 };
+  });
+  assert.equal(result, 'failed');
+  assert.equal(contacted, false);
+});
