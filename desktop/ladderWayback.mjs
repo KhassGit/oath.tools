@@ -86,7 +86,12 @@ export function isExactLadderProfile(profile, hero, league) {
   );
 }
 
-export async function readExactLadderProfile(league, revision, hero, readObject = readLadderObject) {
+export async function readExactLadderProfile(
+  league,
+  revision,
+  hero,
+  readObject = readLadderObject,
+) {
   const profile = await readObject(league, revision, hero.profile_archive, 192 * 1024);
   if (profile?.schema !== 1 || !isExactLadderProfile(profile, hero, league))
     throw Error('Historical profile does not match this capture');
