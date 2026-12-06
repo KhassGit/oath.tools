@@ -4,11 +4,19 @@ import { computed, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { locale, t } from './locale';
 import { coinIcon, coinName } from './marketArt';
 import MarketSparkline from './MarketSparkline.vue';
-import { dailyMarketChart, dailyMarketPeriod, marketDay } from './marketDailyChart.mjs';
+import {
+  dailyMarketChart,
+  dailyMarketPeriod,
+  marketChartDayBounds,
+  marketChartDayLabel,
+  marketDay,
+} from './marketDailyChart.mjs';
 import { historyPeriod, loadHistory } from './history';
 import { selectTrendUnit } from './pricecheck/trendSeries.mjs';
+import { historyWithLiveMarket } from './marketSnapshot.mjs';
 const p = defineProps({
   item: { type: Object, default: undefined },
+  catalog: { type: Object, default: undefined },
   coin: { type: String, default: undefined },
   rarity: { type: String, default: undefined },
   exact: Boolean,
@@ -39,11 +47,11 @@ async function load(background = false) {
   }
 }
 watch(
-  () => p.item,
+  () => [p.item?.base, p.item?.uid].join('|'),
   () => load(),
   { immediate: true },
 );
-const dates = computed(() => Object.keys(data.value).sort());
+const dates = computed(() => Object.keys(chartSource.value.history).sort());
 const tier = computed(() => (p.exact ? 'Unique' : p.rarity || p.item.rarity));
 function matchesItem(row) {
   return (
@@ -70,12 +78,23 @@ onUnmounted(() => {
 const archived = computed(
   () => Date.parse(window.oath.leagueState().marketLeague?.end) <= now.value,
 );
+const chartSource = computed(() =>
+  historyWithLiveMarket(
+    data.value,
+    archived.value ? null : p.catalog,
+    window.oath.leagueState().marketLeague?.id,
+    Date.now(),
+  ),
+);
+const observedNow = computed(() =>
+  Math.max(now.value, Date.parse(chartSource.value.live?.time) || 0),
+);
 const daily = computed(() => days.value > 1);
 const observationDates = computed(() =>
   (daily.value ? dailyMarketPeriod : historyPeriod)(
     dates.value,
     days.value,
-    now.value,
+    observedNow.value,
     archived.value,
   ),
 );
@@ -83,12 +102,16 @@ const metric = ref('ask');
 const priceColumn = computed(() => (metric.value === 'ask' ? 6 : 5));
 function quoteFor(date, currency) {
   const match = (row) => row[4] === currency && matchesItem(row);
-  const { rows, unusable } = data.value[date];
+  const snapshot = chartSource.value.history[date];
+  const { rows, unusable } = snapshot;
   const valid = rows.find(
     (row) =>
       match(row) && Number.isFinite(row[priceColumn.value]) && (!daily.value || row[7] !== 0),
   );
-  return valid || (daily.value ? rows.find(match) || unusable.find(match) : undefined);
+  const found = valid || (daily.value ? rows.find(match) || unusable.find(match) : undefined);
+  if (found || !snapshot.live || snapshot.capped !== false || !tier.value) return found;
+  // Only a complete, newer snapshot can confirm that this item/currency has no offers.
+  return [p.item.base, p.exact ? p.item.uid : '', tier.value, '', currency, null, null, 0];
 }
 const pickedUnit = ref('');
 watch(
@@ -122,23 +145,30 @@ const series = computed(() =>
 const unit = computed(() => selectTrendUnit(p.coin, pickedUnit.value, series.value));
 const points = computed(() => series.value[unit.value] || []);
 const chartPoints = computed(() => {
-  const history = daily.value ? (allSeries.value[unit.value] ?? []) : points.value;
+  const history = allSeries.value[unit.value] ?? [];
   const samples = history.map((v) => [
     marketDay(v.date),
     v.price,
     undefined,
     v.count,
-    { median: v.median },
+    {
+      median: v.median,
+      sourceTime: chartSource.value.history[v.date].sourceTime,
+      capped: chartSource.value.history[v.date].capped,
+      live: chartSource.value.history[v.date].live,
+      ...(!daily.value && v.count === 0 ? { state: 'empty' } : {}),
+    },
   ]);
   return daily.value
     ? dailyMarketChart(
         observationDates.value,
         samples,
         (date) => ({
-          sourceTime: data.value[date].sourceTime,
-          capped: data.value[date].capped,
+          sourceTime: chartSource.value.history[date].sourceTime,
+          capped: chartSource.value.history[date].capped,
+          live: chartSource.value.history[date].live,
         }),
-        archived.value ? undefined : now.value,
+        archived.value ? undefined : observedNow.value,
       )
     : samples;
 });
@@ -149,7 +179,28 @@ const extent = computed(() => {
   const prices = points.value.map((p) => p.price);
   return prices.length ? [Math.max(...prices), Math.min(...prices)] : [];
 });
-const stamp = (date) => (daily.value ? date.slice(0, 10) + ' UTC' : localTime(date, locale.value));
+const stamp = (date) =>
+  daily.value
+    ? marketChartDayLabel(marketDay(date), locale.value) + ' UTC'
+    : localTime(date, locale.value);
+const axisDates = computed(() => {
+  if (!daily.value)
+    return marketChartDayBounds(chartPoints.value).map((day) =>
+      localTime(Math.round(day * 86400000), locale.value),
+    );
+  return marketChartDayBounds(chartPoints.value).map((day) =>
+    marketChartDayLabel(day, locale.value),
+  );
+});
+const newestPoint = computed(() => chartPoints.value.at(-1)?.[4]);
+const liveNoQuote = computed(() => {
+  const live = chartSource.value.live;
+  return (
+    !!live &&
+    observationDates.value.includes(live.time) &&
+    quoteFor(live.time, unit.value)?.[7] === 0
+  );
+});
 const movement = computed(() => {
   const rows = points.value;
   if (rows.length < 2) return t('Один снимок');
@@ -210,12 +261,16 @@ function open() {
       <button type="button" @click="load()">{{ t('Повторить') }}</button>
     </div>
     <button
-      v-if="points.length || !loadFailed"
+      v-if="points.length || !loadFailed || liveNoQuote"
       class="series"
       :aria-label="t('Открыть в рынке')"
       @click="open"
     >
       <template v-if="points.length">
+        <small v-if="liveNoQuote" class="history-note">
+          {{ t('Нет предложений в снимке') }}
+        </small>
+        <small v-if="newestPoint?.state" class="history-note">{{ t('Предыдущая цена') }}</small>
         <span class="values"
           ><b
             >{{ points.at(-1).price.toLocaleString(locale) }}
@@ -237,12 +292,16 @@ function open() {
             :minimum-price="metric === 'ask'"
             :currency="coinName(unit)"
             :locale="locale"
-        /></span>
-        <span class="dates"
-          ><span>{{ stamp(points[0].date) }}</span
-          ><span v-if="points.length > 1">{{ stamp(points.at(-1).date) }}</span></span
-        > </template
-      ><small v-else>{{ t(status || 'Нет наблюдений') }}</small>
+          />
+          <span class="dates" :class="{ single: axisDates[0] === axisDates[1] }">
+            <span>{{ axisDates[0] }}</span>
+            <small v-if="daily" class="axis-zone">{{ t('Дни по UTC') }}</small>
+            <span v-if="axisDates[0] !== axisDates[1]">{{ axisDates[1] }}</span>
+          </span>
+        </span> </template
+      ><small v-else>{{
+        t(liveNoQuote ? 'Нет предложений в снимке' : status || 'Нет наблюдений')
+      }}</small>
     </button>
   </section>
 </template>
@@ -259,6 +318,10 @@ function open() {
 }
 .trend-currencies button {
   font-size: 0.8em;
+  text-align: start;
+}
+.history-note {
+  color: #b9c9d0;
   text-align: start;
 }
 .history-error {
@@ -333,6 +396,19 @@ function open() {
   flex-direction: column;
   justify-content: space-between;
   font-size: 11px;
+}
+.plot .dates {
+  grid-column: 2;
+  margin-inline: 4%;
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.dates.single {
+  justify-content: center;
+}
+.dates .axis-zone {
+  color: #a0b6c4;
+  font-size: inherit;
 }
 .axis:has(:only-child) {
   justify-content: center;

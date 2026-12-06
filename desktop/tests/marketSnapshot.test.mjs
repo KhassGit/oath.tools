@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { marketItemQuote, selectMarketSnapshot } from '../marketSnapshot.mjs';
+import {
+  historyWithLiveMarket,
+  marketItemQuote,
+  selectMarketSnapshot,
+} from '../marketSnapshot.mjs';
 
 const leagueId = 'am2-sc-trade';
 const liveAt = '2026-12-05T05:42:00Z';
@@ -90,4 +94,47 @@ test('market card quotes come from the selected snapshot, never the older chart'
   assert.equal(marketItemQuote(newest, [...identity.slice(0, 4), 'gloomsilver']).minimum, null);
   assert.equal(marketItemQuote(null, identity), null);
   assert.equal(marketItemQuote(saved, identity).source, 'archive');
+});
+
+test('the chart takes the newer confirmed scanner snapshot without changing the saved archive', () => {
+  const archive = { [saved.time]: saved };
+  const scanner = {
+    ...live,
+    snapshotOrigin: 'live',
+    marketRows: [[...saved.rows[0].slice(0, 5), 14, 11, 3]],
+  };
+  const chart = historyWithLiveMarket(archive, scanner, leagueId, Date.parse(liveAt) + 60_000);
+  assert.equal(chart.live.sourceTime, liveAt);
+  assert.equal(chart.live.rows[0][6], 11);
+  assert.equal(chart.history['2026-12-05T05:42:00.000Z'], chart.live);
+  assert.equal(chart.history[saved.time], saved);
+  assert.deepEqual(Object.keys(archive), [saved.time]);
+});
+
+test('the chart will not append stale, saved, foreign, offline or future scanner data', () => {
+  const archive = { [saved.time]: saved };
+  const scanner = { ...live, snapshotOrigin: 'live' };
+  const now = Date.parse(liveAt);
+  for (const candidate of [
+    { ...scanner, date: '2026-12-05T05:34:59Z' },
+    { ...scanner, date: '2026-12-05T05:42:01Z' },
+    { ...scanner, snapshotOrigin: 'cached' },
+    { ...scanner, lootQuotes: { league: 'am1-sc-trade' } },
+    { ...scanner, lootQuotes: { league: leagueId, offline: true } },
+  ])
+    assert.deepEqual(historyWithLiveMarket(archive, candidate, leagueId, now), {
+      history: archive,
+      live: null,
+    });
+});
+
+test('a complete no-offer observation and a capped observation retain distinct evidence', () => {
+  const scanner = { ...live, snapshotOrigin: 'live' };
+  const now = Date.parse(liveAt);
+  for (const capped of [false, true, undefined]) {
+    const { live: observation } = historyWithLiveMarket({}, { ...scanner, capped }, leagueId, now);
+    assert.deepEqual(observation.rows, []);
+    assert.equal(observation.capped, capped);
+    assert.equal(observation.sourceTime, liveAt);
+  }
 });

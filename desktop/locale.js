@@ -317,6 +317,10 @@ Ctrl+D занят другим приложением.|Ctrl+D is in use by anoth
 Цены выставления|Asking prices|挂单价格|등록 가격
 Множитель Riven|Riven multiplier|裂隙倍率|균열 배율
 RT источника мода (оценка)|Mod source RT (estimate)|词缀来源 RT（估算）|속성 출처 RT (추정)
+Дни по UTC|Days in UTC|日期按 UTC|UTC 기준 날짜
+День (UTC)|Day (UTC)|日期（UTC）|날짜(UTC)
+Время снимка (UTC)|Snapshot time (UTC)|快照时间（UTC）|스냅샷 시각(UTC)
+Предыдущая цена|Previous price|上一价格|이전 가격
 Нет нового наблюдения цены|No new price observation|没有新的价格观测|새 가격 관측 없음
 Наблюдаемая медиана|Observed median|观测中位数|관측 중앙값
 Нет пригодной цены в снимке|No usable asking price in snapshot|快照中没有可用的挂单价格|스냅샷에 사용할 수 있는 등록 가격 없음
@@ -353,6 +357,7 @@ RT источника мода (оценка)|Mod source RT (estimate)|词缀来
 Окно статистики боёв|Fight window|战斗时间范围|전투 기간
 Архив рынка недоступен|Market history unavailable|市场历史不可用|시장 기록을 불러올 수 없음
 Архив рынка отстаёт|Market history delayed|市场历史更新延迟|시장 기록 업데이트 지연
+Последний снимок рынка|Latest market snapshot|最新市场快照|최신 시장 스냅샷
 Последний снимок архива|Latest history snapshot|最新历史快照|최신 기록 스냅샷
 Нет совпадений|No matches|没有结果|검색 결과 없음
 Проверка цены|Price check|估价|가격 확인

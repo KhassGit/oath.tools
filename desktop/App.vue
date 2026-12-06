@@ -354,6 +354,7 @@ onMounted(() => {
             :exact-unique="exactUnique"
             :show-conversions="showConversions"
             :exchange="catalog.exchange"
+            :catalog="catalog"
           />
           <div v-if="showPicker" class="picker">
             <div>

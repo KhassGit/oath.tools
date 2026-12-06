@@ -33,3 +33,34 @@ export function marketItemQuote(snapshot, identity) {
     minimum: Number.isFinite(row?.[6]) ? row[6] : null,
   };
 }
+
+// The scanner aggregates prices the same way as the archive. Its in-memory
+// observation can be fresher than the hourly archive; never persist it here.
+export function historyWithLiveMarket(history, catalog, league, now) {
+  const unchanged = { history, live: null };
+  if (
+    !league ||
+    catalog?.snapshotOrigin !== 'live' ||
+    catalog.lootQuotes?.league !== league ||
+    catalog.lootQuotes.offline ||
+    !Array.isArray(catalog.marketRows)
+  )
+    return unchanged;
+  const at = Date.parse(catalog.date);
+  if (
+    !Number.isFinite(at) ||
+    at > now ||
+    Object.keys(history).some((time) => Date.parse(time) > at)
+  )
+    return unchanged;
+  const time = new Date(at).toISOString();
+  const live = {
+    time,
+    sourceTime: catalog.date,
+    rows: catalog.marketRows,
+    unusable: [],
+    capped: catalog.capped,
+    live: true,
+  };
+  return { history: { ...history, [time]: live }, live };
+}

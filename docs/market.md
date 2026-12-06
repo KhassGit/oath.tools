@@ -18,6 +18,10 @@ Market and Price Check check the public feed when the scanner starts and then ev
 
 Market defaults to **24 hours**. The collector aims for one observation per hour, keeps hourly detail for the last 48 hours and uses daily observations for longer periods. Missing hours are left blank in the archive. Market shows the latest archive timestamp separately from current asks and marks it as delayed after two hours in an active trade league. [Shared market history](https://github.com/KhassGit/oath.tools/tree/market-history)
 
+On the **7 days** and **30 days** charts, the horizontal axis shows calendar days in UTC. Hover a solid dot for the actual capture time. A hollow dot on a dashed line repeats the previous asking price because that day has no new price observation.
+
+When oath.tools has a newer confirmed market snapshot for the same league, the chart uses it without waiting for the history collector. If a complete snapshot has no matching offers, it does not add a zero-price dot. A capped sample may still omit offers.
+
 ## Find a drop source
 
 Hover a unique to see its known drop sources. A global drop can have a favoured zone. The multiplier applies to its selection weight within a unique roll. Special sources appear by name. An unconfirmed source means the game tables did not identify a location.
