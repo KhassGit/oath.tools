@@ -1,6 +1,45 @@
 {
   "schemaVersion": 1,
-  "revision": 1,
-  "generatedAt": "2026-12-05T00:00:00.000Z",
-  "patches": []
+  "revision": 2,
+  "generatedAt": "2026-12-06T02:40:00.000Z",
+  "patches": [
+    {
+      "id": "patch-104",
+      "patch": 104,
+      "hotfix": 0,
+      "title": "Patch 104 · Melee, totems and Rupture progression",
+      "summary": "Many gems gain damage at earlier levels, totems get a shared limit, and Rupture milestones award more passive points.",
+      "sections": [
+        [
+          "Skills and supports",
+          [
+            "Ground Slam hits a broader cone and gains mid-level damage. Several melee skills gain early damage, while Leap Slam and Cleave gain more at high gem levels.",
+            "Hallowed Slam, Iaido Thrust and Moonfall gain late damage. Additional Slam rows on Leap Slam, Hallowed Slam and Moonfall add a quake ring.",
+            "Several Ranger attacks, Mage spells and Death Coil deal more damage while leveling. Projectile traps fire from the trap, and Ember Spark can ignite by itself.",
+            "Cast on Crit, Cast when Hit and Cast on Minion Death no longer reduce the damage of their triggered spells. Multiple Totems and Skyfall now have a 10% damage penalty instead of 20%."
+          ]
+        ],
+        [
+          "Totems and balance",
+          [
+            "Ballistas, Arrow Totems and spell totems share one limit. Totems fire faster with the relevant attack or cast speed, and Ancestral Host still contributes +2.",
+            "The Primal Long Battery belt now grants 8% totem speed instead of 18%. Judgement is weaker at gem levels 8–14 but stronger at level 20 and above.",
+            "Zelkor caster bolts and volatile rare death bursts deal less damage."
+          ]
+        ],
+        [
+          "Progression and fixes",
+          [
+            "Every tenth Rupture level from 80 through 200 grants an Inscribed Quartz. The guide lists 42 passive points by Rupture Level 200 instead of 29.",
+            "Catacomb Guardians drop Pinnacle Fragments from Rupture Level 160. Later Sigil, Brew and Wardrobe unlocks check your highest Rupture level.",
+            "Long trigger chains are staggered to reduce stutter. The patch also fixes incorrect range text on some items and makes the death screen name a resistance below its cap."
+          ]
+        ]
+      ],
+      "provenance": {
+        "source": "in-game-guide",
+        "build": "Patch 104 (Steam build 27176346)"
+      }
+    }
+  ]
 }
