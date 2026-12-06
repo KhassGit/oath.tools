@@ -23,7 +23,7 @@ runInThisContext('(function(module,exports){' + outputFiles[0].text + '})')(
   catalog,
   catalog.exports,
 );
-const { database } = catalog.exports;
+const { database, movedBossArticle } = catalog.exports;
 const byId = new Map(database.map((entry) => [entry.id, entry]));
 
 test('Wiki canonical IDs are unique and article references resolve without self links', () => {
@@ -163,4 +163,51 @@ test('Pinnacle unique rewards identify the mode and require Summit for Uber', ()
   assert.match(routes[0].conditions.join(' '), /Normal Pinnacle/);
   assert.match(routes[1].conditions.join(' '), /Uber Pinnacle.*clear RT 100/);
   assert.match(routes[1].chance, /^60%/);
+});
+
+test('Bosses exposes distinct encounter groups and canonically links all four Pinnacles', () => {
+  const bossPages = findGuides(database, 'bosses', '', '');
+  assert.deepEqual([...new Set(bossPages.map((page) => page.group))].sort(), [
+    'gateBosses',
+    'guardians',
+    'pinnacleBosses',
+    'rivenLords',
+  ]);
+  const pinnacle = findGuides(database, 'bosses', 'pinnacleBosses', 'The Pinnacle')[0];
+  assert.equal(pinnacle.id, 'codex-c30_Steps_16_Text');
+  assert.equal(movedBossArticle('codex', 'codex-c30_Steps_21_Text'), pinnacle);
+  assert.equal(movedBossArticle('codex', pinnacle.id), pinnacle);
+  assert.equal(movedBossArticle('codex', 'boss-drops'), undefined);
+  const individual = bossPages.filter((page) => page.pinnacle);
+  assert.equal(individual.length, 4);
+  for (const page of individual) {
+    assert.equal(page.relatedGuide, pinnacle.id);
+    assert.equal(movedBossArticle('loot', page.id), page);
+    assert.ok(pinnacle.related.includes(page.id), page.id);
+    assert.equal(
+      findGuides(database, 'bosses', 'pinnacleBosses', page.pinnacle.fragment)[0]?.id,
+      page.id,
+    );
+  }
+  const gate = findGuides(database, 'bosses', 'gateBosses', 'Oath-Eater')[0];
+  assert.equal(gate.id, 'gate-bosses');
+  const table = gate.damageTables[0];
+  assert.equal(table.rows.length, 8);
+  assert.ok([...table.targets.values()].every((id) => byId.get(id)?.category === 'bestiary'));
+});
+
+test('The Pinnacle uses linked unique rows with mode, requirement and chance', () => {
+  const page = byId.get('codex-c30_Steps_16_Text');
+  const table = page.damageTables.find(({ group }) => group === 'uniqueItems');
+  assert.ok(table.rows.length > 10);
+  const rowsFor = (id) => table.rows.filter((row) => table.targets.get(row) === 'unique-' + id);
+  const [normal, uber] = rowsFor('pinnacle_void_crown');
+  assert.match(normal[2], /Normal Pinnacle/);
+  assert.match(uber[2], /Uber Pinnacle.*clear RT 100/);
+  assert.match(uber[3], /60%.*exclusive reward roll/);
+  const [shard] = rowsFor('u200_shard_of_the_fourth_spark');
+  assert.match(shard[1], /Void Archon/);
+  assert.match(shard[3], /1 in 300.*eligible kill/);
+  assert.equal(rowsFor('oathborn_stride_of_the_first_oath').length, 0);
+  assert.ok([...table.targets.values()].every((id) => byId.get(id)?.uniqueId));
 });

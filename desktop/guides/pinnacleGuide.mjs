@@ -41,6 +41,8 @@ export function pinnacleGuide(locations) {
   const table = displayAtlas();
   return {
     aliases: ['Pinnacle Fragments', 'Pinnacle bosses', 'Пиннакл', 'Фрагменты Вершины'],
+    preview:
+      'Fragments, entry requirements and boss rewards.|Фрагменты, вход и награды боссов.|碎片、进入条件与首领奖励。|조각, 입장 조건, 보스 보상.',
     headings: [
       'Farm the fragments|Где фармить фрагменты',
       'Open the fight|Как открыть бой',
