@@ -313,6 +313,7 @@ const beltPotions = computed(() => {
     ),
   );
 });
+const snapshotHelpDismissed = ref(false);
 const skillDamage = computed(() =>
   Object.entries(build.value?.skill_damage || {})
     .filter(([, v]) => Number.isFinite(v) && v > 0)
@@ -1943,12 +1944,30 @@ function shortStamp(value) {
               </dl>
             </section>
             <section v-if="skillDamage.length" class="damage">
-              <h3>
-                {{
-                  locale === 'ru'
-                    ? 'Урон по умениям · данные профиля'
-                    : 'Damage by skill · profile snapshot'
-                }}
+              <h3 class="snapshot-damage-heading">
+                {{ t('Урон по умениям') }} ·
+                <span
+                  class="snapshot-damage-help"
+                  tabindex="0"
+                  aria-describedby="ladder-profile-damage-help"
+                  @mouseenter="snapshotHelpDismissed = false"
+                  @focus="snapshotHelpDismissed = false"
+                  @keydown.esc.stop="snapshotHelpDismissed = true"
+                >
+                  {{ t('Данные профиля') }}
+                  <span
+                    id="ladder-profile-damage-help"
+                    role="tooltip"
+                    class="snapshot-damage-tip"
+                    :class="{ dismissed: snapshotHelpDismissed }"
+                  >
+                    {{
+                      t(
+                        'Значения урона по умениям из сохранённого игрового профиля. Это не симуляция Builder и не замер DPS по стражу.',
+                      )
+                    }}
+                  </span>
+                </span>
               </h3>
               <div v-for="[id, value] in skillDamage" :key="id" class="skill-row">
                 <i :style="icon('gem', id)" aria-hidden="true"></i><span>{{ readable(id) }}</span>
@@ -2505,6 +2524,40 @@ summary {
   gap: 7px;
   color: var(--muted, #adc0cb);
   font-size: 0.8rem;
+}
+.snapshot-damage-heading {
+  position: relative;
+}
+.snapshot-damage-help {
+  cursor: help;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.snapshot-damage-help:focus-visible {
+  outline: 1px solid #a6e2cb;
+  outline-offset: 3px;
+}
+.snapshot-damage-tip {
+  position: absolute;
+  z-index: 3;
+  inset-block-end: 100%;
+  inset-inline-end: 0;
+  visibility: hidden;
+  box-sizing: border-box;
+  width: min(100%, 19rem);
+  border: 1px solid #48616e;
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: #16232c;
+  box-shadow: 0 4px 12px #0007;
+  color: #dce5eb;
+  font-size: 0.8rem;
+  font-weight: normal;
+  line-height: 1.4;
+  text-align: start;
+}
+.snapshot-damage-help:is(:hover, :focus) .snapshot-damage-tip:not(.dismissed) {
+  visibility: visible;
 }
 .sim-group {
   border-top: 1px solid #344957;

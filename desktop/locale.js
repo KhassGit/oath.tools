@@ -31,6 +31,9 @@ for (const line of `
 Самый глубокий разлом|Deepest Rupture|最深裂隙|가장 깊은 균열
 Лучший DPS по стражу|Top Guardian DPS|最高守卫 DPS|최고 수호자 DPS
 Лучший расчётный DPS|Highest estimated DPS|最高预估 DPS|최고 추정 DPS
+Урон по умениям|Damage by skill|各技能伤害|스킬별 피해
+Данные профиля|profile snapshot|角色资料快照|프로필 스냅샷
+Значения урона по умениям из сохранённого игрового профиля. Это не симуляция Builder и не замер DPS по стражу.|Damage values per skill from the saved game profile. These are not Builder estimates or DPS measured against Guardians.|各技能的伤害数值来自已保存的游戏角色资料，不是构筑器的模拟值，也不是对守卫实测的 DPS。|저장된 게임 프로필의 스킬별 피해 수치입니다. 빌더의 추정치나 수호자 전투에서 측정한 DPS가 아닙니다.
 Снимок|Snapshot|快照|스냅샷
 Снимок другого билда или уровня разлома|Snapshot from a different build or Rupture level|不同构筑或裂隙等级的快照|다른 빌드 또는 균열 레벨의 스냅샷
 Версия билда для расчёта неизвестна|Build revision used for estimate is unknown|估算使用的构筑版本未知|추정에 사용된 빌드 버전 알 수 없음
