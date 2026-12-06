@@ -80,13 +80,14 @@ def check(browser, evidence):
     wiki.get_by_role("button", name="Results list", exact=True).click()
     search.fill(HEART)
     wiki.locator(".guide-card").filter(has=wiki.get_by_text(HEART, exact=True)).first.click()
-    heading = wiki.get_by_role("heading", name="Core reward per kill", exact=True)
-    expect(heading).to_be_visible()
-    example = wiki.get_by_text(re.compile(r"Sigil Unmade · 15\s*%")).last
+    term = wiki.locator("dt").filter(has_text=re.compile(r"^Core reward per kill$"))
+    expect(term).to_be_visible()
+    example = term.locator("xpath=following-sibling::dd[1]")
     expect(example).to_be_visible()
+    expect(example).to_contain_text(re.compile(r"Sigil Unmade · 15\s*%"))
     value = example.inner_text()
     assert "Standard Core" not in value and "Sundered Sky" not in value, value
-    heading.scroll_into_view_if_needed()
+    term.scroll_into_view_if_needed()
     wiki.screenshot(path=str(evidence / "heart-of-entropy-en.png"))
     wiki.get_by_role("button", name="Results list", exact=True).click()
     expect(wiki.locator(".guide-card").filter(has=wiki.get_by_text(HEART, exact=True)).first).to_be_visible()
