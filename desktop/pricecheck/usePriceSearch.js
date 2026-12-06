@@ -41,14 +41,15 @@ export function usePriceSearch() {
   const startTrade = () => window.oath.control('trade-search');
   const gameNotice = ref(''),
     gameWarning = ref(false),
+    gameUnsent = ref([]),
     gamePending = ref(false);
   let gameRequestId = 0;
-  let gamePartial = false;
   let gameTimer;
   function resetGameNotice() {
     clearTimeout(gameTimer);
     gameRequestId++;
     gameNotice.value = '';
+    gameUnsent.value = [];
     gameWarning.value = false;
     gamePending.value = false;
   }
@@ -58,7 +59,7 @@ export function usePriceSearch() {
     gamePending.value = false;
     const notices = {
       'open-required': 'Open Market → Buy in Broken Oath, then click again.',
-      'manual-submit': gamePartial
+      'manual-submit': gameUnsent.value.length
         ? 'Supported filters filled. Review them and click Search in the game.'
         : 'Filters filled. Click Search in the game.',
       submitted: '',
@@ -66,11 +67,13 @@ export function usePriceSearch() {
       unavailable: 'The game search is unavailable. Try again.',
     };
     gameNotice.value = Object.hasOwn(notices, data.result) ? notices[data.result] : notices.failed;
-    gameWarning.value = !['manual-submit', 'submitted'].includes(data.result);
+    gameWarning.value =
+      gameUnsent.value.length > 0 || !['manual-submit', 'submitted'].includes(data.result);
   }
   function windowGameSearch() {
     if (gamePending.value) return;
     const { name, mods, unsupported } = gameQuery.value;
+    gameUnsent.value = unsupported;
     if (!(name || mods) || name.length > 250 || mods.length > 250) {
       gameNotice.value =
         name || mods
@@ -80,11 +83,10 @@ export function usePriceSearch() {
       return;
     }
     const requestId = ++gameRequestId;
-    gamePartial = unsupported.length > 0;
     gamePending.value = true;
     gameWarning.value = false;
     gameNotice.value = 'Checking Market → Buy…';
-    window.oath.gameSearch({ name, mods, submit: !gamePartial, requestId });
+    window.oath.gameSearch({ name, mods, submit: unsupported.length === 0, requestId });
     gameTimer = setTimeout(() => finishGameSearch({ requestId, result: 'unavailable' }), 45000);
   }
   const gameQuery = computed(() => {
@@ -538,6 +540,7 @@ export function usePriceSearch() {
     gamePending,
     gameNotice,
     gameWarning,
+    gameUnsent,
     windowGameSearch,
     choices,
     openFavorite,

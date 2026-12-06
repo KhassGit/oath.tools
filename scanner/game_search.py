@@ -216,11 +216,12 @@ def apply(name, mods, *, submit=True, deadline=0):
             return fields
 
         filled, submitted = fill_reviewed_form(
-            (("name", name), ("mods", mods)),
+            (("mods", mods), ("name", name)),
             read,
             click,
             lambda value: replace_text(value, hwnd, still_current),
             submit=submit,
+            reset=True,
         )
         if submitted:
             return "submitted"

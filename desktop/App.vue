@@ -163,6 +163,7 @@ const {
   gamePending,
   gameNotice,
   gameWarning,
+  gameUnsent,
   windowGameSearch,
   choices,
   openFavorite,
@@ -661,6 +662,10 @@ onMounted(() => {
                   role="status"
                 >
                   {{ t(gameNotice) }}
+                  <template v-if="gameUnsent.length">
+                    <br />
+                    {{ t('Not sent to the game:') }} {{ gameUnsent.join('; ') }}
+                  </template>
                 </small>
               </div>
             </section>
