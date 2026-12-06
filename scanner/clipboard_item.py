@@ -138,6 +138,7 @@ def parse_item(
     base_aliases=None,
     unique_aliases=None,
     diagnostics=None,
+    matches_affix=None,
 ):
     if not text or len(text) > 32768 or "\0" in text:
         return
@@ -394,6 +395,36 @@ def parse_item(
         and all(row.endswith((".", "!", "?")) for row in mod_blocks[-1])
     ):
         mod_blocks.pop()
+    # A help paragraph after an item with no known intrinsic can be mistaken
+    # for the second half of an implicit/explicit pair. Recover only the known
+    # prefix and do not auto-select filters from an ambiguous export.
+    recover = (
+        matches_affix
+        and not uid
+        and not unfamiliar
+        and len(mod_blocks) >= 2
+        and (
+            len(mod_blocks) > 2
+            or (
+                not expected
+                and all(matches_affix(base, row) for row in mod_blocks[0])
+                and not all(matches_affix(base, row) for row in mod_blocks[1])
+            )
+        )
+    )
+    if recover:
+        blocks = iter(mod_blocks)
+        first = next(blocks)
+        if expected and all(row.casefold() in expected for row in first):
+            implicit.extend(first)
+            first = next(blocks)
+        for row in first:
+            if row.casefold() in expected or not matches_affix(base, row):
+                break
+            explicit.append(row)
+        mod_blocks = []
+        if diagnostics is not None:
+            diagnostics["identity_only"] = True
     if unfamiliar or len(mod_blocks) > 2:
         if diagnostics is not None:
             diagnostics["identity_only"] = True

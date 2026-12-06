@@ -151,6 +151,47 @@ class GameExports(unittest.TestCase):
                 self.assertEqual(result[4:6], ([], []))
                 self.assertEqual(notes, {"identity_only": True})
 
+    def test_extra_help_does_not_replace_chisel_idol_mods(self):
+        sample = fixture("chisel-idol")
+        known = parse_item(sample, bases, uniques, implicit_lines, slots)[4]
+        for extra in (
+            "Right-click: use it near a Shrine at Level 90.",
+            "A new category of help.\n+50 to Dexterity",
+            "A note with the text 9% increased cast speed.",
+        ):
+            with self.subTest(extra=extra):
+                notes = {}
+                result = parse_item(
+                    sample.rstrip() + "\n--------\n" + extra,
+                    bases,
+                    uniques,
+                    implicit_lines,
+                    slots,
+                    diagnostics=notes,
+                    matches_affix=lambda _, line: line in known,
+                )
+                self.assertEqual(result[4:6], (known, []))
+                self.assertTrue(notes["identity_only"])
+
+    def test_recovery_keeps_recognized_prefix_and_never_uses_later_blocks(self):
+        sample = fixture("graniteoath-dwarven-rune")
+        known = parse_item(sample, bases, uniques, implicit_lines, slots)[4]
+        text = sample.replace("Right-click: set it", "Experimental: set it")
+        text += "\n--------\n" + known[0]
+        notes = {}
+        result = parse_item(
+            text,
+            bases,
+            uniques,
+            implicit_lines,
+            slots,
+            diagnostics=notes,
+            matches_affix=lambda _, line: line in known,
+        )
+        self.assertEqual(result[4], known)
+        self.assertEqual(result[5], ["+12 to maximum Life"])
+        self.assertTrue(notes["identity_only"])
+
     def test_old_names_require_the_same_stable_id_and_do_not_switch_variants(self):
         sample = fixture("core-prismatic-ring")
         old, current = "Core Touched Prismatic Ring", "Core Touched Irradiant Ring"
