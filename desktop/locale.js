@@ -208,6 +208,9 @@ for (const line of `
 Пример лота|Example listing|示例挂单|매물 예시
 Ладдер|Ladder|排行榜|순위표
 Кто носит|Who wears it|使用者|착용자
+Предмет в Вики|Item Wiki|物品百科|아이템 위키
+База в Вики|Base Wiki|底材百科|베이스 위키
+Источники дропа|Drop sources|掉落来源|드롭 출처
 Профили|Profiles|档案|프로필
 Срез экипировки|Gear snapshot|装备快照|장비 스냅샷
 Профили загружены|Profiles loaded|已加载角色|불러온 프로필
