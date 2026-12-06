@@ -341,7 +341,20 @@ def parse_item(
     explicit = []
     expected = {s.casefold() for s in intrinsic.get(base, [])}
     mod_blocks = []
-    for section in sections[1:]:
+    for index, section in enumerate(sections[1:], 1):
+        # Dwarven rune exports end with a separate usage paragraph, not a
+        # third modifier block. Keep the fallback for unknown extra blocks.
+        if (
+            base == "dwarven_rune"
+            and index == len(sections) - 1
+            and re.fullmatch(
+                r"Right-click: set it into a Dwarven Rune Socket in the passive tree"
+                r" \(open from Rupture Level \d+ or Catacombs Depth \d+\)\. Taking it out is free\.",
+                " ".join(section.split()),
+                re.IGNORECASE,
+            )
+        ):
+            continue
         rows = section.strip().splitlines()
         if (
             not rows

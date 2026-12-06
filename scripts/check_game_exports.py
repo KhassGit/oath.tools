@@ -33,6 +33,7 @@ class GameExports(unittest.TestCase):
             ("last-legion", "chain_belt", "standard_of_the_last_legion", 7, 1),
             ("doom-shroud", "chain_chest_7", "", 6, 1),
             ("chisel-idol", "idol_chisel", "", 2, 0),
+            ("graniteoath-dwarven-rune", "dwarven_rune", "", 4, 1),
         ):
             with self.subTest(file=file):
                 sample = (
