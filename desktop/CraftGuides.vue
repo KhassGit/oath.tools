@@ -2,6 +2,7 @@
 import { baseFamilyOf, gripOf } from './guides/baseFamilies.mjs';
 import WikiTable from './guides/WikiTable.vue';
 import WikiDropSourceList from './guides/WikiDropSourceList.vue';
+import WikiItemDropRoutes from './guides/WikiItemDropRoutes.vue';
 import './guides/wikiLayout.css';
 import UniqueFacts from './guides/UniqueFacts.vue';
 import { formatUniqueMod, hasDisplayableUniqueMod } from './guides/formatUniqueMod.mjs';
@@ -1151,8 +1152,21 @@ function dismissNav(event) {
               :version="article.passiveVersion"
               :layout="article.passiveLayout"
             />
+            <WikiItemDropRoutes
+              v-if="article.uniqueId && article.dropRoutes?.length"
+              :entry="article"
+              @read="follow"
+            />
             <dl v-if="article.uniqueId" class="wiki-item-facts">
-              <div v-for="(line, index) in article.paragraphs" :key="article.headings[index]">
+              <div
+                v-for="(line, index) in article.paragraphs"
+                v-show="
+                  !article.dropRoutes?.length ||
+                  (index !== 2 &&
+                    !/^(?:Verified drop rolls|Drop chance)/.test(article.headings[index]))
+                "
+                :key="article.headings[index]"
+              >
                 <dt>{{ msg(article.headings[index]) }}</dt>
                 <dd v-if="index === 2 && article.sourceLines?.length">
                   <div v-for="source in article.sourceLines" :key="source">

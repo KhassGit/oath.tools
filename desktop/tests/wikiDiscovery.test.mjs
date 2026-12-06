@@ -110,3 +110,33 @@ test('only the exact verified Oathborn tooltip adds a per-Guardian drop rate', (
   );
   assert.match(byId.get('oathborn').paragraphs.join(' '), /Stride of the First Oath.*1 in 200,000/);
 });
+test('Patch 104 drop cards separate exact boss rolls, Oathborn, and event conditions', () => {
+  const card = (id) => byId.get('unique-' + id).dropRoutes;
+  const spark = card('u200_shard_of_the_fourth_spark');
+  assert.deepEqual(
+    spark.map((row) => row.label),
+    ['Void Archon'],
+  );
+  assert.match(spark[0].conditions[0], /Rupture Level 170\+/);
+  assert.match(spark[0].chance, /^1 in 300\|/);
+  const oldMissing = card('chainbreaker');
+  assert.ok(oldMissing.some((row) => row.chance));
+  const stone = card('u200_oathstone_of_the_nameless_king_chain_reaction_iron_resolve');
+  assert.equal(stone[0].label, 'Riven Lord');
+  assert.match(stone[0].conditions[0], /150\+/);
+  assert.match(stone[0].chance, /39,450/);
+  assert.match(card('pinnacle_void_crown')[0].conditions[0], /170–199/);
+  assert.match(card('pinnacle_void_crown')[0].unit, /exclusive reward roll/);
+  assert.ok(
+    card('u200_the_last_square').some((row) =>
+      row.conditions?.some((part) => part.startsWith('Wave chest')),
+    ),
+  );
+  assert.ok(
+    card('community_sleepy_cats_coil').some((row) =>
+      row.conditions?.some((part) => part.startsWith('Jackpot')),
+    ),
+  );
+  assert.match(card('oathborn_stride_of_the_first_oath')[0].chance, /200,000/);
+  assert.doesNotMatch(card('oathborn_heart_of_the_rupture')[0].chance, /200,000/);
+});
