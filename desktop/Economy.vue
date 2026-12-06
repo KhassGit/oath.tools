@@ -466,10 +466,23 @@ function openPageLink(link) {
     resetFilters();
     if (link.coin) currency.value = link.coin;
     tab.value = 'market';
-    if (link.base)
-      openWikiUnique([link.base, link.unique || '', link.rarity || 'Normal', '', link.coin], null);
-    if (Object.hasOwn(marketViews, view)) category.value = marketViews[view];
-    else if (!link.base) category.value = marketViews.all;
+    if (link.base) {
+      const unique = link.unique || '';
+      const rarity = link.rarity || (unique ? 'Unique' : 'Normal');
+      const match = current.value.find(
+        (row) =>
+          row[0] === link.base &&
+          row[1] === unique &&
+          row[2] === rarity &&
+          (!link.coin || row[4] === link.coin),
+      );
+      openLots(match || [link.base, unique, rarity, '', currency.value]);
+    }
+    category.value = Object.hasOwn(marketViews, view)
+      ? marketViews[view]
+      : link.unique
+        ? marketViews.uniques
+        : marketViews.all;
   } else if (link.section === 'search') {
     shareNotice.value =
       locale.value === 'ru'
