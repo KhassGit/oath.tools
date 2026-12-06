@@ -445,8 +445,9 @@ const shareRoute = computed(() => {
 function openPageLink(link) {
   shareNotice.value = '';
   if (link.section === 'guides') {
-    const { section, ...bookmark } = link;
-    openCurrencyRecipe({ bookmark: { mode: 'database', ...bookmark } });
+    const bookmark = { mode: 'database', ...link };
+    delete bookmark.section;
+    openCurrencyRecipe({ bookmark });
   } else if (link.section === 'ladder') linkedBuilds(link);
   else if (link.section === 'market') {
     const view = link.view;
@@ -469,8 +470,12 @@ function openPageLink(link) {
       openWikiUnique([link.base, link.unique || '', link.rarity || 'Normal', '', link.coin], null);
     if (Object.hasOwn(marketViews, view)) category.value = marketViews[view];
     else if (!link.base) category.value = marketViews.all;
-  } else if (link.section === 'search') startTrade();
-  else if (link.section === 'home') navigate('home');
+  } else if (link.section === 'search') {
+    shareNotice.value =
+      locale.value === 'ru'
+        ? 'Ссылка из другой лиги. Выбери эту лигу и открой ссылку снова.'
+        : 'This link is from another league. Select that league, then reopen the link.';
+  } else if (link.section === 'home') navigate('home');
 }
 const trail = [];
 const route = computed(() => [
@@ -1098,7 +1103,7 @@ onMounted(() => {
       @scroll="hover = null"
     >
       <MarketWayback
-        v-if="category === 'market-wayback' && marketLeague"
+        v-if="category === 'market-wayback' && waybackLeague"
         ref="waybackPanel"
         :key="waybackLeague"
         :league="waybackLeague"
