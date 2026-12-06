@@ -78,6 +78,7 @@ const baseArticles = new Map(
 );
 import CraftGuides from './CraftGuides.vue';
 import Ladder from './Ladder.vue';
+import { selectGearMarket } from './pricecheck/useLadderValues.mjs';
 import LeagueUsage from './LeagueUsage.vue';
 import Settings from './Settings.vue';
 import { itemIcon, coinIcon, coinName, currencyList } from './marketArt';
@@ -459,6 +460,11 @@ const dates = computed(() =>
 const last = computed(() => dates.value.at(-1));
 const quoteSnapshot = computed(() =>
   selectMarketSnapshot(catalog.value, data.value[last.value], marketLeague?.id, refreshTime.value),
+);
+const ladderMarket = computed(() =>
+  !marketLeague || archived.value
+    ? null
+    : selectGearMarket(quoteSnapshot.value, data.value, catalog.value.exchange, refreshTime.value),
 );
 const current = computed(() => quoteSnapshot.value?.rows ?? []);
 const detailQuote = computed(() => marketItemQuote(quoteSnapshot.value, detail.value));
@@ -955,6 +961,8 @@ onMounted(() => {
       :link="ladderLink"
       :appraisal="appraisal"
       :history-data="data"
+      :gear-market="ladderMarket"
+      :market-league-id="marketLeague?.id"
       @wiki="openProfileArticle"
       @market="openWikiUnique($event, null)"
       @shared-opened="ladderLink = null"
