@@ -99,14 +99,16 @@ function riftGrant(line) {
   const local = /^\[[\d.:-]+\]\[\s*\d+\]LogBrokenOath: Display: (.+?)\s*$/.exec(line)?.[1];
   if (!local) return null;
   const cache = /^Delve\d+: depth cache opened - gloomsilver:(\d+)$/.exec(local);
-  if (cache) return [['gloomsilver', Number(cache[1])]];
-  const card = /^QhikPick\d+: card \d+ paid oath: oathsteel x(\d+) \+ oathcinder$/.exec(local);
-  return card
+  const card = /^QhikPick\d+: card \d+ paid oath: oathsteel x(\d+)( \+ oathcinder)?$/.exec(local);
+  const amount = Number((cache || card)?.[1]);
+  if (!Number.isSafeInteger(amount) || amount <= 0) return null;
+  if (cache) return [['gloomsilver', amount]];
+  return card[2]
     ? [
-        ['oathsteel', Number(card[1])],
+        ['oathsteel', amount],
         ['oathcinder', 1],
       ]
-    : null;
+    : [['oathsteel', amount]];
 }
 function parseMap(farm, line, time) {
   const capital = capitalLocation(farm, line);
@@ -137,7 +139,7 @@ function parseMap(farm, line, time) {
   const grant = riftGrant(line);
   if (grant) {
     const at = time(line);
-    if (at !== null && grant.every(([, amount]) => Number.isSafeInteger(amount) && amount > 0)) {
+    if (at !== null) {
       for (const [coin, amount] of grant) {
         credit(farm, at, coin, amount);
         trace(farm, at, coin, amount, 'gift');
@@ -334,4 +336,4 @@ function compareCurrency(farm, at, coin, wallet, hud, walletObservation) {
 function newMap() {
   return { coins: {}, minutes: {}, duration: 0 };
 }
-module.exports = { capitalLocation, recordMap, newMap, credit, trace };
+module.exports = { capitalLocation, recordMap, newMap, credit, trace, riftGrant };

@@ -473,3 +473,50 @@ test('Rift grants ignore unsupported rewards, invalid amounts and payouts outsid
   assert.deepEqual(f.coins, {});
   assert.deepEqual(f.minutes, {});
 });
+
+test('steel-only payouts and identical grants count as separate pickups; split solo pouch lines only observe', () => {
+  const f = mapFarm.newMap();
+  const run = (line, at = 60000) => mapFarm.recordMap(f, line, () => at);
+  const own = (text, at) =>
+    run('[2026.12.06-03.16.53:163][826]LogBrokenOath: Display: ' + text, at);
+  run('TelLevel72: zone_enter L_Zone_Rift');
+  own('QhikPick113: card 1 paid oath: oathsteel x4');
+  own('Pouch79: oathsteel 2 -> 3 (+1)');
+  own('Pouch79: oathsteel 3 -> 6 (+3)');
+  own('QhikPick113: card 1 paid oath: oathsteel x4');
+  own('QhikPick113: card 1 paid oath: oathsteel x5 + oathcinder', null);
+  own('Delve89: depth cache opened - gloomsilver:3', 120000);
+  assert.deepEqual(f.minutes, { 1: { oathsteel: 8 }, 2: { gloomsilver: 3 } });
+});
+
+test('partial CRLF Rift grant is counted when complete and not on restart or log rotation', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'oath-rift-grant-'));
+  try {
+    const f = path.join(dir, 'BrokenOath.log');
+    const state = { sessions: {} };
+    const prefix = '[2026.12.06-03.16.53:163][826]LogBrokenOath: Display: ';
+    await writeFile(
+      f,
+      '\uFEFF' +
+        'x'.repeat(512) +
+        '\r\n' +
+        prefix +
+        'TelLevel72: zone_enter L_Zone_Rift\r\n' +
+        prefix +
+        'QhikPick113: card 1 paid oath: oathsteel x5',
+    );
+    await log.ingest(f, state);
+    assert.equal(Object.values(state.sessions)[0].farm.coins.oathsteel, undefined);
+    const restart = JSON.parse(JSON.stringify(state));
+    await appendFile(f, ' + oathcinder\r\n');
+    await log.ingest(f, restart);
+    const backup = f + '.bak';
+    await rename(f, backup);
+    await log.ingest(backup, restart);
+    const { coins } = Object.values(restart.sessions)[0].farm;
+    assert.equal(coins.oathsteel.gain, 5);
+    assert.equal(coins.oathcinder.gain, 1);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
