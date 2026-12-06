@@ -991,7 +991,18 @@ else {
     const handleLaunch = (args) => {
       const page = args.map(parsePageLink).find(Boolean);
       if (page) {
-        openSection('page-link', page);
+        if (page.section === 'search' && (!page.league || page.league === league.marketLeague?.id)) {
+          startTrade();
+          if (page.base && worker?.stdin.writable)
+            worker.stdin.write(
+              JSON.stringify({
+                type: 'item',
+                base: page.base,
+                uid: page.unique || '',
+                rarity: page.rarity || '',
+              }) + '\n',
+            );
+        } else openSection('page-link', page);
         return;
       }
       const market = args
