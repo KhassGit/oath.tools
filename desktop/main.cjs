@@ -13,6 +13,8 @@ const { spawn } = require('node:child_process');
 const readline = require('node:readline');
 const path = require('node:path');
 const gameArt = require('./local-game-art.cjs');
+const { scanReport, submitScanReport } = require('./pricecheck/scanReport.cjs');
+const scanUsageUrl = require('./personal/usage-endpoint.json').url;
 const { createLoginStartup, isLoginStartupUninstall } = require('./personal/loginStartup.cjs');
 const { lotPreviewBounds } = require('./personal/lotPreviewBounds.cjs');
 const { hasBuildLink, shouldRunStartupUpdate } = require('./personal/startupLaunch.cjs');
@@ -25,7 +27,7 @@ if (process.platform === 'win32') {
 }
 const windowIcon = path.join(__dirname, 'dist/oath.ico');
 let marketWindow, tray, win, worker, latestCatalog, latestItem;
-let latestScanFailure;
+let latestScanFailure, reportPayload;
 const replay = process.argv.find((s) => s.startsWith('--tooltip-file='));
 const testMode = Boolean(replay) || process.argv.includes('--test-windows');
 if (testMode && !app.commandLine.hasSwitch('user-data-dir')) {
@@ -628,20 +630,9 @@ else {
       if (latestScanFailure) send(latestScanFailure);
       else if (latestItem) send(latestItem);
     });
-    ipcMain.handle('ocr-report', async (event, report) => {
-      if (
-        event.sender !== win.webContents ||
-        typeof report?.body !== 'string' ||
-        report.body.length > 4200
-      )
-        throw Error('Invalid report');
-      const url = new URL('https://github.com/KhassGit/oath.tools/issues/new');
-      url.searchParams.set(
-        'title',
-        'Price check · ' + String(report.title || 'Unrecognized item').slice(0, 90),
-      );
-      url.searchParams.set('body', 'oath.tools ' + app.getVersion() + '\n' + report.body);
-      await shell.openExternal(url.href);
+    ipcMain.handle('scan-report', async (event) => {
+      if (event.sender !== win.webContents || testMode || !app.isPackaged) return 'failed';
+      return submitScanReport(reportPayload, scanUsageUrl);
     });
     ipcMain.on('move-search-window', (event, x, y) => {
       if (event.sender === win.webContents && Number.isFinite(x) && Number.isFinite(y))
@@ -929,12 +920,16 @@ else {
         return;
       }
       if (data.kind === 'scanning') {
+        reportPayload = null;
         latestScanFailure = null;
         awaitingScan = true;
         searchWindow(false);
       } else if (awaitingScan && !data.background && ['item', 'unreadable'].includes(data.kind)) {
         awaitingScan = false;
         recordScan(data.kind === 'item', data);
+      }
+      if (!data.background && ['item', 'unreadable'].includes(data.kind)) {
+        reportPayload = scanReport(data, app.getVersion());
       }
       if (data.kind === 'item') {
         latestItem = data;

@@ -6,7 +6,6 @@ import LeaguePicker from './LeaguePicker.vue';
 import { coinIcon, coinName, itemIcon } from './marketArt';
 import { baseStatSections } from './pricecheck/baseStats.mjs';
 import { scanDiagnostics } from './pricecheck/scanDiagnostics.mjs';
-import ScanReport from './pricecheck/ScanReport.vue';
 import WindowActions from './WindowActions.vue';
 import WindowGlyph from './WindowGlyph.vue';
 import SectionNav from './SectionNav.vue';
@@ -188,7 +187,33 @@ function jump(section) {
   section?.focus({ preventScroll: true });
 }
 const reportScan = ref(null);
-const reportOpen = ref(false);
+const reportState = ref('');
+const reportLabels = {
+  busy: ['Отправляю отчёт…', 'Sending report…'],
+  sent: ['Отчёт получен.', 'Report received.'],
+  'needs-item': [
+    'Предмет не прочитан. Наведи курсор на предмет и нажми Ctrl+D ещё раз.',
+    'Item not read. Hover the item and press Ctrl+D again.',
+  ],
+  limited: ['Слишком много попыток. Попробуй чуть позже.', 'Too many attempts. Try again shortly.'],
+  failed: [
+    'Не удалось отправить отчёт. Попробуй ещё раз.',
+    'Could not send the report. Try again.',
+  ],
+};
+async function sendScanReport() {
+  const scan = reportScan.value;
+  if (!scan || ['busy', 'sent'].includes(reportState.value)) return;
+  reportState.value = 'busy';
+  let result;
+  try {
+    result = await window.oath.reportScan();
+  } catch {
+    result = 'failed';
+  }
+  if (reportScan.value === scan)
+    reportState.value = Object.hasOwn(reportLabels, result) ? result : 'failed';
+}
 const scanFailure = ref(null);
 const diagnosticCopy = ref('');
 const scanFailureLabel = computed(() => {
@@ -252,7 +277,7 @@ function receive(data) {
   )
     favoritesOpen.value = false;
   if (data.kind === 'scanning' || (data.kind === 'item' && !data.background)) {
-    reportOpen.value = false;
+    reportState.value = '';
     scanFailure.value = null;
     diagnosticCopy.value = '';
     reportScan.value = null;
@@ -262,13 +287,7 @@ function receive(data) {
     data.kind === 'unreadable' ||
     (data.kind === 'item' && ['ocr', 'clipboard'].includes(data.source) && !data.background)
   ) {
-    reportScan.value = {
-      title: data.title,
-      base: data.base,
-      rolls: data.rolls,
-      warnings: data.scanWarnings,
-      diagnostics: data.kind === 'unreadable' ? scanDiagnostics(data, data.appVersion) : '',
-    };
+    reportScan.value = data;
   }
   if (data.kind === 'unreadable') scanFailure.value = data;
   if (data.kind === 'search-layout') {
@@ -360,21 +379,17 @@ onMounted(() => {
         :current-base="currentBase"
         :save-label="saveLabel"
         :saved="favoriteIds.has(searchId)"
-        :can-report="!!reportScan"
-        :report-open="reportOpen"
-        @toggle-report="reportOpen = !reportOpen"
+        :can-report="!!reportScan && !scanFailure"
+        :report-disabled="['busy', 'sent'].includes(reportState)"
+        @toggle-report="sendScanReport"
         @toggle-favorite="toggleSearch"
         @start-trade="startTrade"
         @toggle-picker="showPicker = !showPicker"
       />
 
-      <ScanReport
-        v-if="reportScan"
-        v-show="reportOpen"
-        :key="reportScan"
-        :scan="reportScan"
-        @close="reportOpen = false"
-      />
+      <div v-if="reportState" class="scan-diagnostic" role="status">
+        {{ reportLabels[reportState][locale === 'ru' ? 0 : 1] }}
+      </div>
       <div class="search-workspace">
         <div class="scrollbody">
           <PriceSummary
@@ -429,6 +444,14 @@ onMounted(() => {
             }}
           </div>
           <div v-if="status && scanFailure" class="scan-diagnostic">
+            <button
+              type="button"
+              class="ui-primary"
+              :disabled="['busy', 'sent'].includes(reportState)"
+              @click="sendScanReport"
+            >
+              {{ locale === 'ru' ? 'Сообщить об ошибке' : 'Report a problem' }}
+            </button>
             <button type="button" class="ui-secondary" @click="copyScanDiagnostic">
               {{ locale === 'ru' ? 'Копировать диагностику' : 'Copy diagnostics' }}
             </button>

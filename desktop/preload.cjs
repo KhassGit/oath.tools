@@ -11,7 +11,7 @@ contextBridge.exposeInMainWorld('oath', {
   wikiPatchChanged: () => ipcRenderer.invoke('wiki-patch-changed'),
   installedWikiData: () => ipcRenderer.invoke('installed-wiki-data'),
   publicWikiPassives: () => ipcRenderer.invoke('public-wiki-passives'),
-  reportScan: (data) => ipcRenderer.invoke('ocr-report', data),
+  reportScan: () => ipcRenderer.invoke('scan-report'),
   previewOfferSound: () => ipcRenderer.invoke('preview-offer-sound'),
   onReadyUpdate: (callback) => {
     const listener = (_, version) => callback(version);
