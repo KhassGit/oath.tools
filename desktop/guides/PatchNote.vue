@@ -1,4 +1,5 @@
 <script setup>
+import PatchValues from './PatchValues.vue';
 import { computed, ref, watch } from 'vue';
 import { locale } from '../locale';
 import EntryArt from './EntryArt.vue';
@@ -212,10 +213,7 @@ const shownSections = computed(() =>
           </div>
           <div class="patch-change-measure">
             <span>{{ msg(row.aspect) }}</span>
-            <span v-if="row.before !== null" class="patch-values">
-              <del>{{ row.before }}</del><span aria-hidden="true">→</span
-              ><strong>{{ row.after }}</strong>
-            </span>
+            <PatchValues v-if="row.before !== null" :before="row.before" :after="row.after" />
           </div>
           <p v-if="row.note" class="patch-source">{{ msg(row.note) }}</p>
         </article>

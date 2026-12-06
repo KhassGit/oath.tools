@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { locale } from '../locale';
+import PatchValues from './PatchValues.vue';
 import EntryArt from './EntryArt.vue';
 import { translate } from './catalog.mjs';
 import { patchArchiveImpact, patchArchiveImpactLabel } from './patchArchiveImpact.mjs';
@@ -169,11 +170,7 @@ async function copySource(url) {
         </div>
         <div class="patch-change-measure">
           <span>{{ row.field }}</span>
-          <span class="patch-values"
-            ><del>{{ row.before === '' ? '—' : row.before }}</del
-            ><span aria-hidden="true">→</span
-            ><strong>{{ row.after === '' ? '—' : row.after }}</strong></span
-          >
+          <PatchValues :before="row.before" :after="row.after" />
         </div>
       </article>
     </div>
@@ -250,10 +247,12 @@ async function copySource(url) {
   --archive-impact: #aec2cf;
 }
 .archive-change[data-impact='stronger'] {
+  --patch-new-value: #a7e4ca;
   --accent: #9ee2c1;
   --archive-impact: #9ee2c1;
 }
 .archive-change[data-impact='weaker'] {
+  --patch-new-value: #ffadaa;
   --accent: #ffb7ab;
   --archive-impact: #ffb7ab;
 }

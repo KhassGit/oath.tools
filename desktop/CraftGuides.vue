@@ -66,10 +66,13 @@ import {
 } from 'vue';
 import { locale, t } from './locale';
 import PatchHistory from './guides/PatchHistory.vue';
+import WikiCardPatchHistory from './guides/WikiCardPatchHistory.vue';
+import { wikiCardPatchHistory, wikiPatchTarget } from './guides/wikiCardPatchHistory.mjs';
 import PatchArchiveComparison from './guides/PatchArchiveComparison.vue';
 import {
   createPatchArchiveFeed,
   archiveAppliesToArticle,
+  fetchPreviousPatchArchives,
   parsePatchArchive,
 } from './guides/patchArchiveFeed.mjs';
 import bundledArchiveJson from './guides/patch-archive-102-103.json';
@@ -484,10 +487,35 @@ const patchVisible = computed(
     mode.value === 'database' &&
     (article.value ? article.value.category === 'patchNotes' : showPatchHistory.value),
 );
+const cardPatchTarget = computed(() => mode.value === 'database' && wikiPatchTarget(article.value));
+const previousCardArchives = shallowRef([]);
+const cardHistory = computed(() =>
+  wikiCardPatchHistory(article.value, [
+    archiveComparison.value,
+    ...previousCardArchives.value,
+    bundledArchive,
+  ]),
+);
+watch([() => Boolean(cardPatchTarget.value), archiveComparison], ([show, newest], _, onCleanup) => {
+  if (!show || newest.from.build <= bundledArchive.to.build) return;
+  if (previousCardArchives.value[0]?.to.build === newest.from.build) return;
+  const controller = new AbortController();
+  onCleanup(() => controller.abort());
+  void fetchPreviousPatchArchives(newest, bundledArchive, { signal: controller.signal }).then(
+    (snapshots) => {
+      if (!controller.signal.aborted && snapshots.length) previousCardArchives.value = snapshots;
+    },
+  );
+});
 let wikiActive = false;
 function syncPatchFeed() {
-  for (const feed of [patchFeed, officialPatch, patchArchiveFeed]) {
-    if (wikiActive && patchVisible.value && !document.hidden) feed.activate();
+  const visible = wikiActive && !document.hidden;
+  for (const [feed, enabled] of [
+    [patchFeed, patchVisible.value],
+    [officialPatch, patchVisible.value],
+    [patchArchiveFeed, patchVisible.value || cardPatchTarget.value],
+  ]) {
+    if (visible && enabled) feed.activate();
     else feed.deactivate();
   }
 }
@@ -515,7 +543,7 @@ onBeforeUnmount(() => {
   wikiActive = false;
   syncPatchFeed();
 });
-watch(patchVisible, syncPatchFeed);
+watch([patchVisible, cardPatchTarget], syncPatchFeed);
 const results = computed(() => {
   const matches = findGuides(guides.value, category.value, group.value, query.value).filter(
     (entry) =>
@@ -1057,7 +1085,15 @@ function dismissNav(event) {
             @tag="showTag"
             @read="follow"
             @builds="$emit('builds', { ...$event, from: article })"
-          />
+          >
+            <template #patch-history>
+              <WikiCardPatchHistory
+                v-if="cardHistory.length"
+                :entry="article"
+                :history="cardHistory"
+              />
+            </template>
+          </GameEntry>
           <article
             v-else-if="article.headings || article.photos || (article.rows && article.headers)"
             class="record loot-record"
@@ -1083,6 +1119,11 @@ function dismissNav(event) {
               · {{ msg('Patch|Патч|版本|패치') }} {{ article.passiveVersion.build }} ·
               {{ msg('hotfix|хотфикс|热修|핫픽스') }} {{ article.passiveVersion.hotfix }}
             </p>
+            <WikiCardPatchHistory
+              v-if="article.passiveNodeId && cardHistory.length"
+              :entry="article"
+              :history="cardHistory"
+            />
             <WikiPassiveMap
               v-if="article.passiveNodeId"
               :node-id="article.passiveNodeId"
