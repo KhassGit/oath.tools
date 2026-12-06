@@ -27,7 +27,12 @@ import { exactNoOfferMatch, offerAbsence } from './marketCatalogMatch.mjs';
 import { useListingAge } from './useListingAge.js';
 import RecentMarketOffers from './RecentMarketOffers.vue';
 import MarketWayback from './MarketWayback.vue';
-import { historyWithLiveMarket, marketItemQuote, selectMarketSnapshot } from './marketSnapshot.mjs';
+import {
+  historyWithLiveMarket,
+  marketItemQuote,
+  marketObservationTime,
+  selectMarketSnapshot,
+} from './marketSnapshot.mjs';
 import { detailTrendPoints } from './pricecheck/trendSeries.mjs';
 import MarketSparkline from './MarketSparkline.vue';
 import { dailyMarketChart, dailyMarketPeriod, dailyMedianChange } from './marketDailyChart.mjs';
@@ -418,8 +423,9 @@ watch(route, (next, previous) => {
 const { current: selectedLeague, marketLeague } = window.oath.leagueState();
 const marketName = marketLeague?.displayName || marketLeague?.name;
 const referenceMarket = marketLeague?.id !== selectedLeague.id ? marketName : undefined;
+const refreshTime = ref(Date.now());
 const currencySnapshot = computed(() =>
-  selectMarketSnapshot(catalog.value, undefined, marketLeague?.id),
+  selectMarketSnapshot(catalog.value, undefined, marketLeague?.id, refreshTime.value),
 );
 const currencyBook = computed(() => (currencySnapshot.value ? catalog.value.exchange : undefined));
 const fromFavorites = ref(false);
@@ -446,15 +452,18 @@ function previousPage() {
     else restoreList();
   }
 }
-const dates = computed(() => Object.keys(data.value).sort());
+const dates = computed(() =>
+  Object.keys(data.value)
+    .filter((date) => Number.isFinite(marketObservationTime(date, refreshTime.value)))
+    .sort(),
+);
 const last = computed(() => dates.value.at(-1));
 const quoteSnapshot = computed(() =>
-  selectMarketSnapshot(catalog.value, data.value[last.value], marketLeague?.id),
+  selectMarketSnapshot(catalog.value, data.value[last.value], marketLeague?.id, refreshTime.value),
 );
 const current = computed(() => quoteSnapshot.value?.rows ?? []);
 const detailQuote = computed(() => marketItemQuote(quoteSnapshot.value, detail.value));
 const dayNumber = (k) => Date.parse(k) / 86400000;
-const refreshTime = ref(Date.now());
 const archived = computed(() => Date.parse(marketLeague?.end) <= refreshTime.value);
 const archiveState = computed(() =>
   marketArchiveState(last.value, refreshTime.value, archived.value),
@@ -464,13 +473,17 @@ const chartSource = computed(() =>
     data.value,
     archived.value ? null : catalog.value,
     marketLeague?.id,
-    Date.now(),
+    refreshTime.value,
   ),
 );
 const chartNow = computed(() =>
   Math.max(refreshTime.value, Date.parse(chartSource.value.live?.time) || 0),
 );
-const chartDates = computed(() => Object.keys(chartSource.value.history).sort());
+const chartDates = computed(() =>
+  Object.keys(chartSource.value.history)
+    .filter((date) => Number.isFinite(marketObservationTime(date, chartNow.value)))
+    .sort(),
+);
 const period = computed(() =>
   historyPeriod(chartDates.value, days.value, chartNow.value, archived.value),
 );
@@ -775,6 +788,7 @@ async function load(background = false) {
   error.value = false;
   try {
     data.value = await loadHistory();
+    refreshTime.value = Date.now();
   } catch {
     error.value = true;
   } finally {
@@ -812,7 +826,8 @@ onMounted(() => {
     }
     if (d.kind === 'appraisal') appraisal.value = d;
     if (d.kind === 'catalog') {
-      const liveRows = selectMarketSnapshot(d, undefined, marketLeague?.id)?.rows;
+      refreshTime.value = Date.now();
+      const liveRows = selectMarketSnapshot(d, undefined, marketLeague?.id, refreshTime.value)?.rows;
       if (
         !selectMarketSnapshot(catalog.value, undefined, marketLeague?.id) &&
         liveRows?.length &&
