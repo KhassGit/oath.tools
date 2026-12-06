@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import report from '../pricecheck/scanReport.cjs';
+import report from '../personal/scanReport.cjs';
 
 const key = '6b3efb90-aef6-4fef-a62f-173aaa11f09b';
 const ring = {

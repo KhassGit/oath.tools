@@ -207,7 +207,7 @@ async function sendScanReport() {
   reportState.value = 'busy';
   let result;
   try {
-    result = await window.oath.reportScan();
+    result = scan.reportKey ? await window.oath.reportScan(scan.reportKey) : 'needs-item';
   } catch {
     result = 'failed';
   }

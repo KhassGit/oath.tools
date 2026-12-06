@@ -13,7 +13,7 @@ const { spawn } = require('node:child_process');
 const readline = require('node:readline');
 const path = require('node:path');
 const gameArt = require('./local-game-art.cjs');
-const { scanReport, submitScanReport } = require('./pricecheck/scanReport.cjs');
+const { scanReport, submitScanReport } = require('./personal/scanReport.cjs');
 const scanUsageUrl = require('./personal/usage-endpoint.json').url;
 const { createLoginStartup, isLoginStartupUninstall } = require('./personal/loginStartup.cjs');
 const { lotPreviewBounds } = require('./personal/lotPreviewBounds.cjs');
@@ -630,8 +630,9 @@ else {
       if (latestScanFailure) send(latestScanFailure);
       else if (latestItem) send(latestItem);
     });
-    ipcMain.handle('scan-report', async (event) => {
+    ipcMain.handle('scan-report', async (event, key) => {
       if (event.sender !== win.webContents || testMode || !app.isPackaged) return 'failed';
+      if (!key || key !== reportPayload?.key) return 'needs-item';
       return submitScanReport(reportPayload, scanUsageUrl);
     });
     ipcMain.on('move-search-window', (event, x, y) => {
@@ -930,6 +931,7 @@ else {
       }
       if (!data.background && ['item', 'unreadable'].includes(data.kind)) {
         reportPayload = scanReport(data, app.getVersion());
+        data.reportKey = reportPayload?.key;
       }
       if (data.kind === 'item') {
         latestItem = data;
