@@ -1,8 +1,8 @@
 {
   "name": "oath-pricecheck",
-  "version": "1.4.253",
-  "main": "main.cjs",
+  "version": "1.4.254",
   "private": true,
+  "main": "main.cjs",
   "scripts": {
     "build": "vite build",
     "format": "prettier --write .",
