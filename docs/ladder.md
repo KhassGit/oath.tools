@@ -22,6 +22,8 @@ Click a highlighted value in the league summary to open that leader's profile. I
 
 **Sim DPS** is a Builder estimate for the shown skill and Rupture level, not measured combat damage. **Guardian DPS** uses recorded fights when available. A dash means no value was available. Click **Sim DPS** to rank the full filtered ladder. Character skill cards show gem levels, linked supports and triggered skills with Builder artwork and names.
 
+When the calculation matches the displayed build and Rupture level, **Simulated DPS by skill** shows a separate set of bars. Each bar is scaled to the strongest simulated skill shown. Its colored segments show that skill’s damage mix after conversion, including supported damage over time. The labels below the bar give the percentages. A gray bar means the simulator provided DPS but could not give a complete breakdown. **Damage by skill · profile snapshot** remains separate: it shows numbers from the game profile, without Builder’s colors. Older snapshots remain unchanged.
+
 ![Character skills and linked supports](ladder-skills.png)
 
 ![Ladder meta and filters](ladder-meta.png)

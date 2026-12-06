@@ -66,13 +66,23 @@ class LadderProvenance(unittest.TestCase):
                     "hero": "no-estimate",
                     "sim_profile_saved_on_build": 90,
                     "sim_context": {"profile_updated_at": "old"},
+                    "sim_skill_damage": {"old": {"dps": 50, "by_type": None}},
                 },
             ],
         }
         provenance = {"script": None, "game_data": {"apiBuild": 102}}
         record_estimates(
             ladder,
-            {"known": (120, "arc", 20, {}), "unknown": (95, "wave", None, {})},
+            {
+                "known": (
+                    120,
+                    "arc",
+                    20,
+                    {},
+                    {"arc": {"dps": 120, "by_type": {"Lightning": 120}}},
+                ),
+                "unknown": (95, "wave", None, {}),
+            },
             {"known": 99},
             provenance,
             {"known": "2026-12-05T11:00:00Z"},
@@ -89,3 +99,8 @@ class LadderProvenance(unittest.TestCase):
         )
         self.assertIsNone(unknown["sim_context"]["profile_updated_at"])
         self.assertNotIn("sim_context", missing)
+        self.assertEqual(
+            known["sim_skill_damage"]["arc"]["by_type"], {"Lightning": 120}
+        )
+        self.assertNotIn("sim_skill_damage", unknown)
+        self.assertNotIn("sim_skill_damage", missing)
