@@ -2,7 +2,9 @@ name: Market history
 on:
   workflow_dispatch:
   schedule:
-    - cron: '23 * * * *'
+    # Broken Oath publishes a new market generation every five minutes.
+    # Stay off the top of the hour and retry on the next slot if GitHub misses one.
+    - cron: '8,23,38,53 * * * *'
 permissions:
   contents: write
 concurrency:
@@ -12,6 +14,7 @@ concurrency:
 jobs:
   leagues:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       ids: ${{ steps.list.outputs.ids }}
     steps:
