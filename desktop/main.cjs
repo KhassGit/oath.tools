@@ -992,7 +992,10 @@ else {
     const handleLaunch = (args) => {
       const page = args.map(parsePageLink).find(Boolean);
       if (page) {
-        if (page.section === 'search' && (!page.league || page.league === league.marketLeague?.id)) {
+        if (
+          page.section === 'search' &&
+          (!page.league || page.league === league.marketLeague?.id)
+        ) {
           startTrade();
           if (page.base && worker?.stdin.writable)
             worker.stdin.write(
