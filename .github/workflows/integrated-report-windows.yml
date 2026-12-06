@@ -1,0 +1,42 @@
+name: Integrated report Windows QA
+on:
+  push:
+    branches: [qa/report-release-1.4.263-prepared]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        cold_host: [1, 2]
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: oath-tools-windows-qa
+          path: candidate
+          github-token: ${{ github.token }}
+          run-id: 47693907697
+      - run: python -m pip install playwright==1.57.0 Pillow==13.0.0 -r scanner/requirements-runtime.txt
+      - run: python scripts/check_integrated_report_windows.py candidate evidence
+      - name: Replay captured English exports and bundled catalog
+        if: always()
+        env:
+          OATH_MARKET_LEAGUE: offline
+        run: python scripts/check_clipboard_items.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prepared-report-windows-evidence-${{ matrix.cold_host }}
+          path: evidence
+          if-no-files-found: warn
+          retention-days: 7
