@@ -57,7 +57,9 @@ def check(browser, evidence):
     wiki.locator(".guide-card").filter(has=wiki.get_by_text("The Core", exact=True)).first.click()
     core = wiki.locator(".core-rewards")
     expect(core).to_be_visible(timeout=12000)
-    mode = core.get_by_role("combobox", name="Zone")
+    expect(wiki.locator("html")).to_have_attribute("lang", "en")
+    mode = core.locator("select:has(option[value='standard'])")
+    expect(mode).to_have_count(1)
     expect(mode).to_have_value("standard")
     expect(core.get_by_role("row").filter(has_text="Deep-Forged Band")).to_have_count(1)
     for name in (HEART, *REGIONAL):
@@ -104,6 +106,7 @@ def main(assets, evidence):
         profile, saved = root / "profile", root / "Saved"
         for folder in (profile, saved / "SaveGames", saved / "Logs"):
             folder.mkdir(parents=True, exist_ok=True)
+        (profile / "language.txt").write_text("en", encoding="utf-8")
         with (evidence / "boot.log").open("wb") as log:
             proc = subprocess.Popen(
                 [str(exe), "--test-windows", f"--user-data-dir={profile}",
@@ -116,7 +119,16 @@ def main(assets, evidence):
                 port = cdp_port(profile, proc)
                 with sync_playwright() as pw:
                     browser = pw.chromium.connect_over_cdp(f"http://127.0.0.1:{port}", timeout=10000)
-                    check(browser, evidence)
+                    try:
+                        check(browser, evidence)
+                    except Exception:
+                        for i, context in enumerate(browser.contexts):
+                            for j, page in enumerate(context.pages):
+                                try:
+                                    page.screenshot(path=str(evidence / f"diagnostic-{i}-{j}.png"))
+                                except Exception as capture_error:
+                                    print(f"Could not capture diagnostic: {capture_error}")
+                        raise
                 print("PASS: verified portable package, Core modes, item example and return path")
             finally:
                 if proc.poll() is None:
