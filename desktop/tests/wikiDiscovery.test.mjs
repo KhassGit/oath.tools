@@ -97,3 +97,16 @@ test('Hotfix 102.1 links the four useful terms without linking incidental fixes'
   assert.equal(findGuides(database, '', '', 'The Collection')[0]?.id, 'codex-d1_collection_view');
   assert.equal(findGuides(database, '', '', 'Chase reds')[0]?.id, 'chase-reds');
 });
+
+test('only the exact verified Oathborn tooltip adds a per-Guardian drop rate', () => {
+  const page = byId.get('unique-oathborn_stride_of_the_first_oath');
+  const i = page.headings.findIndex((heading) => heading.startsWith('Drop chance'));
+  assert.match(page.headings[i], /game tooltip/);
+  assert.match(page.paragraphs[i], /1 in 200,000 Guardian kills.*RL 100+.*not per map/);
+  assert.match(page.paragraphs[i], /1 из 200 000 убийств Стража/);
+  assert.doesNotMatch(
+    byId.get('unique-oathborn_the_mirror_oath').paragraphs.join(' '),
+    /200,000 Guardian kills/,
+  );
+  assert.match(byId.get('oathborn').paragraphs.join(' '), /Stride of the First Oath.*1 in 200,000/);
+});
