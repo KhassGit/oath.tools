@@ -264,6 +264,9 @@ Forge Potential 41 / 41"""
                 "clipboard_item.fresh_text",
                 side_effect=[sample, None, "unrelated text"],
             ),
+            patch.object(
+                service, "report_tooltip_image", return_value=None
+            ) as capture_image,
             patch.object(service, "emit") as send,
         ):
             service.capture()
@@ -273,9 +276,11 @@ Forge Potential 41 / 41"""
             self.assertEqual(len(event["rolls"]), 7)
             self.assertEqual(event["origins"]["+X to Intelligence"], "Crafted")
             self.assertNotIn("es_global", event["mods"]["+X to maximum Energy Shield"])
+            capture_image.assert_not_called()
             for _ in range(2):
                 service.capture()
                 self.assertEqual(send.call_args.args, ("unreadable",))
+            self.assertEqual(capture_image.call_count, 2)
 
     def test_separate_rarity_line_for_every_base(self):
         for key, name in p.BASE.items():

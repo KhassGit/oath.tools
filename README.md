@@ -50,7 +50,7 @@ The bundled Wiki and passive snapshot work without Steam or an internet connecti
 
 </details>
 
-**After a game update:** if modifier data is still updating, in-game Market can be filled by item name without old modifier filters. If Ctrl+D fails, use **Copy diagnostics** or review the prefilled GitHub issue. These diagnostics omit the original clipboard text.
+**After a game update:** if modifier data is still updating, in-game Market can be filled by item name without old modifier filters. If Ctrl+D fails, use **Report a problem** or **Copy diagnostics**. Neither includes the original clipboard text.
 
 ## Ladder and Favorites
 
@@ -67,7 +67,7 @@ The bundled Wiki and passive snapshot work without Steam or an internet connecti
 - **Clipboard.** Ctrl+D asks the foreground game to copy the hovered item. It replaces the clipboard with the game's item text and reads only a fresh game-owned copy. If it cannot identify the item, hover and retry or choose the base manually.
 - **Telemetry.** The first-run prompt explains what is shared and lets you choose **Continue without telemetry**. You can also switch it off in Settings. When enabled, reports can include app and scan activity, unrecognized item text, Steam display name, character and farm data, and HUD diagnostics.
 
-For a bad price check, use **Report a scan issue** or [open an issue](https://github.com/KhassGit/oath.tools/issues). A screenshot of the in-game tooltip next to the app result helps identify a misread.
+Use **Report a problem** to send the recognized item and scan failure to the private report inbox without typing. If the item could not be identified, hover it and scan again. For other bugs, [open an issue](https://github.com/KhassGit/oath.tools/issues).
 
 ## Contribute and credits
 
