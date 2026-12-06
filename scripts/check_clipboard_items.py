@@ -48,7 +48,9 @@ class ClipboardItems(unittest.TestCase):
         with patch.object(service, "emit") as send:
             service.item(*parse(boots), roll_bonus=roll_bonus(boots))
         tiers = send.call_args.kwargs["tiers"]
-        if self.patch == 102:
+        # These historical captures exceed the installed 102 and 104 roll bounds.
+        # Their visible values must survive without an invented tier.
+        if self.patch in {102, 104}:
             self.assertEqual(
                 send.call_args.kwargs["rolls"]["X% increased Energy Shield"], ["120"]
             )
@@ -130,7 +132,7 @@ Forge Potential 41 / 41"""
             self.assertEqual(item["tiers"][label][0], tier)
         poison = "+X% to Poison Resistance"
         minion = "Your Minions have +X% to Critical Strike Multiplier"
-        if self.patch == 102:
+        if self.patch in {102, 104}:
             self.assertEqual(item["rolls"][poison], ["57"])
             self.assertNotIn(poison, item["tiers"])
             self.assertNotIn(minion, item["tiers"])
