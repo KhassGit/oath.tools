@@ -1030,6 +1030,10 @@ function simNote(row, displayedProfileTime) {
     .filter(Boolean)
     .join(' · ');
 }
+const detailSimTime = computed(() => {
+  const value = hero.value?.sim_context?.profile_updated_at;
+  return Number.isFinite(Date.parse(value)) ? formatLadderSnapshotTime(value) : '';
+});
 const detailSimContext = computed(() =>
   hero.value ? simContextLabel(hero.value, build.value ? profileUpdated.value : undefined) : '',
 );
@@ -1093,62 +1097,71 @@ function shortStamp(value) {
             </select>
           </label>
         </div>
-        <dl v-if="index">
+        <dl v-if="index" class="lad-data-strip">
           <div>
-            <dt>{{ t('Рейтинг') }}</dt>
-            <dd
-              :title="
-                viewingArchive
-                  ? formatLadderSnapshotTime(index.time)
-                  : localTime(index.time, locale)
-              "
-            >
-              {{ viewingArchive ? formatLadderSnapshotTime(index.time) : shortStamp(index.time) }}
+            <dt>{{ viewingArchive ? t('Архивный снимок') : t('Рейтинг') }}</dt>
+            <dd>
+              <time
+                :datetime="index.time"
+                :title="
+                  viewingArchive
+                    ? formatLadderSnapshotTime(index.time)
+                    : localTime(index.time, locale)
+                "
+              >
+                {{ viewingArchive ? formatLadderSnapshotTime(index.time) : shortStamp(index.time) }}
+              </time>
             </dd>
           </div>
-          <div>
-            <dt>{{ t('Индекс экипировки') }}</dt>
-            <dd
-              :title="
-                viewingArchive
-                  ? formatLadderSnapshotTime(index.equipmentTime)
-                  : localTime(index.equipmentTime, locale)
-              "
-            >
-              {{
-                index.equipmentTime
-                  ? viewingArchive
+          <div
+            v-if="
+              !index.equipmentTime || Date.parse(index.equipmentTime) !== Date.parse(index.time)
+            "
+          >
+            <dt>{{ t('Срез экипировки') }}</dt>
+            <dd>
+              <time
+                v-if="index.equipmentTime"
+                :datetime="index.equipmentTime"
+                :title="
+                  viewingArchive
+                    ? formatLadderSnapshotTime(index.equipmentTime)
+                    : localTime(index.equipmentTime, locale)
+                "
+              >
+                {{
+                  viewingArchive
                     ? formatLadderSnapshotTime(index.equipmentTime)
                     : shortStamp(index.equipmentTime)
-                  : t('Нет данных')
-              }}
-            </dd>
-          </div>
-          <div v-if="selectedSnapshot && index.profile_archive_coverage">
-            <dt>{{ locale === 'ru' ? 'Полные билды' : 'Full builds' }}</dt>
-            <dd>
-              {{ fmt(index.profile_archive_coverage.saved) }} /
-              {{ fmt(index.profile_archive_coverage.public) }}
+                }}
+              </time>
+              <template v-else>{{ t('Нет данных') }}</template>
             </dd>
           </div>
           <div>
-            <dt>{{ t('Профили') }}</dt>
+            <dt>{{ t('Профили загружены') }}</dt>
             <dd>
               {{ Number.isFinite(index.covered) ? fmt(index.covered) : '—' }} /
               {{ fmt(index.heroes.length) }}
             </dd>
           </div>
+          <div v-if="selectedSnapshot && index.profile_archive_coverage">
+            <dt>{{ t('Полные архивные билды') }}</dt>
+            <dd>
+              {{ fmt(index.profile_archive_coverage.saved) }} /
+              {{ fmt(index.profile_archive_coverage.public) }}
+            </dd>
+          </div>
         </dl>
       </header>
       <p v-if="selectedSnapshot" class="snapshot-note">
-        {{ t('Архивный снимок') }} · {{ formatLadderSnapshotTime(selectedSnapshot.time) }} ·
-        {{ locale === 'ru' ? 'Текущие цены не применяются' : 'Live prices are not applied' }}
+        {{
+          locale === 'ru'
+            ? 'Цены из текущего рынка отключены для архива'
+            : 'Live prices are not applied to archives'
+        }}
       </p>
       <dl v-if="index" class="lad-league-summary">
-        <div>
-          <dt>{{ t('Лига') }}</dt>
-          <dd>{{ ladderLeague.displayName || ladderLeague.name }}</dd>
-        </div>
         <div>
           <dt>{{ t('Героев в рейтинге') }}</dt>
           <dd>{{ fmt(leagueSummary.ranked) }}</dd>
@@ -1457,22 +1470,43 @@ function shortStamp(value) {
         </div>
         <div v-if="!buildFallback" class="headline-stats lad-profile-metrics">
           <div class="lad-profile-metric">
-            <span>Guardian DPS</span>
+            <span>{{ t('Замер DPS по Стражу') }}</span>
             <b>{{ hero.guardian_dps_median != null ? shortDps(hero.guardian_dps_median) : '—' }}</b>
           </div>
-          <div class="lad-profile-metric lad-profile-metric-sim">
-            <span>Sim DPS</span>
+          <div
+            class="lad-profile-metric lad-profile-metric-sim"
+            :title="
+              hero.sim_dps != null ? simNote(hero, build ? profileUpdated : undefined) : undefined
+            "
+          >
+            <span>{{ t('Расчётный DPS') }}</span>
             <b>{{ hero.sim_dps != null ? shortDps(hero.sim_dps) : '—' }}</b>
             <div v-if="hero.sim_dps != null" class="lad-profile-chips">
-              <small :title="simNote(hero, build ? profileUpdated : undefined)">
-                {{ t('Расчёт Builder') }}
-              </small>
               <small v-if="hero.sim_skill">{{ label(hero.sim_skill) }}</small>
-              <small v-if="detailSimContext" class="lad-profile-mismatch" :title="detailSimContext">
-                {{ t('Версия билда не подтверждена') }}
+              <small v-if="detailSimContext" class="lad-profile-mismatch">
+                {{ detailSimContext }}
               </small>
             </div>
           </div>
+        </div>
+
+        <div v-if="hero.sim_dps != null && !buildFallback" class="lad-profile-source">
+          <strong>{{ t('Оценка Builder, не замер в бою') }}</strong>
+          <span v-if="hero.simSource">Builder {{ hero.simSource.revision }}</span>
+          <span v-if="hero.simSource">Patch {{ hero.simSource.patch }}</span>
+          <span v-else>{{ t('Версия расчёта неизвестна') }}</span>
+          <span
+            v-if="
+              hero.sim_context?.rupture_level &&
+              hero.sim_context.rupture_level !== hero.rupture_level
+            "
+          >
+            {{ locale === 'ru' ? 'Расчёт для RL' : 'Estimate at RL' }}
+            {{ hero.sim_context.rupture_level }}
+          </span>
+          <time v-if="detailSimTime" :datetime="hero.sim_context.profile_updated_at">
+            {{ detailSimTime }}
+          </time>
         </div>
 
         <div class="lad-profile-toolbar">
@@ -3180,9 +3214,9 @@ summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
   flex-wrap: wrap;
-  padding: 6px 0 15px;
+  padding: 6px 0 12px;
 }
 .lad-intro > div,
 .lad-intro dl {
@@ -3200,22 +3234,28 @@ summary {
   background: #233e41;
   color: #acdece;
 }
-.lad-intro dl {
+.lad-intro .lad-data-strip {
   flex-wrap: wrap;
-  gap: 8px 18px;
-  padding: 8px 12px;
-  background: #1d2e39;
-  border-radius: 5px;
+  gap: 5px 16px;
+  padding: 7px 10px;
+  background: #1c2b35;
+  border: 1px solid #334956;
+  border-radius: 6px;
 }
-.lad-intro dl > div {
+.lad-data-strip > div {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
   min-width: 0;
 }
-.lad-intro dt {
+.lad-data-strip dt {
   font-size: 11px;
   color: #aabdc9;
 }
-.lad-intro dd {
-  margin: 2px 0 0;
+.lad-data-strip dd {
+  margin: 0;
+  color: #e2edf0;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .ladder .battle-stats {
@@ -3558,6 +3598,26 @@ summary {
 .lad-profile-chips .lad-profile-mismatch {
   color: #f0cd94;
   background: #42382f;
+}
+.lad-profile-source {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  color: #b7cbd7;
+  font-size: 11px;
+}
+.lad-profile-source strong {
+  margin-right: 4px;
+  color: #d3e2e8;
+  font-weight: 600;
+}
+.lad-profile-source :is(span, time) {
+  padding: 3px 7px;
+  border: 1px solid #39515c;
+  border-radius: 4px;
+  background: #192832;
 }
 .lad-profile-toolbar {
   flex: 1 1 100%;

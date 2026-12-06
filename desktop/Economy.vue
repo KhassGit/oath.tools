@@ -26,7 +26,6 @@ import MarketItemCard from './MarketItemCard.vue';
 import { exactNoOfferMatch, offerAbsence } from './marketCatalogMatch.mjs';
 import { useListingAge } from './useListingAge.js';
 import RecentMarketOffers from './RecentMarketOffers.vue';
-import MarketWayback from './MarketWayback.vue';
 import {
   historyWithLiveMarket,
   marketItemQuote,
@@ -975,17 +974,6 @@ onMounted(() => {
       </button>
       <h2>{{ t('Категории') }}</h2>
       <button
-        v-if="marketLeague"
-        :class="{ active: category === 'market-wayback' }"
-        @click="
-          back();
-          focus = null;
-          category = 'market-wayback';
-        "
-      >
-        {{ locale === 'ru' ? 'История лотов' : 'Market Wayback' }}
-      </button>
-      <button
         v-for="c in categories"
         :key="c"
         :class="{ active: c === category }"
@@ -1031,14 +1019,7 @@ onMounted(() => {
       class="market-content"
       @scroll="hover = null"
     >
-      <MarketWayback
-        v-if="category === 'market-wayback' && marketLeague"
-        :key="marketLeague.id"
-        :league="marketLeague.id"
-        :market-name="marketName"
-        :locale="locale"
-        :item-name="name"
-      /><PersonalStats v-else-if="category === 'personal'" /><template
+      <PersonalStats v-if="category === 'personal'" /><template
         v-else-if="category === 'Валюты' && !detail"
         ><h1>{{ t('Валюты') }}</h1>
         <p>
@@ -1188,14 +1169,35 @@ onMounted(() => {
             ><LeagueUsage :unique="detail[1]" @builds="linkedBuilds"
           /></template>
         </MarketItemCard>
-        <p>
-          {{ t('Предложения') }}
-          <template v-if="lots?.ready">· {{ ordered.length }}</template> · {{ t('Все валюты') }}
-          <span v-if="referenceMarket">· {{ referenceMarket }}</span>
-          <span v-if="lots?.date">· {{ localTime(lots.date, locale) }}</span>
-          <span v-if="lots?.snapshotOrigin === 'cached'"> · {{ t('Сохранённый снимок') }}</span>
-          <span v-if="lots?.capped"> · {{ t('Лимит API') }}</span>
-        </p>
+        <div class="market-listings-heading">
+          <div class="market-heading-main">
+            <h2>
+              {{ t('Предложения') }}
+              <span v-if="lots?.ready" class="market-meta-pill">{{ ordered.length }}</span>
+            </h2>
+            <p class="market-league">
+              <strong>{{ t('Все валюты') }}</strong>
+              <span v-if="referenceMarket">{{ referenceMarket }}</span>
+            </p>
+          </div>
+          <div v-if="lots?.date || lots?.capped" class="market-quote">
+            <span v-if="lots?.date" class="market-quote-label">
+              {{
+                t(
+                  lots.snapshotOrigin === 'cached'
+                    ? 'Сохранённый снимок'
+                    : 'Последний снимок рынка',
+                )
+              }}
+            </span>
+            <time v-if="lots?.date" :datetime="lots.date" :title="lots.date">
+              {{ localTime(lots.date, locale) }}
+            </time>
+            <span v-if="lots?.capped" class="market-meta-pill market-meta-warning">
+              {{ t('Лимит API') }}
+            </span>
+          </div>
+        </div>
         <PageLoading v-if="!lots || (!lots.ready && lots.date)" />
         <p v-else-if="!lots.ready">{{ t('Снимок рынка ещё не получен') }}</p>
         <p v-else-if="!ordered.length">
@@ -1279,38 +1281,67 @@ onMounted(() => {
           </button>
           › {{ t(category) }} <span v-if="focus"> › {{ name([focus.base, focus.uid]) }}</span>
         </div>
-        <h1>
-          {{ focus ? name([focus.base, focus.uid]) : t(category) }}
-          <button v-if="focus" :title="t('Все предметы')" @click="focus = null">×</button>
-        </h1>
-        <p>
-          <template v-if="referenceMarket"
-            >{{ t('Справочные цены публичной лиги') }} · {{ referenceMarket }} · </template
-          ><template v-else-if="marketName">{{ marketName }} · </template>
-          <template v-if="quoteSnapshot?.source === 'archive'"
-            >{{ t('Архивный снимок') }} ·
-          </template>
-          <template v-else-if="quoteSnapshot?.source === 'scanner-cache'"
-            >{{ t('Сохранённый снимок') }} ·
-          </template>
-          {{ t('Цены выставления') }} · {{ localTime(quoteSnapshot?.time, locale) }} ·
-          {{ t('Снимков за период') }}: {{ period.length }}
-          <span v-if="!archived && marketLeague && !loading" role="status">
-            ·
-            <template v-if="archiveState === 'unavailable'">{{
-              t('Архив рынка недоступен')
-            }}</template><template v-else
-              >{{
-                t(archiveState === 'delayed' ? 'Архив рынка отстаёт' : 'Последний снимок архива')
-              }}: {{ localTime(last, locale) }}</template
+        <div class="market-overview">
+          <div class="market-heading-main">
+            <h1>
+              {{ focus ? name([focus.base, focus.uid]) : t(category) }}
+              <button v-if="focus" :title="t('Все предметы')" @click="focus = null">×</button>
+            </h1>
+            <p v-if="marketName" class="market-league">
+              <strong>{{ marketName }}</strong>
+              <span v-if="referenceMarket">{{ t('Справочные цены публичной лиги') }}</span>
+            </p>
+          </div>
+          <div v-if="quoteSnapshot" class="market-quote">
+            <span class="market-quote-label">{{ t('Цены выставления') }}</span>
+            <time :datetime="quoteSnapshot.time" :title="quoteSnapshot.time">
+              {{ localTime(quoteSnapshot.time, locale) }}
+            </time>
+            <span class="market-meta-pill">
+              {{
+                t(
+                  quoteSnapshot.source === 'archive'
+                    ? 'Архивный снимок'
+                    : quoteSnapshot.source === 'scanner-cache'
+                      ? 'Сохранённый снимок'
+                      : 'Последний снимок рынка',
+                )
+              }}
+            </span>
+            <span v-if="quoteSnapshot.capped" class="market-meta-pill market-meta-warning">
+              {{ t('Лимит API') }}
+            </span>
+          </div>
+          <p v-else-if="!loading" class="market-empty-quote" role="status">
+            {{ t('Снимок рынка ещё не получен') }}
+          </p>
+        </div>
+        <div class="market-analysis">
+          <span>
+            {{ t('Снимков за период') }}: <strong>{{ period.length }}</strong>
+          </span>
+          <span
+            v-if="!archived && marketLeague && !loading"
+            :class="{ 'market-meta-warning': archiveState !== 'available' }"
+            :role="archiveState !== 'available' ? 'status' : undefined"
+          >
+            {{
+              t(
+                archiveState === 'unavailable'
+                  ? 'Архив рынка недоступен'
+                  : archiveState === 'delayed'
+                    ? 'Архив рынка отстаёт'
+                    : 'Последний снимок архива',
+              )
+            }}<template v-if="archiveState !== 'unavailable' && last"
+              >: <time :datetime="last" :title="last">{{ localTime(last, locale) }}</time></template
             >
           </span>
           <span v-if="archived && last">
-            · {{ locale === 'ru' ? 'Архив по' : 'Archive through' }}
-            {{ localTime(last, locale) }}</span
-          >
-          <span v-if="quoteSnapshot?.capped"> · {{ t('Лимит API') }}</span>
-        </p>
+            {{ t('Последний снимок архива') }}:
+            <time :datetime="last" :title="last">{{ localTime(last, locale) }}</time>
+          </span>
+        </div>
         <button
           v-if="wikiSections[category]"
           class="wiki-link"
@@ -1724,6 +1755,92 @@ aside h2 {
 h1 {
   font-size: 27px;
   color: #f4f6f8;
+}
+.market-overview,
+.market-listings-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 22px;
+  row-gap: 12px;
+  border-bottom: 1px solid #354753;
+  padding-bottom: 13px;
+}
+.market-listings-heading {
+  margin-top: 20px;
+  margin-bottom: 10px;
+}
+.market-heading-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.market-heading-main h1,
+.market-heading-main h2 {
+  margin: 0;
+}
+.market-heading-main h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #e6eef4;
+  font-size: 15px;
+}
+.market-league,
+.market-quote,
+.market-analysis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+  color: #a8bbca;
+  font-size: 12px;
+}
+.market-league {
+  margin: 5px 0 0;
+}
+.market-league strong,
+.market-analysis strong {
+  color: #dce8f0;
+}
+.market-quote {
+  max-width: 100%;
+  border-radius: 6px;
+  background: #20313d;
+  padding: 8px 10px;
+}
+.market-quote time,
+.market-analysis time {
+  color: #dce8f0;
+  font-variant-numeric: tabular-nums;
+}
+.market-quote time {
+  font-weight: 600;
+}
+.market-meta-pill {
+  display: inline-block;
+  color: #b7cfda;
+  font-weight: 500;
+  font-size: 11px;
+  background: #273f4a;
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+.market-meta-warning {
+  color: #ffcd9c;
+}
+.market-meta-pill.market-meta-warning {
+  background: #493627;
+}
+.market-analysis {
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin: 7px 0 11px;
+}
+.market-empty-quote {
+  margin: 0;
+  color: #ffcd9c;
+  font-size: 12px;
 }
 .econfilters {
   align-items: end;

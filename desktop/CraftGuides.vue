@@ -929,26 +929,25 @@ function dismissNav(event) {
       </section>
     </aside>
     <section ref="content" class="guide-content" tabindex="-1">
-      <p v-if="wikiStatus.publicPassives" role="status">
-        {{ msg('Passive tables|Таблицы пассивок') }}: {{ msg('Patch|Патч') }}
-        {{ wikiStatus.publicPassives.build }}, {{ msg('hotfix|хотфикс') }}
-        {{ wikiStatus.publicPassives.hotfix }}.
-        {{ msg('Data: Broken Oath public API|Данные: публичный API Broken Oath') }}
-        <template v-if="wikiStatus.publicPassives.channelSnapshot">
-          · {{ msg('Wiki snapshot|Снимок вики') }}
-        </template>
-        <template v-if="wikiStatus.publicPassives.bundled">
-          ({{ msg('bundled copy|встроенная копия') }})
-        </template>
-        <template v-else-if="wikiStatus.publicPassives.cached">
-          ({{ msg('saved copy|сохранённая копия') }})
-        </template>
+      <p v-if="wikiStatus.publicPassives" class="wiki-data-meta" role="status">
+        <strong>{{ msg('Passive data|Данные пассивок|天赋数据|패시브 데이터') }}</strong>
+        · {{ msg('Patch|Патч|补丁|패치') }} {{ wikiStatus.publicPassives.build
+        }}<template v-if="wikiStatus.publicPassives.hotfix">
+          {{ msg('Hotfix|Хотфикс|热修复|핫픽스') }} {{ wikiStatus.publicPassives.hotfix }}</template
+        >
+        · Broken Oath API<template v-if="wikiStatus.publicPassives.channelSnapshot">
+          · {{ msg('Wiki snapshot|Снимок вики|百科快照|위키 스냅샷') }}</template
+        ><template v-if="wikiStatus.publicPassives.bundled">
+          · {{ msg('Bundled copy|Встроенная копия|内置副本|내장 사본') }}</template
+        ><template v-else-if="wikiStatus.publicPassives.cached">
+          · {{ msg('Saved copy|Сохранённая копия|缓存副本|저장된 사본') }}</template
+        >
       </p>
-      <p v-if="!wikiStatus.verified" role="status">
+      <p v-if="!wikiStatus.verified" class="wiki-formula-warning" role="status">
         {{
-          locale === 'ru'
-            ? 'Формулы дропа для этой установки не проверены. Оценки могут сочетать новые таблицы игры с прежней логикой расчёта.'
-            : 'Drop formulas are unverified for this installation. Estimates may combine newer game tables with older calculation rules.'
+          msg(
+            'Drop formulas are unverified for this installation. Estimates may use older rules.|Формулы дропа для этой установки не проверены. Оценки могут использовать прежние правила.|此安装的掉落公式未经验证；估算值可能使用旧版规则。|이 설치의 드롭 공식은 검증되지 않았으며, 추정값에 이전 규칙이 사용될 수 있습니다.',
+          )
         }}
       </p>
       <label class="library-search"
@@ -1763,6 +1762,17 @@ function dismissNav(event) {
   min-width: 0;
 }
 
+.wiki-data-meta,
+.wiki-formula-warning {
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+.wiki-data-meta {
+  color: #b0c7d5;
+}
+.wiki-formula-warning {
+  color: #e8c996;
+}
 .patch-data-status {
   max-width: 860px;
   margin: 0 0 16px;
