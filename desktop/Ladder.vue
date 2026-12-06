@@ -5,7 +5,7 @@ import gearCatalogue from './guides/cubeItems.json';
 import { formatUniqueMod, hasDisplayableUniqueMod } from './guides/formatUniqueMod.mjs';
 import { localTime } from './localTime.mjs';
 import PageLoading from './PageLoading.vue';
-import { useLadderValues, compareGearValues } from './pricecheck/useLadderValues.mjs';
+import { useLadderValues, compareGearValues, gearKey } from './pricecheck/useLadderValues.mjs';
 import { leagueFile, leagueIndex, selectedLeague } from './leagueData';
 import { gameEntries } from './guides/gameIndex';
 import LadderTooltip from './LadderTooltip.vue';
@@ -44,6 +44,8 @@ const props = defineProps({
   catalog: { type: Object, default: undefined },
   worn: { type: String, default: undefined },
   appraisal: { type: Object, default: undefined },
+  gearMarket: { type: Object, default: null },
+  marketLeagueId: { type: String, default: '' },
   historyData: { type: Object, default: undefined },
   link: { type: Object, default: undefined },
 });
@@ -810,6 +812,9 @@ watch(pageCount, (count) => {
   page.value = Math.min(page.value, Math.max(0, count - 1));
 });
 const visibleHeroes = computed(() => list.value.slice(page.value * 50, (page.value + 1) * 50));
+const leagueGearMarket = computed(() =>
+  ladderLeague.value.id === props.marketLeagueId ? props.gearMarket : null,
+);
 const gearValues = useLadderValues(
   heroes,
   computed(() =>
@@ -821,9 +826,7 @@ const gearValues = useLadderValues(
           ? filteredHeroes.value
           : visibleHeroes.value,
   ),
-  () =>
-    !viewingArchive.value && ladderLeague.value.id === selectedLeague.id ? props.historyData : null,
-  () => props.catalog.exchange,
+  () => leagueGearMarket.value,
   loadBuild,
 );
 watch([cls, query, order, activeMinimums], () => (page.value = 0));
@@ -882,6 +885,22 @@ const estimates = computed(() => {
     return estimate.price == null && old ? { ...estimate, ...old } : estimate;
   });
 });
+const archivedPrices = computed(() =>
+  viewingArchive.value
+    ? indexedGear.value.map(({ item }) =>
+        leagueGearMarket.value?.prices.get(gearKey([item.base, item.unique, item.rarity])),
+      )
+    : [],
+);
+const archivePriced = computed(() => archivedPrices.value.filter(Boolean));
+const archiveGearTotal = computed(() => archivePriced.value.reduce((sum, p) => sum + p.value, 0));
+function slotPrice(i) {
+  if (viewingArchive.value) {
+    const value = archivedPrices.value[i]?.value;
+    return value == null ? {} : { riven: value, estimate: { approx: value } };
+  }
+  return { estimate: estimates.value[i], rate: props.catalog.exchange?.rivenstone?.rate };
+}
 const byPrice = ref(false);
 const showFilters = ref(false);
 const filterCount = computed(
@@ -1154,11 +1173,26 @@ function shortStamp(value) {
           </div>
         </dl>
       </header>
-      <p v-if="selectedSnapshot" class="snapshot-note">
+      <p v-if="leagueGearMarket" class="snapshot-note lad-gear-quote">
+        <strong>{{
+          locale === 'ru' ? 'Цены экипировки по аналогам' : 'Comparable gear prices'
+        }}</strong>
+        <time :datetime="leagueGearMarket.time">{{
+          formatLadderSnapshotTime(leagueGearMarket.time)
+        }}</time>
+        <span v-if="leagueGearMarket.delayed">{{
+          locale === 'ru' ? 'Данные запаздывают' : 'Delayed quotes'
+        }}</span>
+        <span v-else-if="leagueGearMarket.saved">{{
+          locale === 'ru' ? 'Сохранённые цены' : 'Saved quotes'
+        }}</span>
+        <span v-if="leagueGearMarket.capped">{{
+          locale === 'ru' ? 'Неполная выборка' : 'Partial market sample'
+        }}</span>
+      </p>
+      <p v-else-if="selectedSnapshot" class="snapshot-note">
         {{
-          locale === 'ru'
-            ? 'Цены из текущего рынка отключены для архива'
-            : 'Live prices are not applied to archives'
+          locale === 'ru' ? 'Нет текущих цен для этой лиги' : 'No current prices for this league'
         }}
       </p>
       <dl v-if="index" class="lad-league-summary">
@@ -1416,6 +1450,37 @@ function shortStamp(value) {
             <span
               >{{ t('Уровень') }} {{ hero.level ?? '—' }} · RL {{ hero.rupture_level ?? '—' }}</span
             >
+          </div>
+        </div>
+        <div v-if="viewingArchive && indexedGear.length" class="valuation lad-archive-value">
+          <header>
+            {{
+              locale === 'ru' ? 'Текущая стоимость по аналогам' : 'Current value from comparables'
+            }}
+          </header>
+          <div v-if="archivePriced.length" class="valuation-price">
+            <b
+              >≈ {{ fmt(archiveGearTotal) }}
+              <img :src="coinIcon('rivenstone')" alt="Rivenstone" title="Rivenstone" />
+            </b>
+          </div>
+          <span v-else>{{ locale === 'ru' ? 'Нет цен для оценки' : 'No prices available' }}</span>
+          <div v-if="leagueGearMarket" class="coverage">
+            <span>{{ t('Оценено') }}</span><strong
+              >{{ archivePriced.length }} / {{ indexedGear.length }}</strong
+            >
+            <time :datetime="leagueGearMarket.time" class="lad-quote-time">{{
+              formatLadderSnapshotTime(leagueGearMarket.time)
+            }}</time>
+            <span v-if="leagueGearMarket.delayed">{{
+              locale === 'ru' ? 'Данные запаздывают' : 'Delayed quotes'
+            }}</span>
+            <span v-else-if="leagueGearMarket.saved">{{
+              locale === 'ru' ? 'Сохранённые цены' : 'Saved quotes'
+            }}</span>
+            <span v-if="leagueGearMarket.capped">{{
+              locale === 'ru' ? 'Неполная выборка' : 'Partial market sample'
+            }}</span>
           </div>
         </div>
         <div
@@ -1717,7 +1782,7 @@ function shortStamp(value) {
                   <ItemArtwork :src="itemIcon(item.base, item.unique || '')" /><span>{{
                     name(item)
                   }}</span
-                  ><SlotPrice :estimate="estimates[i]" :rate="catalog.exchange?.rivenstone?.rate" />
+                  ><SlotPrice v-bind="slotPrice(i)" />
                 </button>
                 <span v-if="!equipped(slot).length">—</span>
               </div>
@@ -1736,7 +1801,7 @@ function shortStamp(value) {
                 @click="gearPreview($event, item, i, true)"
               >
                 <ItemArtwork :src="itemIcon(item.base, item.unique || '')" />{{ name(item)
-                }}<SlotPrice :estimate="estimates[i]" :rate="catalog.exchange?.rivenstone?.rate" />
+                }}<SlotPrice v-bind="slotPrice(i)" />
               </button>
             </div>
             <div
@@ -1787,10 +1852,7 @@ function shortStamp(value) {
                       <ItemArtwork :src="itemIcon(item.base, item.unique || '')" /><span
                         v-if="kind !== 'Idol'"
                         >{{ name(item) }}</span
-                      ><SlotPrice
-                        :estimate="estimates[i]"
-                        :rate="catalog.exchange?.rivenstone?.rate"
-                      />
+                      ><SlotPrice v-bind="slotPrice(i)" />
                     </button>
                   </div></section
               ></template>
@@ -3598,6 +3660,23 @@ summary {
 .lad-profile-chips .lad-profile-mismatch {
   color: #f0cd94;
   background: #42382f;
+}
+.lad-gear-quote {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+}
+.lad-archive-value {
+  flex: 1 1 250px;
+  max-width: 430px;
+}
+.lad-archive-value .coverage {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.lad-quote-time {
+  margin-left: auto;
+  white-space: nowrap;
 }
 .lad-profile-source {
   flex: 1 1 100%;
