@@ -53,15 +53,21 @@ test('same release, missing/malformed source data and old bundled copy do not cr
     assert.equal(patchDataWithoutNotes(invalid, patchNotes), null);
 });
 
-test('a verified cached version remains visible but is explicitly identified as saved', () => {
+test('a cached version with no article remains visible and is identified as saved', () => {
+  const next = Math.max(...patchNotes.map(({ patch }) => patch)) + 1;
   assert.deepEqual(
-    patchDataWithoutNotes({ ...data, build: 104, label: '104', cached: true }, patchNotes),
+    patchDataWithoutNotes({ ...data, build: next, label: String(next), cached: true }, patchNotes),
     {
-      patch: 104,
-      label: '104',
+      patch: next,
+      label: String(next),
       hotfix: 0,
       cached: true,
     },
+  );
+  assert.equal(
+    patchDataWithoutNotes({ ...data, build: 104, label: '104', cached: true }, patchNotes),
+    null,
+    'bundled Patch 104 no longer needs a waiting notice offline',
   );
 });
 
