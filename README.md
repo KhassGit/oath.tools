@@ -21,7 +21,7 @@ Use **Settings → Shortcuts** to change the key. Use **Check for updates** in S
 
 ## Price check and Market
 
-- **Compare like-for-like listings.** Group modifiers, set tiers or ranges, and filter by currency. Core Touched and Gnome Made bases stay separate from ordinary bases. Inspect unit prices and sellers, or chart the lowest ask and median over 24 hours, 7 days or 30 days.
+- **Compare like-for-like listings.** Group modifiers, set tiers or ranges, and filter by currency. Selecting an exact tier fills its known roll range. Core Touched and Gnome Made bases stay separate from ordinary bases. Inspect unit prices and sellers, or chart the lowest ask and median over 24 hours, 7 days or 30 days.
 - **Search inside the game.** [Send supported filters to the in-game market](docs/item-search.md#adding-a-modifier). Review anything the overlay couldn't transfer before submitting.
 
 Prices are **asking prices**, not completed sales. A capped snapshot is a sample, not the entire market. [Price check guide](docs/item-search.md) · [Market and currencies](docs/market.md) · [Price check screenshot](docs/market-style-price-check.png)
@@ -36,7 +36,7 @@ Prices are **asking prices**, not completed sales. A capped snapshot is a sample
 
 ## Wiki and crafting
 
-- **Look up the game.** Search item bases and their implicits, unique rolls and drop sources, gems, passives, keystones, runes and encounters. Follow a unique to Market or a skill to Ladder builds. Item sources distinguish catalog weight and location multipliers from actual drop chance.
+- **Look up the game.** Search item bases and their implicits, unique rolls and drop sources, gems, passives, keystones, runes and encounters. Follow a unique to Market or a skill to Ladder builds. The **How to obtain** section separates eligibility, verified odds, and the applicable kill or reward roll. Pool weight and location multipliers are not drop chances.
 - **See what changed in Broken Oath.** In-app **Patch Notes** links to affected skills, locations, and mechanics. Changes found in game data are labelled separately from the developer's notes.
 - **Plan a craft.** Browse Forge and Cube recipes or try supported operations without spending materials. Look up flask modifier pools, test a base or inspect a recipe's output. Reference-only recipes are not simulated.
 

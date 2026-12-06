@@ -190,6 +190,11 @@ function selectTier(group, rule, value) {
 function shownBounds(rule) {
   return rollBounds(rule, tierOptions(rule).find((option) => option.value === rule.tier)?.bounds);
 }
+function ruleSummary(group, rule) {
+  if (group.type === 'WEIGHTED SUM') return '× ' + rule.weight;
+  const { min, max } = shownBounds(rule);
+  return (min === '' ? '…' : min) + '–' + (max === '' ? '…' : max);
+}
 function addRule(group, option) {
   group.rules.push({
     ...option,
@@ -320,14 +325,11 @@ const groupHelp = {
           ><small v-else-if="r.observedTier" class="rolltier">{{ r.observedTier[0] }}</small
           ><span v-else class="tier-slot-empty" aria-hidden="true"></span>
           <details class="rule-edit" :name="'rule-range-' + g.id">
-            <summary :title="t('Условие')" :aria-label="r.label + ' · ' + t('Условие')">
-              {{
-                g.type === 'WEIGHTED SUM'
-                  ? '× ' + r.weight
-                  : (shownBounds(r).min === '' ? '…' : shownBounds(r).min) +
-                    ' – ' +
-                    (shownBounds(r).max === '' ? '…' : shownBounds(r).max)
-              }}
+            <summary
+              :title="ruleSummary(g, r)"
+              :aria-label="r.label + ' · ' + t('Условие') + ': ' + ruleSummary(g, r)"
+            >
+              {{ ruleSummary(g, r) }}
             </summary>
           </details>
           <div class="rule-fields">
