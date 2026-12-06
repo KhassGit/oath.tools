@@ -22,6 +22,7 @@ import {
   findEarlierEquippedLadderBuild,
   formatLadderSnapshotTime,
   readLadderProfileView,
+  readExactLadderProfile,
   isExactLadderProfile,
   readLadderObject,
   ladderHistoryUrl,
@@ -166,6 +167,7 @@ const index = ref(null),
   showEarlierBuild = ref(false),
   indexError = ref(false),
   buildError = ref(false),
+  archiveProfileLoading = ref(false),
   missingSnapshot = ref(false),
   query = ref(''),
   page = ref(0);
@@ -429,6 +431,7 @@ async function open(h) {
   measured.value = null;
   buildError.value = false;
   missingSnapshot.value = !h.build && !h.profile_archive;
+  archiveProfileLoading.value = viewingArchive.value && !missingSnapshot.value;
   if (missingSnapshot.value) return;
   const league = ladderLeague.value;
   const archived = viewingArchive.value;
@@ -440,13 +443,15 @@ async function open(h) {
     archived === viewingArchive.value &&
     saved?.revision === selectedSnapshot.value?.revision;
   try {
-    let result;
-    if (saved && h.profile_archive) {
-      result = await readLadderObject(league.id, saved.revision, h.profile_archive, 192 * 1024);
-      if (result.schema !== 1 || !isExactLadderProfile(result, h, league.id)) return;
-    } else result = await loadBuild(h);
+    const result =
+      saved && h.profile_archive
+        ? await readExactLadderProfile(league.id, saved.revision, h)
+        : await loadBuild(h);
     if (!nowOpen()) return;
-    if (archived && !isExactLadderProfile(result, h, league.id)) return;
+    if (archived && !isExactLadderProfile(result, h, league.id)) {
+      buildError.value = true;
+      return;
+    }
     missingSnapshot.value = !result.build;
     profileUpdated.value = result.updated_at;
     measured.value = archived ? null : result.measured;
@@ -458,10 +463,13 @@ async function open(h) {
     }
     price();
   } catch (error) {
-    if (!archived && nowOpen()) {
-      if (isArchivedLeague(league) && /^40[04]$/.test(error?.message)) missingSnapshot.value = true;
+    if (nowOpen()) {
+      if (!archived && isArchivedLeague(league) && /^40[04]$/.test(error?.message))
+        missingSnapshot.value = true;
       else buildError.value = true;
     }
+  } finally {
+    if (nowOpen()) archiveProfileLoading.value = false;
   }
 }
 async function loadArchivedTree(league, source, profile, target, active) {
@@ -1606,8 +1614,19 @@ function shortStamp(value) {
             }}
           </button>
         </div>
+        <p v-if="archiveProfileLoading" class="snapshot-note" role="status">
+          {{ locale === 'ru' ? 'Загружаем полный архивный билд…' : 'Loading the full saved build…' }}
+        </p>
+        <p v-else-if="viewingArchive && buildError" class="snapshot-note" role="status">
+          {{
+            locale === 'ru'
+              ? 'Полный архивный билд недоступен. Ниже данные из рейтинга на эту дату.'
+              : 'Full saved build unavailable. Showing ranking data for this date.'
+          }}
+          <button @click="open(hero)">{{ t('Повторить') }}</button>
+        </p>
         <p
-          v-if="archiveSummary && (!noMainEquipment || hero.archive_state === 'unverified')"
+          v-else-if="archiveSummary && (!noMainEquipment || hero.archive_state === 'unverified')"
           class="snapshot-note"
         >
           {{
@@ -1951,7 +1970,7 @@ function shortStamp(value) {
         /> </template
     ></template>
     <p v-if="missingSharedBuild">{{ t('Персонаж отсутствует в текущем ладдере') }}</p>
-    <p v-if="hero ? buildError : indexError">
+    <p v-if="hero ? buildError && !viewingArchive : indexError">
       {{ t(hero ? 'Не удалось загрузить билд' : 'Не удалось загрузить рейтинг') }}
       <button @click="hero ? open(hero) : load()">{{ t('Повторить') }}</button>
     </p>
