@@ -21,10 +21,11 @@ function preview(e, kind, id, n) {
     usage: n + ' / ' + props.profiles.length + ' · ' + rate(n),
   });
 }
-const kinds = ['main', 'other', 'support', 'unique', 'item', 'key'];
+const kinds = ['skill', 'main', 'other', 'support', 'unique', 'item', 'key'];
 const titles = computed(() =>
   ru.value
     ? [
+        'Все умения',
         'Основные DPS-умения',
         'Остальные умения',
         'Связанные саппорты',
@@ -32,7 +33,15 @@ const titles = computed(() =>
         'Экипировка',
         'Ключевые пассивы',
       ]
-    : ['Main DPS skills', 'Other skills', 'Linked supports', 'Uniques', 'Equipment', 'Keystones'],
+    : [
+        'All skills',
+        'Main DPS skills',
+        'Other skills',
+        'Linked supports',
+        'Uniques',
+        'Equipment',
+        'Keystones',
+      ],
 );
 const included = computed(() => props.rules.filter((r) => !r.exclude));
 function excluded(kind, id) {

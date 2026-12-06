@@ -16,7 +16,9 @@ Expand any equipment slot to see up to twelve comparable listings, including par
 
 ## Rankings and skills
 
-The native ladder includes clickable league meta, filters for class, main skill, used gem, unique and base, and sorting by rank, Rupture, level or measured Guardian DPS.
+Use **All skills** to find every ranked hero with a known matching skill, even when it is not their main DPS skill or their equipment has not been indexed. **Main DPS skills** only matches the main skill selected by Builder, or the game-reported main skill when no estimate is available.
+
+Click a highlighted value in the league summary to open that leader's profile. In Wayback, it opens the profile from the selected UTC capture.
 
 **Sim DPS** is a Builder estimate for the shown skill and Rupture level, not measured combat damage. **Guardian DPS** uses recorded fights when available. A dash means no value was available. Click **Sim DPS** to rank the full filtered ladder. Character skill cards show gem levels, linked supports and triggered skills with Builder artwork and names.
 

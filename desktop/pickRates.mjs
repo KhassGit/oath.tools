@@ -1,6 +1,7 @@
 const skillKinds = ['skill', 'main', 'other'];
 export function buildFacets(hero) {
-  if (!Array.isArray(hero.gear_keys)) return null;
+  const hasGear = Array.isArray(hero.gear_keys);
+  const gear = hasGear ? hero.gear_keys : [];
   const valid = (id) =>
     typeof id === 'string' && id && !['hidden', 'none'].includes(id.toLowerCase());
   const main =
@@ -13,7 +14,13 @@ export function buildFacets(hero) {
   if (valid(hero.main_skill)) links[hero.main_skill] ??= hero.main_supports || [];
   const active = new Set(Object.keys(links).filter(valid));
   if (main) active.add(main);
+  const hasSkillLinks = Boolean(hero.skill_links);
+  const hasKeys = Array.isArray(hero.keys);
+  if (!hasGear && !active.size && !hasKeys) return null;
   return {
+    hasGear,
+    hasSkillLinks,
+    hasKeys,
     links,
     skill: active,
     main: new Set(main ? [main] : []),
@@ -24,17 +31,21 @@ export function buildFacets(hero) {
         valid,
       ),
     ),
-    unique: new Set(hero.gear_keys.map(([, unique]) => unique).filter(valid)),
-    item: new Set(
-      hero.gear_keys.flatMap(([base, unique]) => [valid(unique) ? unique : base]).filter(valid),
-    ),
+    unique: new Set(gear.map(([, unique]) => unique).filter(valid)),
+    item: new Set(gear.flatMap(([base, unique]) => [valid(unique) ? unique : base]).filter(valid)),
   };
 }
 export function matchesPicks(facets, rules) {
   const supports = linkedSupports(facets, rules);
-  return rules.every(
-    ({ kind, id, exclude }) => (kind === 'support' ? supports : facets[kind]).has(id) !== exclude,
-  );
+  return rules.every(({ kind, id, exclude }) => {
+    const present = (kind === 'support' ? supports : facets[kind]).has(id);
+    if (!exclude) return present;
+    if (present) return false;
+    if (kind === 'item' || kind === 'unique') return facets.hasGear;
+    if (kind === 'key') return facets.hasGear || facets.hasKeys;
+    if (kind === 'main') return facets.hasGear || facets.main.size > 0;
+    return facets.hasGear || facets.hasSkillLinks;
+  });
 }
 export function linkedSupports(facets, rules) {
   const skills = rules.filter((r) => skillKinds.includes(r.kind) && !r.exclude);

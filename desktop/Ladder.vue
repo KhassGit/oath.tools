@@ -1027,9 +1027,24 @@ const detailSimContext = computed(() =>
 );
 const leagueSummary = computed(() => summarizeLadder(index.value?.heroes ?? []));
 const leagueSummaryMetrics = computed(() => [
-  [t('Лучший DPS по стражу'), leagueSummary.value.guardianDps, t('Игровая медиана')],
-  [t('Лучший расчётный DPS'), leagueSummary.value.simDps, t('Оценка Builder, не замер в бою')],
-  [t('Максимальный EHP'), leagueSummary.value.ehp, t('Оценка Builder')],
+  [
+    t('Лучший DPS по стражу'),
+    leagueSummary.value.guardianDps,
+    leagueSummary.value.leaders.guardianDps,
+    t('Игровая медиана'),
+  ],
+  [
+    t('Лучший расчётный DPS'),
+    leagueSummary.value.simDps,
+    leagueSummary.value.leaders.simDps,
+    t('Оценка Builder, не замер в бою'),
+  ],
+  [
+    t('Максимальный EHP'),
+    leagueSummary.value.ehp,
+    leagueSummary.value.leaders.ehp,
+    t('Оценка Builder'),
+  ],
 ]);
 function shortStamp(value) {
   const date = new Date(value);
@@ -1133,12 +1148,36 @@ function shortStamp(value) {
         </div>
         <div>
           <dt>{{ t('Самый глубокий разлом') }}</dt>
-          <dd>{{ leagueSummary.deepest ? formatRuptureProgress(leagueSummary.deepest) : '—' }}</dd>
+          <dd>
+            <button
+              v-if="leagueSummary.deepest?.hero"
+              type="button"
+              class="summary-profile"
+              :aria-label="
+                t('Самый глубокий разлом') + ': ' + characterLabel(leagueSummary.deepest)
+              "
+              @click="open(leagueSummary.deepest)"
+            >
+              {{ formatRuptureProgress(leagueSummary.deepest) }} <span aria-hidden="true">↗</span>
+            </button>
+            <template v-else>{{
+              leagueSummary.deepest ? formatRuptureProgress(leagueSummary.deepest) : '—'
+            }}</template>
+          </dd>
         </div>
-        <div v-for="[title, value, note] in leagueSummaryMetrics" :key="title">
+        <div v-for="[title, value, leader, note] in leagueSummaryMetrics" :key="title">
           <dt>{{ title }}</dt>
           <dd :title="value == null ? '' : fmt(value)">
-            {{ value == null ? '—' : shortDps(value) }}
+            <button
+              v-if="leader?.hero"
+              type="button"
+              class="summary-profile"
+              :aria-label="title + ': ' + characterLabel(leader)"
+              @click="open(leader)"
+            >
+              {{ shortDps(value) }} <span aria-hidden="true">↗</span>
+            </button>
+            <template v-else>{{ value == null ? '—' : shortDps(value) }}</template>
           </dd>
           <small>{{ value == null ? t('Нет данных') : note }}</small>
         </div>
@@ -2008,6 +2047,23 @@ function shortStamp(value) {
   color: #e8c996;
   font-size: 1.15em;
   font-weight: 700;
+}
+.summary-profile {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.summary-profile:hover,
+.summary-profile:focus-visible {
+  color: #a7e4ca;
+}
+.summary-profile span {
+  font-size: 0.8em;
 }
 .sim-group {
   border-top: 1px solid #344957;

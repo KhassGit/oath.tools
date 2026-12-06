@@ -4,14 +4,23 @@ import { summarizeLadder } from '../ladderSummary.mjs';
 
 test('league summary counts completions and finds independent maxima for known metrics', () => {
   const deepest = { rank: 6, rupture_level: 200, riven_tier: 75, sim_dps: 12, ehp: 9 };
+  const guardian = { rank: 1, rupture_level: 200, guardian_dps_median: 5, sim_dps: 7 };
+  const defence = { rank: 3, rupture_level: 195, ehp: 13 };
   assert.deepEqual(
     summarizeLadder([
-      { rank: 1, rupture_level: 200, guardian_dps_median: 5, sim_dps: 7 },
+      guardian,
       { rank: 2, rupture_level: 0, guardian_dps_median: 99, ehp: 100 },
-      { rank: 3, rupture_level: 195, ehp: 13 },
+      defence,
       deepest,
     ]),
-    { ranked: 3, deepest, guardianDps: 5, simDps: 12, ehp: 13 },
+    {
+      ranked: 3,
+      deepest,
+      guardianDps: 5,
+      simDps: 12,
+      ehp: 13,
+      leaders: { guardianDps: guardian, simDps: deepest, ehp: defence },
+    },
   );
 });
 
@@ -23,6 +32,7 @@ test('missing estimates stay unavailable for a different league or an archive', 
     guardianDps: null,
     simDps: null,
     ehp: null,
+    leaders: { guardianDps: null, simDps: null, ehp: null },
   });
   assert.equal(summarizeLadder([]).deepest, null);
 });
