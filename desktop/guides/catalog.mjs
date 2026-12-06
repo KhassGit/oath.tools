@@ -45,6 +45,9 @@ export const groups = {
   defences: 'Defence layers|Слои защиты|防御层|방어',
   sources: 'Drop pools|Пулы выпадения|掉落池|드롭 풀',
   ruptures: 'Ruptures|Разломы|裂隙|균열',
+  pinnacleBosses: 'Pinnacle|Пиннакл|巅峰|피너클',
+  gateBosses: 'Gate|Врата|关门首领|관문',
+  rivenLords: 'Riven Lords|Владыки Ривен|裂隙领主|리븐 군주',
   guardians: 'Guardians|Стражи|守卫|수호자',
   catacombs: 'Ancient Catacombs|Древние катакомбы|远古墓穴|고대 지하묘지',
   uses: 'Uses|Применение|用途|용도',
@@ -81,7 +84,7 @@ export function findGuides(guides, category, group, query) {
         g.keys,
         ...(g.aliases || []),
         ...(g.searchAliases || []),
-        ...(g.category === 'codex'
+        ...(g.category === 'codex' || g.category === 'bosses'
           ? [g.headings, g.paragraphs, g.notes, g.playerExamples].flat(2)
           : []),
       ].join(' '),

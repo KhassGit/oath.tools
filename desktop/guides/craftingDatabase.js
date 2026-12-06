@@ -20,6 +20,7 @@ import dropCatalog from './dropCatalog.json';
 import { namedDropExamples } from './namedDropExamples.mjs';
 import bossLocations from './bossLocations.json';
 import { PINNACLE_ID, pinnacleGuide, updatePinnacleLessons } from './pinnacleGuide.mjs';
+import { GATE_BOSSES_ID, RIVEN_LORDS_ID, gateBossGuide, pinnacleLootTable } from './bossGuides.mjs';
 import sockets from './socketItems.json';
 import cubeItems from './cubeItems.json';
 import uniqueDrops from '../uniqueDrops.json';
@@ -107,7 +108,12 @@ export const database = [
       group: 'glossary',
       recipe: e.title.split('|')[0],
       keys: (e.aliases || []).join(' '),
-      ...(e.id === PINNACLE_ID ? pinnacleGuide(bossLocations) : {}),
+      ...(e.id === PINNACLE_ID
+        ? { ...pinnacleGuide(bossLocations), category: 'bosses', group: 'pinnacleBosses' }
+        : {}),
+      ...(e.id === RIVEN_LORDS_ID
+        ? { category: 'bosses', group: 'rivenLords', aliases: ['Riven Lords', 'Владыки Ривен'] }
+        : {}),
       ...(e.id === 'game-rift-lessons'
         ? { notes: updatePinnacleLessons(e.notes, bossLocations) }
         : {}),
@@ -156,6 +162,7 @@ export const database = [
   })),
   rareGoldGuide,
   ...lootGuides,
+  gateBossGuide(combatEntries),
   ...wikiRecords,
   summitGuide,
   ...mapActivities,
@@ -430,6 +437,12 @@ for (const [name, location] of Object.entries(bossLocations)) {
     page.keys = (page.keys || '') + ' ' + maps;
   }
   if (alias) {
+    page.category = 'bosses';
+    page.group = 'pinnacleBosses';
+    page.related = [page.relatedGuide].filter(Boolean);
+    page.relatedGuide = PINNACLE_ID;
+    page.aliases = [alias, fragment];
+    page.preview = [land, 'RL ' + unlock + '+', fragment].join(' · ');
     page.pinnacle = { land, fragment, need, level: unlock, from: fragmentLevel };
     page.paragraphs[1] =
       'One main reward per clear. If the signature roll misses, the game chooses uniformly among the eligible alternatives. The table assumes all listed alternatives are enabled. Chase items roll separately once their RL requirement is met.|Одно основное вознаграждение за победу. Если именной предмет не выпал, игра равновероятно выбирает один из доступных альтернативных предметов. Расчёт приведён для полного пула. Дополнительные chase-предметы разыгрываются отдельно при достижении указанного RL.';
@@ -784,6 +797,17 @@ for (const item of cubeItems.uniques) {
   database.push(page);
 }
 
+const pinnacleOverview = database.find((page) => page.id === PINNACLE_ID);
+const pinnacleTable = pinnacleLootTable(uniquePages.values(), bossLocations);
+if (pinnacleTable.rows.length) {
+  pinnacleOverview.damageTables = [...(pinnacleOverview.damageTables || []), pinnacleTable];
+  pinnacleOverview.related = [
+    ...(pinnacleOverview.related || []),
+    GATE_BOSSES_ID,
+    ...database.filter((page) => page.pinnacle).map((page) => page.id),
+  ];
+}
+
 const rewardConditions = {
   jackpot: ['jackpot', 'джекпот', '大奖', '잭팟'],
   'wave chest': ['wave chest', 'сундук за волны', '波次宝箱', '웨이브 상자'],
@@ -950,12 +974,24 @@ for (const page of database) {
 }
 applyWikiDiscovery(database);
 
+export function movedBossArticle(category, id) {
+  const resolvedId = category === 'codex' ? codexRedirects.get(id) || id : id;
+  return database.find(
+    (page) =>
+      page.category === 'bosses' &&
+      page.id === resolvedId &&
+      ((category === 'codex' && (page.id === PINNACLE_ID || page.id === RIVEN_LORDS_ID)) ||
+        (category === 'loot' && page.pinnacle)),
+  );
+}
+
 export function recordFor(entry) {
   return (
     patchNoteFor(entry) ||
     database.find(
       (g) => g === entry || (g.category === entry.category && g.id === entry.id && g.id),
     ) ||
+    movedBossArticle(entry.category, entry.id) ||
     cubeRecords.find((g) => g.recipe === entry.recipe)
   );
 }
