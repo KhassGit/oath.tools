@@ -54,7 +54,7 @@ The bundled Wiki and passive snapshot work without Steam or an internet connecti
 ## Ladder and Favorites
 
 - **Read the right league.** Choose **Latest** for current rankings or a saved UTC date in **Wayback**. Sort by overall or class rank, or by Rupture level and tier. Filter by class, gems, supports, equipment and minimum build stats. The class percentages reflect the characters that match your filters. Leagues that do not publish names can be searched by public character ID.
-- **Inspect a build.** Open its equipment, idols, passive tree and skills. Estimated gear values use asking prices; **Sim DPS** and **EHP** are estimates. Measured Guardian DPS is shown separately, and Sim DPS shows the source revision when recorded.
+- **Inspect a build.** Open its equipment, idols, passive tree and skills. Estimated gear values use asking prices; **Sim DPS** and **EHP** are estimates. Measured Guardian DPS is shown separately, and Sim DPS shows the source revision when recorded. When the build and simulation match, the detail page also shows the simulated damage mix by skill.
 - **Find builds by any known skill.** Use **All skills** to include secondary skills and known matches without indexed gear. Click a league record to open its leader in the current or selected historical view.
 - **Pick up where you left off.** Save Wiki articles, Market items, builds and item searches with their filters in Favorites. Use **Copy build link** to share a Ladder profile.
 
