@@ -204,6 +204,7 @@ import EntryArt from './guides/EntryArt.vue';
 import uniqueDrops from './uniqueDrops.json';
 import CoreRewards from './guides/CoreRewards.vue';
 import { wikiStatus } from './guides/wikiStatus';
+import DropLevelOverview from './guides/DropLevelOverview.vue';
 import GuardianRoll from './guides/GuardianRoll.vue';
 import PinnacleLocation from './guides/PinnacleLocation.vue';
 import RaidLocations from './guides/RaidLocations.vue';
@@ -1150,6 +1151,10 @@ function dismissNav(event) {
                   'drop-source-core lord',
                 ].includes(article.id)
               "
+            />
+            <DropLevelOverview
+              v-if="article.id === 'drop-level-overview'"
+              @open="(id) => follow(database.find((entry) => entry.id === id))"
             />
             <GuardianRoll v-if="article.signatureItems" :items="article.signatureItems" />
             <div v-if="article.photos" class="event-gallery">

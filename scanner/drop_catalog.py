@@ -31,6 +31,7 @@ def catalog(data, index):
     for group in ("runes", "jewels"):
         add(group, runes[group])
     add("Flask", read("Gameplay/potions.json")["Uniques"])
+    lands = {row["Id"]: row["Name"] for row in read("Rifts/biomes.json")["sectors"]}
     for row in read("Items/chase_sources113.json")["Sources"]:
         item = items.get(("Unique", row["Unique"]))
         if item and row.get("OneIn"):
@@ -40,6 +41,8 @@ def catalog(data, index):
                     "oneIn": row["OneIn"],
                     "minRL": row.get("MinRL"),
                     "minRT": row.get("MinRivenTier"),
+                    **({"land": lands[row["Land"]]} if row.get("Land") else {}),
+                    **({"siege": True} if row.get("Siege") else {}),
                     "file": "Items/chase_sources113.json",
                 }
             )

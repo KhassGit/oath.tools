@@ -108,7 +108,15 @@
     "name": "Chainbreaker",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "void_archon",
+        "oneIn": 300,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "emberheart_vest",
@@ -216,7 +224,15 @@
     "name": "Engineer's Lodestone",
     "group": "Unique",
     "weight": 2,
-    "rates": []
+    "rates": [
+      {
+        "source": "ash_tyrant",
+        "oneIn": 300,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "twin_fangs_of_the_ronin",
@@ -342,14 +358,30 @@
     "name": "Galeheart Greataxe",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Core",
+        "oneIn": 3200,
+        "minRL": 150,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "lightsworn_reliquary",
     "name": "Lightsworn Reliquary",
     "group": "Unique",
     "weight": 4,
-    "rates": []
+    "rates": [
+      {
+        "source": "blood_regent",
+        "oneIn": 300,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "thunderwake_maul",
@@ -377,7 +409,16 @@
     "name": "The Oath Unbroken",
     "group": "Unique",
     "weight": 6,
-    "rates": []
+    "rates": [
+      {
+        "source": "RivenLord",
+        "oneIn": 2630,
+        "minRL": 150,
+        "minRT": null,
+        "land": "The Harmoniyan Lands",
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "signet_of_the_lost_order_chain_reaction",
@@ -461,7 +502,15 @@
     "name": "Thundercoil Gauntlets",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Core",
+        "oneIn": 3200,
+        "minRL": 150,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "oathfire_censer",
@@ -475,7 +524,15 @@
     "name": "Bulwark of the Last Gate",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Core",
+        "oneIn": 3200,
+        "minRL": 150,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "gravewalkers_girdle",
@@ -573,7 +630,15 @@
     "name": "Quiver of the Last Watch",
     "group": "Unique",
     "weight": 2,
-    "rates": []
+    "rates": [
+      {
+        "source": "ash_tyrant",
+        "oneIn": 300,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "hexbinders_censer",
@@ -608,7 +673,15 @@
     "name": "The Ossuary Lantern",
     "group": "Unique",
     "weight": 4,
-    "rates": []
+    "rates": [
+      {
+        "source": "blood_regent",
+        "oneIn": 300,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "charnel_bell",
@@ -622,7 +695,15 @@
     "name": "The Splitting Psalm",
     "group": "Unique",
     "weight": 60,
-    "rates": []
+    "rates": [
+      {
+        "source": "blood_regent",
+        "oneIn": 300,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "plaguewrights_grasp",
@@ -636,7 +717,15 @@
     "name": "Halo of the Restless Saint",
     "group": "Unique",
     "weight": 4,
-    "rates": []
+    "rates": [
+      {
+        "source": "void_archon",
+        "oneIn": 300,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "the_last_volley",
@@ -657,7 +746,15 @@
     "name": "The Blackbile Censer",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Core",
+        "oneIn": 3200,
+        "minRL": 150,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "the_headsmans_grip",
@@ -713,7 +810,15 @@
     "name": "The Blackbile Seal",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Core",
+        "oneIn": 3200,
+        "minRL": 150,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "the_eleventh_cut",
@@ -734,7 +839,15 @@
     "name": "Heart of the White Silence",
     "group": "Unique",
     "weight": 4,
-    "rates": []
+    "rates": [
+      {
+        "source": "void_archon",
+        "oneIn": 300,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "the_sextons_last_candle",
@@ -776,14 +889,30 @@
     "name": "The Siege-Wright's Vow",
     "group": "Unique",
     "weight": 4,
-    "rates": []
+    "rates": [
+      {
+        "source": "last_jarl",
+        "oneIn": 300,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "the_ossuary_chorus",
     "name": "The Ossuary Chorus",
     "group": "Unique",
     "weight": 4,
-    "rates": []
+    "rates": [
+      {
+        "source": "void_archon",
+        "oneIn": 300,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "the_widows_patience",
@@ -804,14 +933,30 @@
     "name": "Aaron's Golemheart",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "community_graxxys_tinderhands",
     "name": "Graxy's Tinderhands",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "community_lizards_quakestride",
@@ -825,14 +970,30 @@
     "name": "Bina's Spotter's Helm",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "cinderwick",
     "name": "Cinderwick",
     "group": "Unique",
     "weight": 6,
-    "rates": []
+    "rates": [
+      {
+        "source": "last_jarl",
+        "oneIn": 300,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "dawnwardens_verdict",
@@ -860,7 +1021,15 @@
     "name": "The Barrow King's Tally",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "idol_thanes_stormglass",
@@ -874,7 +1043,15 @@
     "name": "Millstone of Mardoth",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "idol_heartstone",
@@ -895,49 +1072,105 @@
     "name": "Oathkeeper's Spine",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "drune_barrow_host",
     "name": "Dwarven Rune of the Barrow Host",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "drune_siege_line",
     "name": "Dwarven Rune of the Siege Line",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "drune_copper_vein",
     "name": "Dwarven Rune of the Copper Vein",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "drune_turning_mill",
     "name": "Dwarven Rune of the Turning Mill",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "drune_twin_bolt",
     "name": "Dwarven Rune of the Twin Bolt",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "drune_deep_quake",
     "name": "Dwarven Rune of the Deep Quake",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "drune_unbroken_ward",
@@ -965,7 +1198,15 @@
     "name": "Dwarven Rune of the Long Winter",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "drune_grave_rot",
@@ -979,7 +1220,15 @@
     "name": "Dwarven Rune of the Snare Line",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "idol_vigil_ember",
@@ -1238,7 +1487,15 @@
     "name": "The Glacier's Oath",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "last_jarl",
+        "oneIn": 120,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "tundra_rime_watch",
@@ -1350,7 +1607,15 @@
     "name": "Wild Trog's Thunderchord",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "kingbreaker_primal",
@@ -1399,7 +1664,15 @@
     "name": "Cinderwick",
     "group": "Unique",
     "weight": 1,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "veilmothers_vestment",
@@ -1427,7 +1700,15 @@
     "name": "The Pale Rake",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Core",
+        "oneIn": 3200,
+        "minRL": 150,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "the_quiet_verdict",
@@ -1476,7 +1757,15 @@
     "name": "Hoarfall",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Core",
+        "oneIn": 3200,
+        "minRL": 150,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "ravenmaw",
@@ -1490,14 +1779,30 @@
     "name": "Nightglass",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Core",
+        "oneIn": 3200,
+        "minRL": 150,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "the_bellwarden",
     "name": "The Bellwarden",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Core",
+        "oneIn": 3200,
+        "minRL": 150,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "the_unwritten_oath",
@@ -1511,21 +1816,45 @@
     "name": "Psalter of the Quiet Host",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Core",
+        "oneIn": 3200,
+        "minRL": 150,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "the_oathsplit_fang",
     "name": "The Oathsplit Fang",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Core",
+        "oneIn": 3200,
+        "minRL": 150,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "the_last_harvest",
     "name": "The Last Harvest",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Core",
+        "oneIn": 3200,
+        "minRL": 150,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "gravetithe",
@@ -1560,7 +1889,15 @@
     "name": "Rimewrit",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Core",
+        "oneIn": 3200,
+        "minRL": 150,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "oathborn_grasp_of_the_sworn",
@@ -1630,14 +1967,30 @@
     "name": "The Oath Unspoken",
     "group": "Unique",
     "weight": 1,
-    "rates": []
+    "rates": [
+      {
+        "source": "RivenLord",
+        "oneIn": 1410,
+        "minRL": 150,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "quarrybreaker_gauntlets",
     "name": "Quarrybreaker Fists",
     "group": "Unique",
     "weight": 4,
-    "rates": []
+    "rates": [
+      {
+        "source": "ash_tyrant",
+        "oneIn": 300,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "tearmongers_greaves",
@@ -1672,7 +2025,15 @@
     "name": "Hoarfrost Reliquary",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "last_jarl",
+        "oneIn": 300,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "thunderhide_quiver",
@@ -1693,56 +2054,120 @@
     "name": "Siegewatch Hood",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "ash_tyrant",
+        "oneIn": 300,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "windstep_tabi",
     "name": "Windstep Tabi",
     "group": "Unique",
     "weight": 25,
-    "rates": []
+    "rates": [
+      {
+        "source": "last_jarl",
+        "oneIn": 300,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "snarewrights_sash",
     "name": "Snarewright's Sash",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "blood_regent",
+        "oneIn": 300,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "hollow_moon_signet",
     "name": "Hollow Moon Signet",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "last_jarl",
+        "oneIn": 300,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "hammerbearers_reliquary",
     "name": "Hammerbearer's Relic",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "void_archon",
+        "oneIn": 300,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "pyrewardens_mantle",
     "name": "Pyrewarden's Mantle",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Core",
+        "oneIn": 3200,
+        "minRL": 150,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "dawnwall_bulwark",
     "name": "Dawnwall Bulwark",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Core",
+        "oneIn": 3200,
+        "minRL": 150,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "frostcaller_lantern",
     "name": "Frostcaller Lantern",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "blood_regent",
+        "oneIn": 300,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "grave_psalter",
@@ -1770,21 +2195,45 @@
     "name": "The Penitent Knuckle",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "blood_regent",
+        "oneIn": 1420,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "vigil_of_the_storm_saint",
     "name": "Vigil of the Storm Saint",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Core",
+        "oneIn": 3200,
+        "minRL": 150,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "the_dervish_ossuary",
     "name": "The Dervish Ossuary",
     "group": "Unique",
     "weight": 0,
-    "rates": []
+    "rates": [
+      {
+        "source": "Core",
+        "oneIn": 3200,
+        "minRL": 150,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "the_falling_feather",
@@ -1801,7 +2250,7 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 1050,
+        "oneIn": 3200,
         "minRL": 150,
         "minRT": null,
         "file": "Items/chase_sources113.json"
@@ -1816,7 +2265,7 @@
     "rates": [
       {
         "source": "RivenLord",
-        "oneIn": 1680,
+        "oneIn": 2800,
         "minRL": 150,
         "minRT": null,
         "file": "Items/chase_sources113.json"
@@ -1831,7 +2280,7 @@
     "rates": [
       {
         "source": "RivenLord",
-        "oneIn": 1680,
+        "oneIn": 2800,
         "minRL": 150,
         "minRT": null,
         "file": "Items/chase_sources113.json"
@@ -1846,7 +2295,7 @@
     "rates": [
       {
         "source": "RivenLord",
-        "oneIn": 1680,
+        "oneIn": 2800,
         "minRL": 150,
         "minRT": null,
         "file": "Items/chase_sources113.json"
@@ -1861,7 +2310,7 @@
     "rates": [
       {
         "source": "RivenLord",
-        "oneIn": 1680,
+        "oneIn": 2800,
         "minRL": 150,
         "minRT": null,
         "file": "Items/chase_sources113.json"
@@ -1876,7 +2325,7 @@
     "rates": [
       {
         "source": "RivenLord",
-        "oneIn": 1680,
+        "oneIn": 2800,
         "minRL": 150,
         "minRT": null,
         "file": "Items/chase_sources113.json"
@@ -1891,7 +2340,7 @@
     "rates": [
       {
         "source": "RivenLord",
-        "oneIn": 1680,
+        "oneIn": 2800,
         "minRL": 150,
         "minRT": null,
         "file": "Items/chase_sources113.json"
@@ -1906,7 +2355,7 @@
     "rates": [
       {
         "source": "RivenLord",
-        "oneIn": 1680,
+        "oneIn": 2800,
         "minRL": 150,
         "minRT": null,
         "file": "Items/chase_sources113.json"
@@ -1921,9 +2370,10 @@
     "rates": [
       {
         "source": "RivenGuardian",
-        "oneIn": 3300,
+        "oneIn": 2980,
         "minRL": null,
         "minRT": 50,
+        "land": "The Massadian Fire Lands",
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -1935,10 +2385,11 @@
     "weight": 0,
     "rates": [
       {
-        "source": "Pinnacle",
-        "oneIn": 4650,
-        "minRL": 170,
+        "source": "RivenLord",
+        "oneIn": 39450,
+        "minRL": 150,
         "minRT": null,
+        "land": "The Desolated Plains",
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -1950,10 +2401,11 @@
     "weight": 0,
     "rates": [
       {
-        "source": "Pinnacle",
-        "oneIn": 4650,
-        "minRL": 170,
+        "source": "RivenLord",
+        "oneIn": 39450,
+        "minRL": 150,
         "minRT": null,
+        "land": "The Desolated Plains",
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -1965,10 +2417,11 @@
     "weight": 0,
     "rates": [
       {
-        "source": "Pinnacle",
-        "oneIn": 4650,
-        "minRL": 170,
+        "source": "RivenLord",
+        "oneIn": 39450,
+        "minRL": 150,
         "minRT": null,
+        "land": "The Desolated Plains",
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -1980,10 +2433,11 @@
     "weight": 0,
     "rates": [
       {
-        "source": "Pinnacle",
-        "oneIn": 4650,
-        "minRL": 170,
+        "source": "RivenLord",
+        "oneIn": 39450,
+        "minRL": 150,
         "minRT": null,
+        "land": "The Desolated Plains",
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -1995,10 +2449,11 @@
     "weight": 0,
     "rates": [
       {
-        "source": "Pinnacle",
-        "oneIn": 4650,
-        "minRL": 170,
+        "source": "RivenLord",
+        "oneIn": 39450,
+        "minRL": 150,
         "minRT": null,
+        "land": "The Desolated Plains",
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2010,10 +2465,11 @@
     "weight": 0,
     "rates": [
       {
-        "source": "Pinnacle",
-        "oneIn": 4650,
-        "minRL": 170,
+        "source": "RivenLord",
+        "oneIn": 39450,
+        "minRL": 150,
         "minRT": null,
+        "land": "The Desolated Plains",
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2025,10 +2481,11 @@
     "weight": 0,
     "rates": [
       {
-        "source": "Pinnacle",
-        "oneIn": 4650,
-        "minRL": 170,
+        "source": "RivenLord",
+        "oneIn": 39450,
+        "minRL": 150,
         "minRT": null,
+        "land": "The Desolated Plains",
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2040,10 +2497,11 @@
     "weight": 0,
     "rates": [
       {
-        "source": "Pinnacle",
-        "oneIn": 4650,
-        "minRL": 170,
+        "source": "RivenLord",
+        "oneIn": 39450,
+        "minRL": 150,
         "minRT": null,
+        "land": "The Desolated Plains",
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2055,10 +2513,11 @@
     "weight": 0,
     "rates": [
       {
-        "source": "Pinnacle",
-        "oneIn": 4650,
-        "minRL": 170,
+        "source": "RivenLord",
+        "oneIn": 39450,
+        "minRL": 150,
         "minRT": null,
+        "land": "The Desolated Plains",
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2070,10 +2529,11 @@
     "weight": 0,
     "rates": [
       {
-        "source": "Pinnacle",
-        "oneIn": 4650,
-        "minRL": 170,
+        "source": "RivenLord",
+        "oneIn": 39450,
+        "minRL": 150,
         "minRT": null,
+        "land": "The Desolated Plains",
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2085,10 +2545,11 @@
     "weight": 0,
     "rates": [
       {
-        "source": "Pinnacle",
-        "oneIn": 4650,
-        "minRL": 170,
+        "source": "RivenLord",
+        "oneIn": 39450,
+        "minRL": 150,
         "minRT": null,
+        "land": "The Desolated Plains",
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2100,10 +2561,11 @@
     "weight": 0,
     "rates": [
       {
-        "source": "Pinnacle",
-        "oneIn": 4650,
-        "minRL": 170,
+        "source": "RivenLord",
+        "oneIn": 39450,
+        "minRL": 150,
         "minRT": null,
+        "land": "The Desolated Plains",
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2115,10 +2577,11 @@
     "weight": 0,
     "rates": [
       {
-        "source": "Pinnacle",
-        "oneIn": 4650,
-        "minRL": 170,
+        "source": "RivenLord",
+        "oneIn": 39450,
+        "minRL": 150,
         "minRT": null,
+        "land": "The Desolated Plains",
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2130,10 +2593,11 @@
     "weight": 0,
     "rates": [
       {
-        "source": "Pinnacle",
-        "oneIn": 4650,
-        "minRL": 170,
+        "source": "RivenLord",
+        "oneIn": 39450,
+        "minRL": 150,
         "minRT": null,
+        "land": "The Desolated Plains",
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2145,10 +2609,11 @@
     "weight": 0,
     "rates": [
       {
-        "source": "Pinnacle",
-        "oneIn": 4650,
-        "minRL": 170,
+        "source": "RivenLord",
+        "oneIn": 39450,
+        "minRL": 150,
         "minRT": null,
+        "land": "The Desolated Plains",
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2161,9 +2626,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2176,9 +2642,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2191,9 +2658,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2206,9 +2674,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2221,9 +2690,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2236,9 +2706,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2251,9 +2722,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2266,9 +2738,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2281,9 +2754,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2296,9 +2770,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2311,9 +2786,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2326,9 +2802,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2341,9 +2818,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2356,9 +2834,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2371,9 +2850,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2386,9 +2866,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2401,9 +2882,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2416,9 +2898,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2431,9 +2914,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2446,9 +2930,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2461,9 +2946,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2476,9 +2962,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2491,9 +2978,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2506,9 +2994,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2521,9 +3010,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2536,9 +3026,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2551,9 +3042,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2566,9 +3058,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2581,9 +3074,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2596,9 +3090,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2611,9 +3106,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2626,9 +3122,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2641,9 +3138,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2656,9 +3154,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2671,9 +3170,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2686,9 +3186,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2701,9 +3202,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2716,9 +3218,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2731,9 +3234,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2746,9 +3250,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2761,9 +3266,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2776,9 +3282,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2791,9 +3298,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2806,9 +3314,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2821,9 +3330,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2836,9 +3346,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2851,9 +3362,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2866,9 +3378,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2881,9 +3394,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2896,9 +3410,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2911,9 +3426,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2926,9 +3442,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2941,9 +3458,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2956,9 +3474,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2971,9 +3490,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -2986,9 +3506,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -3001,9 +3522,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -3016,9 +3538,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -3031,9 +3554,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -3046,9 +3570,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -3061,9 +3586,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -3076,9 +3602,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -3091,9 +3618,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -3106,9 +3634,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -3121,9 +3650,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -3136,9 +3666,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -3151,9 +3682,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -3166,9 +3698,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -3181,9 +3714,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -3196,9 +3730,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -3211,9 +3746,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -3226,9 +3762,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -3241,9 +3778,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -3256,9 +3794,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -3271,9 +3810,10 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 188250,
+        "oneIn": 561750,
         "minRL": 150,
         "minRT": null,
+        "siege": true,
         "file": "Items/chase_sources113.json"
       }
     ]
@@ -3286,7 +3826,7 @@
     "rates": [
       {
         "source": "RivenLord",
-        "oneIn": 190,
+        "oneIn": 1410,
         "minRL": 150,
         "minRT": null,
         "file": "Items/chase_sources113.json"
@@ -3301,7 +3841,7 @@
     "rates": [
       {
         "source": "blood_regent",
-        "oneIn": 60,
+        "oneIn": 1420,
         "minRL": 170,
         "minRT": null,
         "file": "Items/chase_sources113.json"
@@ -3316,7 +3856,7 @@
     "rates": [
       {
         "source": "last_jarl",
-        "oneIn": 60,
+        "oneIn": 1420,
         "minRL": 170,
         "minRT": null,
         "file": "Items/chase_sources113.json"
@@ -3331,7 +3871,7 @@
     "rates": [
       {
         "source": "void_archon",
-        "oneIn": 60,
+        "oneIn": 300,
         "minRL": 170,
         "minRT": null,
         "file": "Items/chase_sources113.json"
@@ -3392,7 +3932,15 @@
     "name": "The Woeweaver's Grasp",
     "group": "Unique",
     "weight": 5,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "u200_the_mana_ward_signet",
@@ -3556,7 +4104,7 @@
     "rates": [
       {
         "source": "void_archon",
-        "oneIn": 60,
+        "oneIn": 300,
         "minRL": 170,
         "minRT": null,
         "file": "Items/chase_sources113.json"
@@ -3571,7 +4119,7 @@
     "rates": [
       {
         "source": "RivenGuardian",
-        "oneIn": 6600,
+        "oneIn": 4400,
         "minRL": null,
         "minRT": 50,
         "file": "Items/chase_sources113.json"
@@ -3593,7 +4141,7 @@
     "rates": [
       {
         "source": "last_jarl",
-        "oneIn": 40,
+        "oneIn": 150,
         "minRL": 170,
         "minRT": null,
         "file": "Items/chase_sources113.json"
@@ -3654,7 +4202,15 @@
     "name": "Bone Choir Diadem",
     "group": "Unique",
     "weight": 25,
-    "rates": []
+    "rates": [
+      {
+        "source": "blood_regent",
+        "oneIn": 300,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "u200_the_sentinel_s_oath",
@@ -3832,7 +4388,7 @@
     "rates": [
       {
         "source": "ash_tyrant",
-        "oneIn": 60,
+        "oneIn": 300,
         "minRL": 170,
         "minRT": null,
         "file": "Items/chase_sources113.json"
@@ -3847,7 +4403,7 @@
     "rates": [
       {
         "source": "last_jarl",
-        "oneIn": 60,
+        "oneIn": 300,
         "minRL": 170,
         "minRT": null,
         "file": "Items/chase_sources113.json"
@@ -3862,7 +4418,7 @@
     "rates": [
       {
         "source": "ash_tyrant",
-        "oneIn": 60,
+        "oneIn": 300,
         "minRL": 170,
         "minRT": null,
         "file": "Items/chase_sources113.json"
@@ -3930,133 +4486,286 @@
     "name": "Stormfrost Band",
     "group": "Unique",
     "weight": 1,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "stormweaver_coil_primal",
     "name": "Stormweaver's Coil",
     "group": "Unique",
     "weight": 1,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "webspinner_gloves_primal",
     "name": "Webspinner Gloves",
     "group": "Unique",
     "weight": 1,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "windwhisper_primal",
     "name": "Windwhisper",
     "group": "Unique",
     "weight": 1,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "shadowsilk_wraps_primal",
     "name": "Shadowsilk Wraps",
     "group": "Unique",
     "weight": 1,
-    "rates": []
+    "rates": [
+      {
+        "source": "void_archon",
+        "oneIn": 1420,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "the_long_battery_primal",
     "name": "The Long Battery",
     "group": "Unique",
     "weight": 1,
-    "rates": []
+    "rates": [
+      {
+        "source": "ash_tyrant",
+        "oneIn": 1420,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "wintercall_orb_primal",
     "name": "Wintercall Orb",
     "group": "Unique",
     "weight": 1,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "the_third_thunder_primal",
     "name": "The Third Thunder",
     "group": "Unique",
     "weight": 1,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "dreadcrown_primal",
     "name": "Dreadcrown",
     "group": "Unique",
     "weight": 1,
-    "rates": []
+    "rates": [
+      {
+        "source": "RivenGuardian",
+        "oneIn": 2980,
+        "minRL": null,
+        "minRT": 50,
+        "land": "The Kabarian Swamp",
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "ashen_crown_primal",
     "name": "Ashen Crown",
     "group": "Unique",
     "weight": 1,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "orrery_of_the_long_night_primal",
     "name": "Orrery of the Long Night",
     "group": "Unique",
     "weight": 1,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "charnel_bell_primal",
     "name": "The Charnel Bell",
     "group": "Unique",
     "weight": 1,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "ironroot_signet_primal",
     "name": "Ironroot Signet",
     "group": "Unique",
     "weight": 1,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "stormglass_circlet_primal",
     "name": "Stormglass Circlet",
     "group": "Unique",
     "weight": 1,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "windstep_tabi_primal",
     "name": "Windstep Tabi",
     "group": "Unique",
     "weight": 1,
-    "rates": []
+    "rates": [
+      {
+        "source": "last_jarl",
+        "oneIn": 300,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "the_thousand_sparks_primal",
     "name": "The Thousand Sparks",
     "group": "Unique",
     "weight": 1,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "the_widows_patience_primal",
     "name": "The Widow's Patience",
     "group": "Unique",
     "weight": 1,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "thunderwake_maul_primal",
     "name": "Thunderwake Maul",
     "group": "Unique",
     "weight": 1,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "thunderhide_quiver_primal",
     "name": "Thunderhide Quiver",
     "group": "Unique",
     "weight": 1,
-    "rates": []
+    "rates": [
+      {
+        "source": "Pinnacle",
+        "oneIn": 1200,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   },
   {
     "id": "u200_gloomsilver_reliquary",
@@ -4066,7 +4775,7 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 400,
+        "oneIn": 3200,
         "minRL": 110,
         "minRT": null,
         "file": "Items/chase_sources113.json"
@@ -4081,7 +4790,7 @@
     "rates": [
       {
         "source": "Core",
-        "oneIn": 500,
+        "oneIn": 3200,
         "minRL": 150,
         "minRT": null,
         "file": "Items/chase_sources113.json"
@@ -10870,5 +11579,20 @@
     "group": "Flask",
     "weight": null,
     "rates": []
+  },
+  {
+    "id": "the_red_carousel_primal",
+    "name": "The Red Carousel",
+    "group": "Unique",
+    "weight": 0,
+    "rates": [
+      {
+        "source": "last_jarl",
+        "oneIn": 1420,
+        "minRL": 170,
+        "minRT": null,
+        "file": "Items/chase_sources113.json"
+      }
+    ]
   }
 ]

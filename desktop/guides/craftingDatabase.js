@@ -484,6 +484,18 @@ database.push({
   ],
 });
 
+database.push({
+  id: 'drop-level-overview',
+  category: 'loot',
+  group: 'sources',
+  title:
+    'What drops at my Rift level?|Что выпадает на моём уровне рифта?|我的裂隙等级能掉什么？|내 균열 레벨에서 얻는 전리품',
+  recipe: 'Rupture Level and Riven Tier drops',
+  keys: 'RL RT farm threshold eligibility T0 дроп фарм уровни рифтов порог',
+  imageSrc: './mechanics/world.webp',
+  related: ['riven-t0-drops', 'boss-drops'],
+});
+
 const rateGroups = {
   Unique: 'Uniques|Уники',
   Base: 'Bases|Базы',
