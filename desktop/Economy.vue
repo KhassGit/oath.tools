@@ -425,11 +425,13 @@ const shareRoute = computed(() => {
   if (tab.value === 'home') return { section: 'home' };
   if (tab.value !== 'market' || category.value === 'personal' || !marketLeague) return null;
   if (category.value === 'market-wayback')
-    return waybackPanel.value?.shareRoute || {
-      section: 'market',
-      league: waybackLeague.value,
-      view: 'wayback',
-    };
+    return (
+      waybackPanel.value?.shareRoute || {
+        section: 'market',
+        league: waybackLeague.value,
+        view: 'wayback',
+      }
+    );
   const [base, unique, rarity, , coin] = detail.value || [];
   const view = Object.keys(marketViews).find((key) => marketViews[key] === category.value);
   return {
@@ -457,9 +459,10 @@ function openPageLink(link) {
         snapshot: link.snapshot || '',
       };
     } else if (link.league && link.league !== marketLeague?.id) {
-      shareNotice.value = locale.value === 'ru'
-        ? 'Ссылка из другой лиги. Выбери эту лигу и открой ссылку снова.'
-        : 'This link is from another league. Select that league, then reopen the link.';
+      shareNotice.value =
+        locale.value === 'ru'
+          ? 'Ссылка из другой лиги. Выбери эту лигу и открой ссылку снова.'
+          : 'This link is from another league. Select that league, then reopen the link.';
       return;
     }
     back();
