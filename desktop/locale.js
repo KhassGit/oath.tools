@@ -319,6 +319,7 @@ RT источника мода (оценка)|Mod source RT (estimate)|词缀来
 Дни по UTC|Days in UTC|日期按 UTC|UTC 기준 날짜
 День (UTC)|Day (UTC)|日期（UTC）|날짜(UTC)
 Время снимка (UTC)|Snapshot time (UTC)|快照时间（UTC）|스냅샷 시각(UTC)
+Некоторые награды разлома не распознаны|Some Rift rewards were not recognized|部分裂隙奖励未能识别|일부 균열 보상을 인식하지 못했습니다
 Предыдущая цена|Previous price|上一价格|이전 가격
 Нет нового наблюдения цены|No new price observation|没有新的价格观测|새 가격 관측 없음
 Наблюдаемая медиана|Observed median|观测中位数|관측 중앙값
