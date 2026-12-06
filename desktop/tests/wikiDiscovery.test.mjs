@@ -140,3 +140,27 @@ test('Patch 104 drop cards separate exact boss rolls, Oathborn, and event condit
   assert.match(card('oathborn_stride_of_the_first_oath')[0].chance, /200,000/);
   assert.doesNotMatch(card('oathborn_heart_of_the_rupture')[0].chance, /200,000/);
 });
+test('Pinnacle cards and search read current installed rules rather than old Codex copy', () => {
+  const page = byId.get('codex-c30_Steps_16_Text');
+  assert.match(page.paragraphs[0], /RL 160.*33%.*divisible by 5/);
+  assert.match(page.paragraphs[0], /Catacomb Guardians from RL 160/);
+  assert.match(page.paragraphs[1], /RL 170.*3 fragments/);
+  assert.match(page.paragraphs[3], /Twin Guardians.*unconfirmed/);
+  assert.deepEqual(
+    page.damageTables[1].rows.map(([name]) => name),
+    ['Oathbreaker', 'Oathbreak Purse', 'Pinnacle Spoils', 'Regicide'],
+  );
+  assert.equal(page.damageTables[0].rows.length, 4);
+  assert.equal(findGuides(database, '', '', 'Pinnacle Fragments')[0].id, page.id);
+  assert.doesNotMatch(
+    byId.get('game-rift-lessons').notes.flat().join(' '),
+    /RL 140 · Pinnacle|Guardians from 140/,
+  );
+  assert.equal(database.filter((a) => a.pinnacle?.from === 160).length, 4);
+});
+test('Pinnacle unique rewards identify the mode and require Summit for Uber', () => {
+  const routes = byId.get('unique-pinnacle_void_crown').dropRoutes;
+  assert.match(routes[0].conditions.join(' '), /Normal Pinnacle/);
+  assert.match(routes[1].conditions.join(' '), /Uber Pinnacle.*clear RT 100/);
+  assert.match(routes[1].chance, /^60%/);
+});

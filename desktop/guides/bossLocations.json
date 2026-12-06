@@ -358,11 +358,36 @@
     "fragment": "Shard of the Void",
     "need": 3,
     "unlock": 170,
-    "fragmentLevel": 140,
+    "fragmentLevel": 160,
     "own": "pinnacle_void_crown",
     "chance": 0.25,
     "uber": 0.6,
-    "uberLevel": 200
+    "uberLevel": 200,
+    "fragmentChance": 0.33,
+    "fragmentEvery": 5,
+    "fragmentMilestoneFirst": true,
+    "atlasPinnacle": [
+      {
+        "name": "Oathbreaker",
+        "effects": [["Rarity", 15]]
+      },
+      {
+        "name": "Oathbreak Purse",
+        "effects": [["GuardRolls", 1]]
+      },
+      {
+        "name": "Pinnacle Spoils",
+        "effects": [
+          ["GuardRares", 2],
+          ["Rarity", 15]
+        ]
+      },
+      {
+        "name": "Regicide",
+        "effects": [["GuardRares", 2]]
+      }
+    ],
+    "uberNeedTier": 100
   },
   "The Ash Tyrant of Massad": {
     "alias": "Ash Tyrant",
@@ -370,11 +395,36 @@
     "fragment": "Ember of the Tyrant",
     "need": 3,
     "unlock": 170,
-    "fragmentLevel": 140,
+    "fragmentLevel": 160,
     "own": "pinnacle_tyrant_brand",
     "chance": 0.25,
     "uber": 0.6,
-    "uberLevel": 200
+    "uberLevel": 200,
+    "fragmentChance": 0.33,
+    "fragmentEvery": 5,
+    "fragmentMilestoneFirst": true,
+    "atlasPinnacle": [
+      {
+        "name": "Oathbreaker",
+        "effects": [["Rarity", 15]]
+      },
+      {
+        "name": "Oathbreak Purse",
+        "effects": [["GuardRolls", 1]]
+      },
+      {
+        "name": "Pinnacle Spoils",
+        "effects": [
+          ["GuardRares", 2],
+          ["Rarity", 15]
+        ]
+      },
+      {
+        "name": "Regicide",
+        "effects": [["GuardRares", 2]]
+      }
+    ],
+    "uberNeedTier": 100
   },
   "The Blood Regent of Kabar": {
     "alias": "Blood Regent",
@@ -382,11 +432,36 @@
     "fragment": "Vial of the Regent",
     "need": 3,
     "unlock": 170,
-    "fragmentLevel": 140,
+    "fragmentLevel": 160,
     "own": "pinnacle_regent_signet",
     "chance": 0.25,
     "uber": 0.6,
-    "uberLevel": 200
+    "uberLevel": 200,
+    "fragmentChance": 0.33,
+    "fragmentEvery": 5,
+    "fragmentMilestoneFirst": true,
+    "atlasPinnacle": [
+      {
+        "name": "Oathbreaker",
+        "effects": [["Rarity", 15]]
+      },
+      {
+        "name": "Oathbreak Purse",
+        "effects": [["GuardRolls", 1]]
+      },
+      {
+        "name": "Pinnacle Spoils",
+        "effects": [
+          ["GuardRares", 2],
+          ["Rarity", 15]
+        ]
+      },
+      {
+        "name": "Regicide",
+        "effects": [["GuardRares", 2]]
+      }
+    ],
+    "uberNeedTier": 100
   },
   "Jarl Hrafn, the Last Oathkeeper": {
     "alias": "Last Jarl",
@@ -394,10 +469,35 @@
     "fragment": "Rune of the Jarl",
     "need": 3,
     "unlock": 170,
-    "fragmentLevel": 140,
+    "fragmentLevel": 160,
     "own": "pinnacle_jarl_oathring",
     "chance": 0.25,
     "uber": 0.6,
-    "uberLevel": 200
+    "uberLevel": 200,
+    "fragmentChance": 0.33,
+    "fragmentEvery": 5,
+    "fragmentMilestoneFirst": true,
+    "atlasPinnacle": [
+      {
+        "name": "Oathbreaker",
+        "effects": [["Rarity", 15]]
+      },
+      {
+        "name": "Oathbreak Purse",
+        "effects": [["GuardRolls", 1]]
+      },
+      {
+        "name": "Pinnacle Spoils",
+        "effects": [
+          ["GuardRares", 2],
+          ["Rarity", 15]
+        ]
+      },
+      {
+        "name": "Regicide",
+        "effects": [["GuardRares", 2]]
+      }
+    ],
+    "uberNeedTier": 100
   }
 }

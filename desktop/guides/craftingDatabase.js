@@ -19,6 +19,7 @@ import bossRewards from './bossRewardsData.mjs';
 import dropCatalog from './dropCatalog.json';
 import { namedDropExamples } from './namedDropExamples.mjs';
 import bossLocations from './bossLocations.json';
+import { PINNACLE_ID, pinnacleGuide, updatePinnacleLessons } from './pinnacleGuide.mjs';
 import sockets from './socketItems.json';
 import cubeItems from './cubeItems.json';
 import uniqueDrops from '../uniqueDrops.json';
@@ -47,6 +48,7 @@ export const forgeLabs = forgeGuides.filter((g) => gearOps.has(g.kind));
 export const codexRedirects = new Map([
   ['codex-c30_Steps_22_Text', 'codex-dot'],
   ['codex-c30_Steps_19_Text', 'codex-increased-more'],
+  ['codex-c30_Steps_21_Text', PINNACLE_ID],
 ]);
 const nodeSnapshot = wikiStatus.publicPassiveNodes;
 export const database = [
@@ -105,6 +107,10 @@ export const database = [
       group: 'glossary',
       recipe: e.title.split('|')[0],
       keys: (e.aliases || []).join(' '),
+      ...(e.id === PINNACLE_ID ? pinnacleGuide(bossLocations) : {}),
+      ...(e.id === 'game-rift-lessons'
+        ? { notes: updatePinnacleLessons(e.notes, bossLocations) }
+        : {}),
     })),
   {
     id: 'forge-t0-riven',
@@ -662,7 +668,7 @@ for (const item of cubeItems.uniques) {
     );
   }
   const rates = ratesById.get(item.id) || [];
-  page.dropRoutes = buildDropRoutes(item.id, page.sourceLines, rates);
+  page.dropRoutes = buildDropRoutes(item.id, page.sourceLines, rates, bossLocations);
   if (rates.length)
     page.paragraphs[2] =
       [...new Set(sources.map((s) => s.replace(/ · (?:RL |RT |1\/).*$/, '')))].join(', ') ||
