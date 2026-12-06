@@ -49,6 +49,8 @@ The bundled Wiki and passive snapshot work without Steam or an internet connecti
 
 </details>
 
+**After a game update:** if modifier data is still updating, in-game Market can be filled by item name without old modifier filters. If Ctrl+D fails, use **Copy diagnostics** or review the prefilled GitHub issue. These diagnostics omit the original clipboard text.
+
 ## Ladder and Favorites
 
 - **Read the right league.** Choose **Latest** for current rankings or a saved UTC date in **Wayback**. Sort by overall or class rank, or by Rupture level and tier. Filter by class, gems, supports, equipment and minimum build stats. Leagues that do not publish names can be searched by public character ID.
