@@ -262,6 +262,33 @@ class MarketSnapshots(unittest.TestCase):
         self.assertNotEqual(*prepared)
         self.assertEqual(scanned, [True])
 
+    def test_hotkey_uses_only_identity_when_the_installed_catalog_changes(self):
+        import catalog
+        import clipboard_item
+
+        parsed = ("prismatic_ring", "", "Magic", "Fixture", [], [], "clipboard")
+        with (
+            patch.object(p.user, "GetCursorPos"),
+            patch.object(p, "foreground_game", return_value=True),
+            patch.object(catalog, "CATALOG_MODE", "installed"),
+            patch.object(catalog, "catalog_is_current", return_value=False),
+            patch.object(clipboard_item, "fresh_text", return_value="fixture"),
+            patch.object(clipboard_item, "parse_item", return_value=parsed),
+            patch.object(service, "market", ["", [], False]),
+            patch.object(service, "emit") as emit,
+            patch.object(
+                service, "tier_ranges", return_value=["?T1", "5–10"]
+            ) as ranges,
+            patch.object(p, "detected_rolls", return_value={"Fixture modifier": ["8"]}),
+        ):
+            service.capture()
+        self.assertEqual(emit.call_args.args, ("item",))
+        self.assertTrue(emit.call_args.kwargs["identityOnly"])
+        self.assertTrue(emit.call_args.kwargs["catalogStale"])
+        self.assertEqual(emit.call_args.kwargs["base"], "prismatic_ring")
+        self.assertEqual(emit.call_args.kwargs["tiers"], {})
+        ranges.assert_not_called()
+
     def test_growth_source_is_optional_and_never_rescales_the_market_roll(self):
         offer = listing("grown-life")
         offer.update(base="silk_helm_4", rarity="Rare", slot="Helm")
