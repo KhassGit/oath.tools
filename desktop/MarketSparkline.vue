@@ -2,7 +2,13 @@
 import { localTime } from './localTime.mjs';
 import { t } from './locale';
 import { computed, ref, useId, watchPostEffect } from 'vue';
-import { dailyCarryPath, dayBucket, marketCurve } from './marketDailyChart.mjs';
+import {
+  dailyCarryPath,
+  dayBucket,
+  marketChartDayLabel,
+  marketCurve,
+  marketSnapshotUtcLabel,
+} from './marketDailyChart.mjs';
 import { chartTooltipPosition } from './chartTooltipPosition.mjs';
 const props = defineProps({
   points: { type: Array, default: undefined },
@@ -114,6 +120,13 @@ const area = computed(() =>
     .join(' '),
 );
 const active = computed(() => chart.value[selected.value]);
+const showActiveDot = computed(
+  () => active.value?.y != null && !active.value.state && (!props.smooth || props.daily),
+);
+const dotPosition = (point, axis = 'y') => ({
+  left: (100 * point.x) / width.value + '%',
+  top: (100 * point[axis]) / height.value + '%',
+});
 const stroke = computed(() =>
   prices.value.at(-1) < prices.value[0]
     ? '#e5aa84'
@@ -122,7 +135,7 @@ const stroke = computed(() =>
       : '#9aafbf',
 );
 function timestamp(day) {
-  if (props.daily) return timestampIso(day)?.slice(0, 10) + ' UTC';
+  if (props.daily) return marketChartDayLabel(day, props.locale);
   return localTime(Math.round(day * 86400000), props.locale);
 }
 function timestampIso(day) {
@@ -131,10 +144,8 @@ function timestampIso(day) {
 }
 function readoutTime(point) {
   if (!props.daily) return timestamp(point.day);
-  if (point.state === 'carried') return timestamp(point.day);
-  // Preserve the API's subsecond precision rather than reformatting through Date.
-  const source = typeof point.sourceTime === 'string' ? point.sourceTime : timestampIso(point.day);
-  return source?.replace('T', ' ').replace(/(?:Z|\+00:00)$/, ' UTC');
+  if (point.state === 'carried') return marketChartDayLabel(point.day, props.locale, true);
+  return marketSnapshotUtcLabel(point.sourceTime, point.day);
 }
 function price(value) {
   return value.toLocaleString(props.locale, { maximumFractionDigits: 4 });
@@ -181,111 +192,113 @@ watchPostEffect((onCleanup) => {
     <div v-if="large" class="scale" :class="{ flat: high === low }">
       <span>{{ price(high) }}</span><span v-if="high !== low">{{ price(low) }}</span>
     </div>
-    <svg
-      :viewBox="'0 0 ' + width + ' ' + height"
-      preserveAspectRatio="none"
-      @pointermove="move"
-      @pointerenter="move"
-      @pointerleave="clear"
-      @pointercancel="clear"
-    >
-      <defs>
-        <linearGradient :id="fillId" x1="0" x2="0" y1="0" y2="1" gradientUnits="objectBoundingBox">
-          <stop offset="0%" :stop-color="large ? '#80d8ba' : stroke" stop-opacity=".28" />
-          <stop offset="100%" :stop-color="large ? '#80d8ba' : stroke" stop-opacity=".015" />
-        </linearGradient>
-      </defs>
-      <path :d="area" :fill="'url(#' + fillId + ')'" />
-      <g v-if="large" stroke="#344352" stroke-dasharray="3 5">
-        <line
-          v-for="y in [10, height / 2, height - 10]"
-          :key="y"
-          x1="0"
-          :x2="width"
-          :y1="y"
-          :y2="y"
-        />
-      </g>
-      <path
-        class="market-price-path"
-        :d="path('y')"
-        fill="none"
-        :stroke="large ? '#80d8ba' : stroke"
-        :stroke-width="smooth || daily ? 1.6 : 2"
-        stroke-linecap="round"
-        vector-effect="non-scaling-stroke"
-        stroke-linejoin="round"
-      />
-      <path
-        v-if="carry"
-        class="market-price-carry"
-        :d="carry"
-        fill="none"
-        :stroke="large ? '#80d8ba' : stroke"
-        stroke-dasharray="4 4"
-        vector-effect="non-scaling-stroke"
-        stroke-width="1.25"
-        opacity=".75"
-      />
-      <circle
-        v-for="p in carryMarkers"
-        :key="p.day"
-        class="market-price-carried-dot"
-        :cx="p.x"
-        :cy="p.y"
-        :r="large ? 3.2 : 2"
-        fill="#172130"
-        :stroke="large ? '#80d8ba' : stroke"
-        vector-effect="non-scaling-stroke"
-      />
-      <circle
-        v-for="p in markers"
-        :key="p.day"
-        class="market-price-dot"
-        :cx="p.x"
-        :cy="p.y"
-        :r="daily ? (large ? 3.2 : 2) : p === chart.at(-1) ? 2.8 : 1.5"
-        :fill="large ? '#80d8ba' : stroke"
-        :stroke="daily ? (large ? '#80d8ba' : stroke) : undefined"
-        :stroke-width="daily ? 1 : undefined"
-        vector-effect="non-scaling-stroke"
-      />
-      <template v-if="large">
+    <span class="plot-frame" :style="{ '--plot-accent': large ? '#80d8ba' : stroke }">
+      <svg
+        :viewBox="'0 0 ' + width + ' ' + height"
+        preserveAspectRatio="none"
+        @pointermove="move"
+        @pointerenter="move"
+        @pointerleave="clear"
+        @pointercancel="clear"
+      >
+        <defs>
+          <linearGradient
+            :id="fillId"
+            x1="0"
+            x2="0"
+            y1="0"
+            y2="1"
+            gradientUnits="objectBoundingBox"
+          >
+            <stop offset="0%" :stop-color="large ? '#80d8ba' : stroke" stop-opacity=".28" />
+            <stop offset="100%" :stop-color="large ? '#80d8ba' : stroke" stop-opacity=".015" />
+          </linearGradient>
+        </defs>
+        <path :d="area" :fill="'url(#' + fillId + ')'" />
+        <g v-if="large" stroke="#344352" stroke-dasharray="3 5">
+          <line
+            v-for="y in [10, height / 2, height - 10]"
+            :key="y"
+            x1="0"
+            :x2="width"
+            :y1="y"
+            :y2="y"
+          />
+        </g>
         <path
-          :d="path('minY')"
+          class="market-price-path"
+          :d="path('y')"
           fill="none"
-          stroke="#f4bd75"
-          stroke-dasharray="5 4"
+          :stroke="large ? '#80d8ba' : stroke"
+          :stroke-width="smooth || daily ? 1.6 : 2"
+          stroke-linecap="round"
           vector-effect="non-scaling-stroke"
-          stroke-width="1.7"
+          stroke-linejoin="round"
         />
-        <circle
-          v-for="p in minimumSegments.flat()"
+        <path
+          v-if="carry"
+          class="market-price-carry"
+          :d="carry"
+          fill="none"
+          :stroke="large ? '#80d8ba' : stroke"
+          stroke-dasharray="4 4"
+          vector-effect="non-scaling-stroke"
+          stroke-width="1.25"
+          opacity=".75"
+        />
+        <template v-if="large">
+          <path
+            :d="path('minY')"
+            fill="none"
+            stroke="#f4bd75"
+            stroke-dasharray="5 4"
+            vector-effect="non-scaling-stroke"
+            stroke-width="1.7"
+          />
+        </template>
+        <line
+          v-if="active"
+          :x1="active.x"
+          :x2="active.x"
+          y1="0"
+          :y2="height"
+          stroke="#adc2d1"
+          stroke-dasharray="2 4"
+        />
+      </svg>
+      <span class="plot-markers" aria-hidden="true">
+        <span
+          v-for="p in markers"
           :key="p.day"
-          :cx="p.x"
-          :cy="p.minY"
-          r="2"
-          fill="#f4bd75"
-        />
-      </template>
-      <line
-        v-if="active"
-        :x1="active.x"
-        :x2="active.x"
-        y1="0"
-        :y2="height"
-        stroke="#adc2d1"
-        stroke-dasharray="2 4"
-      />
-      <g v-if="active?.y != null && !active.state && (!smooth || daily)">
-        <circle :cx="active.x" :cy="active.y" r="5.5" fill="#c6ffeb" opacity=".22" />
-        <circle :cx="active.x" :cy="active.y" r="2.8" fill="#ecfff9" stroke="#233f39" />
-      </g>
-    </svg>
+          class="plot-dot market-price-dot"
+          :class="{ endpoint: !daily && p === chart.at(-1) }"
+          :style="dotPosition(p)"
+        ></span>
+        <span
+          v-for="p in carryMarkers"
+          :key="'carry-' + p.day"
+          class="plot-dot market-price-carried-dot"
+          :style="dotPosition(p)"
+        ></span>
+        <template v-if="large">
+          <span
+            v-for="p in minimumSegments.flat()"
+            :key="'min-' + p.day"
+            class="plot-dot plot-minimum-dot"
+            :style="dotPosition(p, 'minY')"
+          ></span>
+        </template>
+        <span
+          v-if="showActiveDot"
+          class="plot-dot plot-active-dot"
+          :style="dotPosition(active)"
+        ></span>
+      </span>
+    </span>
     <div v-if="large" class="dates">
-      <span>{{ timestamp(chart[0].day) }}</span><span v-if="chart.length > 1">{{
-        timestamp(chart.at(-1).day)
-      }}</span>
+      <span>{{ timestamp(chart[0].day) }}</span>
+      <small v-if="daily" class="axis-zone">{{ t('Дни по UTC') }}</small>
+      <span v-if="chart.length > 1">{{ timestamp(chart.at(-1).day) }}</span>
     </div>
     <div v-if="large && daily" class="market-chart-key">
       <small><i class="recorded" aria-hidden="true"></i>{{ t('Наблюдаемая медиана') }}</small>
@@ -298,10 +311,30 @@ watchPostEffect((onCleanup) => {
     </div>
     <Teleport to="body">
       <div v-if="active" ref="readout" class="readout" role="tooltip">
-        <time :datetime="active.sourceTime || timestampIso(active.day)">
+        <small v-if="daily || active.live">
+          {{
+            t(active.state === 'carried' ? 'День (UTC)' : daily ? 'Время снимка (UTC)' : 'Снимок')
+          }}
+        </small>
+        <time
+          :datetime="
+            active.state === 'carried'
+              ? timestampIso(active.day)?.slice(0, 10)
+              : active.sourceTime || timestampIso(active.day)
+          "
+        >
           {{ readoutTime(active) }}
         </time>
-        <div v-if="active.state === 'carried'">{{ t('Нет нового наблюдения цены') }}</div>
+        <div v-if="active.live || active.capped" class="readout-labels">
+          <small v-if="active.live">{{ t('Последний снимок рынка') }}</small>
+          <small v-if="active.capped">{{ t('Лимит API') }}</small>
+        </div>
+        <div v-if="active.state === 'carried'">
+          {{ t('Нет нового наблюдения цены') }}
+          <div>
+            {{ t('Предыдущая цена') }}: <strong>{{ price(active.price) }} {{ currency }}</strong>
+          </div>
+        </div>
         <div v-else-if="active.state === 'empty'">
           {{ t(active.capped ? 'Нет предложений в выборке' : 'Нет предложений в снимке') }}
         </div>
@@ -336,6 +369,47 @@ watchPostEffect((onCleanup) => {
   position: relative;
   display: inline-block;
   vertical-align: middle;
+}
+.plot-frame {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.plot-markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.plot-dot {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--plot-accent);
+}
+.plot-dot.endpoint {
+  width: 5px;
+  height: 5px;
+}
+.market-price-carried-dot {
+  border: 1px solid var(--plot-accent);
+  background: #172130;
+}
+.large .market-price-dot,
+.large .market-price-carried-dot {
+  width: 6px;
+  height: 6px;
+}
+.plot-minimum-dot {
+  background: #f4bd75;
+}
+.plot-active-dot {
+  width: 6px;
+  height: 6px;
+  background: #ecfff9;
+  box-shadow: 0 0 0 2px #c6ffeb38;
 }
 svg {
   display: block;
@@ -373,6 +447,10 @@ svg {
   padding-top: 4px;
   flex-wrap: wrap;
   gap: 2px 10px;
+}
+.dates .axis-zone {
+  margin-inline: 4px;
+  color: #a0b6c4;
 }
 .market-chart-key {
   grid-column: 2;
@@ -441,6 +519,12 @@ svg {
 }
 .readout time {
   display: block;
+  margin-bottom: 4px;
+}
+.readout-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
   margin-bottom: 4px;
 }
 .readout-values {

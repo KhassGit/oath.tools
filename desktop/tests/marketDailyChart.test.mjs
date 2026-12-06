@@ -6,8 +6,11 @@ import {
   dailyMarketDates,
   dailyMarketPeriod,
   dailyMedianChange,
+  marketChartDayBounds,
+  marketChartDayLabel,
   marketCurve,
   marketDay,
+  marketSnapshotUtcLabel,
 } from '../marketDailyChart.mjs';
 
 const utc = (day, time = '16:00:00') => `2026-12-${String(day).padStart(2, '0')}T${time}Z`;
@@ -119,4 +122,29 @@ test('day-window change uses only observed nonempty medians displayed in the cur
   assert.equal(dailyMedianChange(chart), 0);
   assert.equal(dailyMedianChange([row(4, 17), row(6, 25, 0)]), null);
   assert.equal(dailyMedianChange([row(4, 20, 0), row(5, 25), row(6, 50)]), 100);
+});
+
+test('axis dates follow the plotted end when later days carry the last real price', () => {
+  const date = utc(5);
+  const chart = dailyMarketChart([date], [row(5, 8)], undefined, Date.parse(utc(7)));
+  const [first, last] = marketChartDayBounds(chart);
+  assert.equal(marketChartDayLabel(first, 'en-US'), 'Dec 5');
+  assert.equal(marketChartDayLabel(last, 'en-US'), 'Dec 7');
+  assert.equal(chart.at(-1)[4].state, 'carried');
+});
+
+test('labels use the UTC day even near local midnight and retain full year on demand', () => {
+  const beforeUtcMidnight = marketDay('2026-12-05T00:15:00+03:00');
+  const afterUtcMidnight = marketDay('2026-12-05T00:15:00Z');
+  assert.equal(marketChartDayLabel(beforeUtcMidnight, 'en-US'), 'Dec 4');
+  assert.equal(marketChartDayLabel(afterUtcMidnight, 'en-US', true), 'Dec 5, 2026');
+  assert.equal(marketChartDayLabel(undefined, 'en-US'), '');
+});
+
+test('snapshot labels normalize an offset while keeping the original fractional precision', () => {
+  assert.equal(
+    marketSnapshotUtcLabel('2026-12-05T00:15:00.123456+03:00', NaN),
+    '2026-12-04 21:15:00.123456 UTC',
+  );
+  assert.equal(marketSnapshotUtcLabel('2026-12-05T12:15:00Z', NaN), '2026-12-05 12:15:00 UTC');
 });

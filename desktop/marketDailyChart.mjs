@@ -2,6 +2,34 @@ const dayMs = 86400000;
 export const marketDay = (date) => Date.parse(date) / dayMs;
 export const dayBucket = Math.floor;
 
+export function marketChartDayLabel(day, locale, withYear = false) {
+  const date = new Date(dayBucket(day) * dayMs);
+  if (!Number.isFinite(date.getTime())) return '';
+  return new Intl.DateTimeFormat(locale, {
+    timeZone: 'UTC',
+    month: 'short',
+    day: 'numeric',
+    ...(withYear ? { year: 'numeric' } : {}),
+  }).format(date);
+}
+
+export function marketSnapshotUtcLabel(source, day) {
+  const hasSource = typeof source === 'string' && Number.isFinite(Date.parse(source));
+  const date = new Date(hasSource ? Date.parse(source) : Math.round(day * dayMs));
+  if (!Number.isFinite(date.getTime())) return '';
+  const fraction = hasSource && source.match(/\.([0-9]+)(?:Z|[+-]\d{2}:?\d{2})$/i)?.[1];
+  const iso = date.toISOString();
+  return (
+    iso.slice(0, 19).replace('T', ' ') +
+    (fraction ? '.' + fraction : hasSource ? '' : iso.slice(19, -1)) +
+    ' UTC'
+  );
+}
+
+export function marketChartDayBounds(points) {
+  return [points[0]?.[0], points.at(-1)?.[0]];
+}
+
 export function dailyMarketDates(dates) {
   const buckets = new Map();
   for (const date of dates) {
