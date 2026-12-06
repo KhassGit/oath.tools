@@ -71,6 +71,15 @@ UNIQUE_FLAVOUR = {}
 BASE_NAME_ALIASES = {}
 UNIQUE_NAME_ALIASES = {}
 CATALOG_MODE = "unavailable"
+_INSTALLED_CATALOG = None
+_CORE_INPUTS = ("item_bases", "uniques", "stat_text", "affixes")
+_OPTIONAL_INPUTS = (
+    "affixes_riven95",
+    "affixes_pen95",
+    "affixes_vowfx98",
+    "mythic_lines",
+    "runes",
+)
 MUTABLE_CATALOG = (
     PRIMAL_UNIQUES,
     BASE_TAGS,
@@ -114,6 +123,32 @@ def render_mod(template, first, second=0):
     )
 
 
+def _revision(folder):
+    paths = [folder / f"{name}.json" for name in (*_CORE_INPUTS, *_OPTIONAL_INPUTS)]
+    paths.append(folder.parent / "Gameplay/changed_patch.json")
+    versions = []
+    for i, path in enumerate(paths):
+        try:
+            stat = path.stat()
+        except FileNotFoundError:
+            if i < len(_CORE_INPUTS):
+                raise
+            versions.append(None)
+        else:
+            versions.append((stat.st_mtime_ns, stat.st_size))
+    return tuple(versions)
+
+
+def catalog_is_current():
+    if _INSTALLED_CATALOG is None:
+        return False
+    folder, revision = _INSTALLED_CATALOG
+    try:
+        return _revision(folder) == revision
+    except OSError:
+        return False
+
+
 def _load_installed(folder):
     bases, uniques, labels = {}, {}, {}
 
@@ -122,6 +157,16 @@ def _load_installed(folder):
         return json.loads(p.read_text(encoding="utf-8-sig")) if p.exists() else {}
 
     templates = {v["Key"]: v["Text"] for v in read("stat_text").get("texts", [])}
+    ordinary = read("affixes").get("affixes")
+    if (
+        not templates
+        or not isinstance(ordinary, list)
+        or not any(
+            isinstance(row, dict) and row.get("Id") and isinstance(row.get("Mod"), dict)
+            for row in ordinary
+        )
+    ):
+        raise ValueError("Incomplete installed modifier tables")
 
     def describe(m):
         stat = m.get("Stat", "")
@@ -233,8 +278,11 @@ def _load_installed(folder):
         "affixes_vowfx98",
         "mythic_lines",
     ):
-        data = read(name)
-        for a in data.get("affixes", data.get("lines", [])):
+        rows = ordinary if name == "affixes" else None
+        if rows is None:
+            data = read(name)
+            rows = data.get("affixes", data.get("lines", []))
+        for a in rows:
             if "Mod" in a and "Id" in a:
                 labels[a["Id"].lower()] = describe(a["Mod"])
                 AFFIX_DEFS[a["Id"].lower()] = a
@@ -273,7 +321,8 @@ def _bundled_catalog():
 
 def load(*, bundled_only=False):
     """Prefer current data and keep old names without reusing obsolete mod indices."""
-    global CATALOG_MODE
+    global CATALOG_MODE, _INSTALLED_CATALOG
+    _INSTALLED_CATALOG = None
     for table in MUTABLE_CATALOG:
         table.clear()
     bases, uniques, labels = {}, {}, {}
@@ -281,7 +330,12 @@ def load(*, bundled_only=False):
     CATALOG_MODE = "unavailable"
     if folder:
         try:
-            bases, uniques, labels = _load_installed(folder)
+            before = _revision(folder)
+            installed = _load_installed(folder)
+            if _revision(folder) != before:
+                raise ValueError("Installed item catalog changed while reading")
+            bases, uniques, labels = installed
+            _INSTALLED_CATALOG = (folder, before)
             CATALOG_MODE = "installed"
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             for table in MUTABLE_CATALOG:

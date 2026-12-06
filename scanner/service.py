@@ -542,6 +542,7 @@ def item(
     base_grade=None,
     identity_only=False,
     legacy_base="",
+    catalog_stale=False,
     background=False,
 ):
     global current
@@ -561,6 +562,7 @@ def item(
         base_grade,
         identity_only,
         legacy_base,
+        catalog_stale,
     )
     rows = [r for r in market[1] if not base or base == r[0] or (uid and uid == r[1])]
     catalog = collections.defaultdict(set)
@@ -703,7 +705,8 @@ def item(
         tiers={
             k: info
             for k, v in rolls.items()
-            if (
+            if not catalog_stale
+            and (
                 info := tier_ranges(
                     base,
                     catalog[k],
@@ -718,7 +721,8 @@ def item(
         rolls=rolls,
         implicit=implicits,
         olderRoll=older_roll,
-        identityOnly=identity_only,
+        identityOnly=identity_only or catalog_stale,
+        catalogStale=catalog_stale,
         legacyIdentityBase=legacy_base,
         baseGrade=base_grade,
         scanWarnings=warnings or [],
@@ -742,7 +746,7 @@ def capture():
         )
         return
     try:
-        from catalog import CATALOG_MODE
+        from catalog import CATALOG_MODE, catalog_is_current
         from clipboard_item import fresh_text, parse_item
 
         text = fresh_text(p.user, p.capture_binding)
@@ -774,6 +778,7 @@ def capture():
             older_roll=bool(re.search(r"(?im)^\s*older roll:", text)),
             identity_only=bool(diagnostics.get("identity_only"))
             or CATALOG_MODE == "saved",
+            catalog_stale=CATALOG_MODE == "installed" and not catalog_is_current(),
         )
     else:
         emit(

@@ -24,6 +24,8 @@ Hover a seller's row to inspect its item, base, implicits, rolls and available t
 - **The item wasn't recognized:** Check that its in-game description is in English. Hover and retry, or choose the base or exact unique manually. Use **Report a scan issue** if the item is repeatedly misread.
 - **No price appeared:** If you see **No matching listings in this snapshot**, check the league, filters, and currency. If the app says the API capped the snapshot, other listings may exist. Never treat any of these as a zero price or evidence of a sale.
 
+If the game updates while oath.tools is open, it can still recognize known item bases without applying old modifier tiers automatically. Restart oath.tools once the game update finishes to load the new tables.
+
 ## Search from scratch
 
 Press **Ctrl+Shift+F** or open **Item search** from Market or the tray. Filters and live listings appear side by side. Adding a stat group expands a compact price check in place. **Compact view** keeps the current filters. Compact Price Check hides when the game regains focus. Wide Search, Market and Ladder stay open until you close them. Switch back from the game using the oath.tools icon on the Windows taskbar. Its previews identify Item Search and the active Market or Ladder tab.
