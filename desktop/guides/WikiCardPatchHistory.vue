@@ -1,5 +1,6 @@
 <script setup>
 import PatchValues from './PatchValues.vue';
+import CraftKeywords from './CraftKeywords.vue';
 import { computed } from 'vue';
 import { locale } from '../locale';
 import { translate } from './catalog.mjs';
@@ -10,6 +11,7 @@ const props = defineProps({
   entry: { type: Object, required: true },
   history: { type: Array, required: true },
 });
+defineEmits(['read']);
 const msg = (line) => translate(line, locale.value);
 const flags = {
   Effectiveness: 'Weapon damage multiplier|Множитель урона оружия|武器伤害倍率|무기 피해 배율',
@@ -54,7 +56,20 @@ const version = ({ build, hotfix }) =>
           :key="row.file + ':' + row.field"
           :class="patchArchiveImpact(row, group)"
         >
-          <dt>{{ msg(flags[row.field] || row.field) }}</dt>
+          <dt>
+            <CraftKeywords
+              v-if="
+                row.table === 'skills' &&
+                row.file === 'skills.json' &&
+                row.field === 'Effectiveness'
+              "
+              :text="msg(flags[row.field])"
+              :current="entry"
+              exact
+              @read="$emit('read', $event)"
+            />
+            <template v-else>{{ msg(flags[row.field] || row.field) }}</template>
+          </dt>
           <dd><PatchValues :before="row.before" :after="row.after" /></dd>
         </div>
       </dl>

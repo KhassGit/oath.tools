@@ -1091,6 +1091,7 @@ function dismissNav(event) {
                 v-if="cardHistory.length"
                 :entry="article"
                 :history="cardHistory"
+                @read="follow"
               />
             </template>
           </GameEntry>
