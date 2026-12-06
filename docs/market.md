@@ -61,9 +61,3 @@ Personal stats and the HUD value positive pouch receipts in Rivenstones using th
 If a quote is missing, keep the native currency amount and check Market again after it refreshes. The HUD's exchange rates describe offers, not completed trades.
 
 **HUD** in the top bar controls the persistent, click-through in-game panel. Ctrl+Shift+H toggles it without opening Market or taking keyboard focus. Change the binding in Settings. The HUD uses confirmed currency pickups in Rift maps. Its hourly rate uses time spent in those maps. The wallet view includes all recorded credits, including sales. Income from sources that only produce a wallet change cannot be attributed to map loot. [HUD settings](hud-settings.png).
-
-## Market Wayback
-
-Open **Market → Market Wayback** and select an observation time in UTC from the league shown above the table. Both the observation and original listing timestamps use UTC in this archive; live Market keeps using the player’s local time. The archive stores individual asks from the same verified public API capture as the price chart, but not seller names, friend codes, listing IDs, exact mods or raw items. Prices are total per lot in the original currencies. The archived table cannot be used to contact anyone or purchase anything.
-
-The selectable feed shows Latest, then at most one successful observation per UTC hour for the most recent 48 hours, then the last available observation per older UTC date for up to 30 UTC days total. Missing dates and hours are not backfilled. The app downloads only the observation selected, never the full archive. It starts when collection is deployed. Older chart points contain only aggregates, so individual historical asks cannot be reconstructed. Source caps and omitted invalid or unpriced rows are labeled as partial. No comparison turns disappearance into proof of a sale. The 30-day limit controls the active feed; Git keeps its ordinary revision history.
