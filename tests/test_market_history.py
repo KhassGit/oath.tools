@@ -1,10 +1,12 @@
 """Protect the published history against transient pages and partial updates."""
 
+import datetime as dt
 import gzip
 import json
 import sys
 import tempfile
 import unittest
+from email.utils import format_datetime
 from io import BytesIO
 from pathlib import Path
 from unittest.mock import call, patch
@@ -129,6 +131,125 @@ class MarketHistory(unittest.TestCase):
         self.fetch.side_effect = [stale, page(OLD), stale]
         history.record(self.folder, LEAGUE)
         self.assertEqual(file.read_bytes(), previous)
+
+    def test_scheduled_probe_skips_next_attempt_and_unchanged_generation(self):
+        started = dt.datetime.fromisoformat(NEW)
+        self.fetch.side_effect = [index(), page()]
+        self.assertEqual(history.collect_scheduled(self.folder, LEAGUE, started), 0)
+        self.assertEqual(self.fetch.call_count, 2)
+        original = (self.folder / "history.json").read_bytes()
+        self.fetch.reset_mock()
+        self.assertEqual(
+            history.collect_scheduled(
+                self.folder, LEAGUE, started + dt.timedelta(minutes=4, seconds=59)
+            ),
+            0,
+        )
+        self.fetch.assert_not_called()
+        self.fetch.side_effect = [index()]
+        self.assertEqual(
+            history.collect_scheduled(
+                self.folder, LEAGUE, started + dt.timedelta(minutes=5)
+            ),
+            0,
+        )
+        self.fetch.assert_called_once_with(f"market/{LEAGUE}/index.json")
+        self.assertEqual((self.folder / "history.json").read_bytes(), original)
+        self.assertEqual(
+            json.loads((self.folder / history.STATE_FILE).read_bytes())["status"],
+            "unchanged",
+        )
+
+    def test_429_cooldown_survives_next_job_and_preserves_every_quote_file(self):
+        started = dt.datetime.fromisoformat(NEW)
+        initial = index(OLD, files=[])
+        self.fetch.side_effect = [initial, initial]
+        history.record(self.folder, LEAGUE)
+        before = {p: p.read_bytes() for p in self.folder.rglob("*") if p.is_file()}
+        self.fetch.side_effect = HTTPError(
+            "https://example.test/market",
+            429,
+            "rate limit",
+            {"Retry-After": "1200"},
+            None,
+        )
+        self.assertEqual(
+            history.collect_scheduled(self.folder, LEAGUE, started),
+            history.SOURCE_TEMP_FAILURE,
+        )
+        self.assertEqual({p: p.read_bytes() for p in before}, before)
+        self.sleep.assert_not_called()
+        self.fetch.reset_mock()
+        self.assertEqual(
+            history.collect_scheduled(
+                self.folder, LEAGUE, started + dt.timedelta(minutes=15)
+            ),
+            0,
+        )
+        self.fetch.assert_not_called()
+        self.fetch.side_effect = [index(files=[])]
+        self.assertEqual(
+            history.collect_scheduled(
+                self.folder, LEAGUE, started + dt.timedelta(minutes=20)
+            ),
+            0,
+        )
+        self.fetch.assert_called_once_with(f"market/{LEAGUE}/index.json")
+        self.assertEqual(
+            json.loads((self.folder / "history.json").read_bytes())["2026-12-05"][
+                "time"
+            ],
+            NEW,
+        )
+
+    def test_scheduled_rollover_records_failure_only_and_never_retries_in_the_slot(
+        self,
+    ):
+        self.fetch.side_effect = [index(), page(OLD)]
+        self.assertEqual(
+            history.collect_scheduled(
+                self.folder, LEAGUE, dt.datetime.fromisoformat(NEW)
+            ),
+            history.SOURCE_TEMP_FAILURE,
+        )
+        self.assertEqual(
+            list(self.folder.iterdir()), [self.folder / history.STATE_FILE]
+        )
+        self.assertEqual(self.fetch.call_count, 2)
+        self.sleep.assert_not_called()
+
+    def test_retry_after_date_is_respected_and_malformed_policy_falls_back(self):
+        started = dt.datetime.fromisoformat(NEW)
+        until = started + dt.timedelta(minutes=35)
+        date_error = HTTPError(
+            "https://example.test/market",
+            503,
+            "busy",
+            {"Retry-After": format_datetime(until)},
+            None,
+        )
+        self.assertEqual(history.retry_not_before(date_error, started), until)
+        bad = HTTPError(
+            "https://example.test/market",
+            429,
+            "busy",
+            {"Retry-After": "bad date"},
+            None,
+        )
+        self.assertEqual(
+            history.retry_not_before(bad, started), started + dt.timedelta(minutes=15)
+        )
+
+    def test_scheduled_future_index_cannot_advance_history(self):
+        self.fetch.side_effect = [index("2099-12-05T05:35:00+00:00")]
+        self.assertEqual(
+            history.collect_scheduled(
+                self.folder, LEAGUE, dt.datetime.fromisoformat(NEW)
+            ),
+            history.SOURCE_TEMP_FAILURE,
+        )
+        self.assertFalse((self.folder / "history.json").exists())
+        self.fetch.assert_called_once_with(f"market/{LEAGUE}/index.json")
 
     def test_transport_reads_all_supported_http_encodings(self):
         raw = json.dumps(index()).encode()
