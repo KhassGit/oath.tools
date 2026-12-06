@@ -464,6 +464,11 @@ Object.assign(messages, {
     zh: '正在检查市场 → 购买…',
     ko: 'Market → Buy 확인 중…',
   },
+  'Not sent to the game:': {
+    ru: 'Не передано в игру:',
+    zh: '未发送到游戏：',
+    ko: '게임에 전송하지 않은 조건:',
+  },
   'Supported filters filled. Review them and click Search in the game.': {
     ru: 'Перенесены только поддерживаемые условия. Проверь их и нажми Search в игре.',
     zh: '仅填写了受支持的条件，请确认后在游戏中点击搜索。',

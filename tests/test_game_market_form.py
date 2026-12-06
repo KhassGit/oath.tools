@@ -28,6 +28,48 @@ BUY = [
 ]
 
 
+MODS_PLACEHOLDER = "Mods, e.g. Life 60+, Sockets 4+"
+# Windows OCR of the user's Patch 103 screenshot, while base suggestions are
+# visible. The menu inserts a 39 px row above rarity but below the Name input.
+AFTER_BASE = [
+    row("SETTLER WAGON", [56, 159], [104, 104]),
+    row("MARKET", 263, 146),
+    row("BUY", 105, 213),
+    row("Oathkeeper Plate", [91, 179], [275, 275]),
+    row("Core Touched Oathkeeper Plate", 459, 316),
+    row("Any rarity", [91, 124], [355, 354]),
+    row(MODS_PLACEHOLDER, 92, 472),
+    row("Max level", 92, 509),
+    row("Min gold", 216, 508),
+    row("Clear", 466, 507),
+    row("Seorch", 540, 508),
+    row("Save search", 91, 548),
+]
+
+
+def patched_buy(*, name="", mods="", dropdown=False):
+    lines = []
+    for r in AFTER_BASE:
+        text, x, y = (r[key] for key in ("text", "x", "y"))
+        first_y = y[0] if isinstance(y, list) else y
+        if not dropdown and text == "Core Touched Oathkeeper Plate":
+            continue
+        if not dropdown and first_y >= 355:
+            y = [v - 39 for v in y] if isinstance(y, list) else y - 39
+        lines.append(
+            row(
+                (name or "Name or base")
+                if text == "Oathkeeper Plate"
+                else (mods or MODS_PLACEHOLDER)
+                if text == MODS_PLACEHOLDER
+                else text,
+                x,
+                y,
+            )
+        )
+    return lines
+
+
 class NativeMarketTests(unittest.TestCase):
     def test_only_anchored_buy_controls_and_scale(self):
         for factor in (0.75, 1, 1.5):
@@ -40,7 +82,9 @@ class NativeMarketTests(unittest.TestCase):
                 )
 
             lines = [row(r["text"], scale(r["x"]), scale(r["y"])) for r in BUY]
-            self.assertEqual(set(market_fields(lines)), {"name", "mods", "search"})
+            self.assertEqual(
+                set(market_fields(lines)), {"name", "mods", "clear", "search"}
+            )
         for anchor in (
             "BUY",
             "MARKET",
@@ -176,6 +220,100 @@ class NativeMarketTests(unittest.TestCase):
             (False, False),
         )
         self.assertNotIn("Search", clicks)
+
+    def test_reported_open_autocomplete_still_recognizes_exact_name_and_mods(self):
+        fields = market_fields(AFTER_BASE)
+        self.assertEqual(fields["name"], ("Oathkeeper Plate", 91, 275))
+        self.assertEqual(fields["mods"], (MODS_PLACEHOLDER, 92, 472))
+        self.assertEqual(fields["clear"], ("Clear", 466, 507))
+        self.assertEqual(fields["search"], ("Search", 540, 508))
+
+    def test_reset_refocus_fill_and_click_once_with_base_suggestions_open(self):
+        for mods in (
+            "Life 60+",
+            "Fire Resistance T1",
+            "Level of all Skill Gems, Life 60+, Fire Resistance T1",
+        ):
+            with self.subTest(mods=mods):
+                self._assert_form_roundtrip(mods)
+        self._assert_form_roundtrip("Life 60+", submit=False)
+        self._assert_form_roundtrip("Life 60+", lost_mods=True)
+
+    def _assert_form_roundtrip(self, mods, *, submit=True, lost_mods=False):
+        name = "Oathkeeper Plate"
+        state = {"name": name, "mods": "Life 80+", "dropdown": True}
+        clicks = []
+        typed = []
+
+        def click(field):
+            clicks.append(field)
+            if field[0] == "Clear":
+                state.update(name="", mods="", dropdown=False)
+            return True
+
+        def replace(text):
+            typed.append(text)
+            if clicks[-1][0] == MODS_PLACEHOLDER:
+                state["mods"] = text.replace("T1", "Tl")
+            elif clicks[-1][0] == "Name or base":
+                state.update(name=text, dropdown=True)
+                if lost_mods:
+                    state["mods"] = "Life 50+"
+            else:
+                self.fail("Only verified text fields receive input")
+            return True
+
+        result = fill_reviewed_form(
+            [("mods", mods), ("name", name)],
+            lambda: market_fields(patched_buy(**state)),
+            click,
+            replace,
+            submit=submit,
+            reset=True,
+        )
+        expected_clicks = [
+            ("Clear", 466, 507),
+            (MODS_PLACEHOLDER, 92, 433),
+            ("Name or base", 91, 275),
+        ]
+        if submit and not lost_mods:
+            expected_clicks.append(("Search", 540, 508))
+        self.assertEqual(result, (not lost_mods, submit and not lost_mods))
+        self.assertEqual(typed, [mods, name])
+        self.assertEqual(clicks, expected_clicks)
+
+    def test_clear_requires_unique_verified_row_and_empty_readback(self):
+        for rows in (
+            [r for r in AFTER_BASE if r["text"] != "Clear"],
+            [*AFTER_BASE, row("Clear", 480, 507)],
+            [r for r in AFTER_BASE if r["text"] != "Seorch"],
+        ):
+
+            def forbidden(_):
+                self.fail("Ambiguous Clear must not receive input")
+
+            self.assertEqual(
+                fill_reviewed_form(
+                    [("mods", "Life 60+"), ("name", "Oathkeeper Plate")],
+                    lambda rows=rows: market_fields(rows),
+                    forbidden,
+                    forbidden,
+                    reset=True,
+                ),
+                (False, False),
+            )
+        clicked = []
+        self.assertEqual(
+            fill_reviewed_form(
+                [("mods", "Life 60+"), ("name", "Oathkeeper Plate")],
+                lambda: market_fields(AFTER_BASE),
+                lambda field: (clicked.append(field[0]), True)[1],
+                forbidden,
+                reset=True,
+            ),
+            (False, False),
+        )
+        self.assertEqual(clicked, ["Clear"])
 
     def test_fill_only_never_submits_broader_search(self):
         fields = market_fields(BUY)

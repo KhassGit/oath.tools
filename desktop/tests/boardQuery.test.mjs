@@ -76,3 +76,23 @@ test('adapts required count and bounded scalar and socket filters without claimi
   assert.ok(r.unsupported.some((s) => s.includes('Life range') && s.includes('80')));
   assert.ok(r.unsupported.includes('COUNT: Life, Fire'));
 });
+
+test('never substitutes an unverified Armour minimum or T0 roll with a similar native term', () => {
+  const { terms, unsupported } = buildBoardQuery({
+    statGroups: [
+      and(
+        rule('Armour', ['armour_local_small'], { min: 335 }),
+        rule('Riven Armour', ['riven95_armour_local_small'], {
+          min: 335,
+          tier: 0,
+          exactTier: true,
+        }),
+        rule('Fire Resistance', ['fire_res'], { min: 29 }),
+      ),
+    ],
+  });
+  assert.deepEqual(terms, ['Fire Resistance 29+']);
+  assert.equal(unsupported.length, 2);
+  assert.match(unsupported[0], /^Armour .*335$/);
+  assert.match(unsupported[1], /^Riven Armour .*335.*T0$/);
+});
