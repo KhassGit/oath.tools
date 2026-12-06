@@ -121,9 +121,9 @@ function columnValue(r, k) {
 }
 </script>
 <template>
-  <div class="loot-value" :title="description">
+  <div class="loot-value" :class="{ 'loot-value-compact': compact }" :title="description">
     <span>{{ tr('Loot · last hour', 'Добыча за час') }}</span>
-    <strong
+    <strong :class="{ 'hud-money-chip': compact }"
       >{{ stats.converted ? '≈ ' : '' }}{{ fmt(stats.hour) }}
       <img :src="coinIcon('rivenstone')" alt="Rivenstone"
     /></strong>
@@ -241,6 +241,19 @@ function columnValue(r, k) {
   border-inline-start: 2px solid #91cbbb;
   padding-inline: 0.5em;
   font-variant-numeric: tabular-nums;
+}
+.loot-value-compact {
+  gap: 4px 6px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 2px;
+  background: #192a33;
+}
+.loot-value-compact .hud-money-chip img {
+  order: -1;
+  width: 1em;
+  height: 1em;
+  flex: none;
 }
 .loot-value strong {
   display: inline-flex;

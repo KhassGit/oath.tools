@@ -1,5 +1,17 @@
 import { compareRuptureProgress } from './ladderProgress.mjs';
 
+// Use the full filtered cohort, before sorting or pagination.
+export function summarizeClasses(heroes, classes) {
+  const counts = new Map();
+  for (const hero of heroes) counts.set(hero.class, (counts.get(hero.class) ?? 0) + 1);
+  return classes
+    .map((id) => {
+      const count = counts.get(id) ?? 0;
+      return { id, count, share: heroes.length ? (100 * count) / heroes.length : null };
+    })
+    .sort((a, b) => b.count - a.count);
+}
+
 export function summarizeLadder(heroes) {
   const summary = { ranked: 0, deepest: null, guardianDps: null, simDps: null, ehp: null };
   const leaders = { guardianDps: null, simDps: null, ehp: null };

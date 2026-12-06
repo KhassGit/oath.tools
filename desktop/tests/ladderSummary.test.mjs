@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { summarizeLadder } from '../ladderSummary.mjs';
+import { summarizeClasses, summarizeLadder } from '../ladderSummary.mjs';
 
 test('league summary counts completions and finds independent maxima for known metrics', () => {
   const deepest = { rank: 6, rupture_level: 200, riven_tier: 75, sim_dps: 12, ehp: 9 };
@@ -35,4 +35,24 @@ test('missing estimates stay unavailable for a different league or an archive', 
     leaders: { guardianDps: null, simDps: null, ehp: null },
   });
   assert.equal(summarizeLadder([]).deepest, null);
+});
+
+test('class percentages use the complete matching cohort and keep absent classes selectable', () => {
+  const classes = ['Mage', 'Warrior', 'Ranger'];
+  const matching = [
+    { class: 'Warrior' },
+    { class: 'Mage' },
+    { class: 'Warrior' },
+    { class: 'Warrior' },
+  ];
+  assert.deepEqual(summarizeClasses(matching, classes), [
+    { id: 'Warrior', count: 3, share: 75 },
+    { id: 'Mage', count: 1, share: 25 },
+    { id: 'Ranger', count: 0, share: 0 },
+  ]);
+  assert.deepEqual(summarizeClasses([], classes), [
+    { id: 'Mage', count: 0, share: null },
+    { id: 'Warrior', count: 0, share: null },
+    { id: 'Ranger', count: 0, share: null },
+  ]);
 });

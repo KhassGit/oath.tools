@@ -1151,21 +1151,23 @@ onMounted(() => {
           <template #actions>
             <button
               v-if="uniquePages.has(detail[1])"
-              class="wearers"
+              class="market-item-action"
+              :title="name(detail)"
               @click="openCurrencyRecipe(uniquePages.get(detail[1]))"
             >
-              {{ name(detail) }} · Wiki ↗
+              {{ t('Предмет в Вики') }} ↗
             </button>
             <button
               v-if="baseArticles.has(detail[0])"
-              class="wearers"
+              class="market-item-action"
+              :title="baseArticles.get(detail[0]).title"
               @click="openCurrencyRecipe(baseArticles.get(detail[0]))"
             >
-              {{ baseArticles.get(detail[0]).title }} · Wiki ↗
+              {{ t('База в Вики') }} ↗
             </button>
             <button
               v-if="detail[1] && !selectedLeague.private"
-              class="wearers"
+              class="market-item-action"
               @click="goLadder(detail[1])"
             >
               {{ t('Кто носит') }} →
@@ -2122,8 +2124,7 @@ aside button {
 .lotlist tr:focus {
   outline: 1px solid #73c8b3;
 }
-header .tab,
-.wearers {
+header .tab {
   font-size: 13px;
   padding: 5px 12px;
   border-radius: 5px;
@@ -2135,8 +2136,20 @@ header .tab[aria-pressed='true'] {
   background: #294a49;
   color: #a6ebd8;
 }
-.wearers {
-  margin-bottom: 8px;
+.market-item-action {
+  margin: 0;
+  padding: 3px 7px;
+  border: 1px solid #405664;
+  background: #223541;
+  color: #b7d7e4;
+  font-size: 0.83em;
+  line-height: 1.25;
+}
+.market-item-action:hover,
+.market-item-action:focus-visible {
+  border-color: #83b9b1;
+  background: #29444b;
+  color: #d8f3ec;
 }
 @media (max-width: 800px) {
   .economy {

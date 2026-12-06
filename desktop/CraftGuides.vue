@@ -929,27 +929,47 @@ function dismissNav(event) {
       </section>
     </aside>
     <section ref="content" class="guide-content" tabindex="-1">
-      <p v-if="wikiStatus.publicPassives" class="wiki-data-meta" role="status">
-        <strong>{{ msg('Passive data|Данные пассивок|天赋数据|패시브 데이터') }}</strong>
-        · {{ msg('Patch|Патч|补丁|패치') }} {{ wikiStatus.publicPassives.build
-        }}<template v-if="wikiStatus.publicPassives.hotfix">
-          {{ msg('Hotfix|Хотфикс|热修复|핫픽스') }} {{ wikiStatus.publicPassives.hotfix }}</template
+      <div
+        v-if="wikiStatus.publicPassives || !wikiStatus.verified"
+        class="wiki-data-status"
+        role="status"
+      >
+        <p v-if="wikiStatus.publicPassives" class="wiki-data-meta">
+          <strong>{{ msg('Passive data|Данные пассивок|天赋数据|패시브 데이터') }}</strong>
+          <span>
+            {{ msg('Patch|Патч|补丁|패치') }} {{ wikiStatus.publicPassives.build
+            }}<template v-if="wikiStatus.publicPassives.hotfix">
+              · {{ msg('Hotfix|Хотфикс|热修复|핫픽스') }}
+              {{ wikiStatus.publicPassives.hotfix }}</template
+            >
+          </span>
+          <span>Broken Oath API</span>
+          <span v-if="wikiStatus.publicPassives.channelSnapshot">
+            {{ msg('Wiki snapshot|Снимок вики|百科快照|위키 스냅샷') }}
+          </span>
+          <span v-if="wikiStatus.publicPassives.bundled">
+            {{ msg('Bundled copy|Встроенная копия|内置副本|내장 사본') }}
+          </span>
+          <span v-else-if="wikiStatus.publicPassives.cached">
+            {{ msg('Saved copy|Сохранённая копия|缓存副本|저장된 사본') }}
+          </span>
+        </p>
+        <span
+          v-if="!wikiStatus.verified"
+          class="wiki-formula-warning"
+          :title="
+            msg(
+              'Estimates may use older game rules.|Оценки могут использовать прежние правила игры.|估算值可能使用旧版规则。|추정값에 이전 게임 규칙이 사용될 수 있습니다.',
+            )
+          "
         >
-        · Broken Oath API<template v-if="wikiStatus.publicPassives.channelSnapshot">
-          · {{ msg('Wiki snapshot|Снимок вики|百科快照|위키 스냅샷') }}</template
-        ><template v-if="wikiStatus.publicPassives.bundled">
-          · {{ msg('Bundled copy|Встроенная копия|内置副本|내장 사본') }}</template
-        ><template v-else-if="wikiStatus.publicPassives.cached">
-          · {{ msg('Saved copy|Сохранённая копия|缓存副本|저장된 사본') }}</template
-        >
-      </p>
-      <p v-if="!wikiStatus.verified" class="wiki-formula-warning" role="status">
-        {{
-          msg(
-            'Drop formulas are unverified for this installation. Estimates may use older rules.|Формулы дропа для этой установки не проверены. Оценки могут использовать прежние правила.|此安装的掉落公式未经验证；估算值可能使用旧版规则。|이 설치의 드롭 공식은 검증되지 않았으며, 추정값에 이전 규칙이 사용될 수 있습니다.',
-          )
-        }}
-      </p>
+          {{
+            msg(
+              'Drop formulas unverified|Формулы дропа не проверены|掉落公式未验证|드롭 공식 미검증',
+            )
+          }}
+        </span>
+      </div>
       <label class="library-search"
         ><span aria-hidden="true">⌕</span
         ><input
@@ -1762,15 +1782,32 @@ function dismissNav(event) {
   min-width: 0;
 }
 
-.wiki-data-meta,
-.wiki-formula-warning {
-  margin: 0 0 8px;
+.wiki-data-status,
+.wiki-data-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
   font-size: 12px;
 }
+.wiki-data-status {
+  margin-bottom: 8px;
+}
 .wiki-data-meta {
+  margin: 0;
   color: #b0c7d5;
 }
+.wiki-data-meta > span + span::before {
+  margin-inline-end: 8px;
+  color: #7792a2;
+  content: '·';
+}
 .wiki-formula-warning {
+  padding: 2px 6px;
+  border: 1px solid #554633;
+  border-radius: 4px;
+  background: #30291f;
   color: #e8c996;
 }
 .patch-data-status {

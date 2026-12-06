@@ -78,16 +78,26 @@ const other = (r) =>
       }}
     </h3>
     <template v-if="unique && index">
-      <p>
-        {{ wearers.length }} / {{ index.covered }} · {{ selectedLeague.name }} ·
-        {{ localTime(index.time, locale) }}
-      </p>
-      <button v-for="[id, n] in top" :key="id" @click="$emit('builds', { skill: id, unique })">
-        <EntryArt v-if="gems.has('active/' + id)" :entry="gems.get('active/' + id)" />{{
-          gems.get('active/' + id)?.name || id
-        }}
-        · {{ n }} →
-      </button>
+      <div class="wearer-meta">
+        <b :title="ru ? 'Совпадения / загруженные билды' : 'Matches / indexed builds'">
+          {{ wearers.length }} / {{ index.covered }}
+        </b>
+        <span>{{ selectedLeague.name }}</span>
+        <time :datetime="index.time" :title="index.time">{{ localTime(index.time, locale) }}</time>
+      </div>
+      <div v-if="top.length" class="wearer-skills">
+        <button
+          v-for="[id, n] in top"
+          :key="id"
+          type="button"
+          @click="$emit('builds', { skill: id, unique })"
+        >
+          <EntryArt v-if="gems.has('active/' + id)" :entry="gems.get('active/' + id)" />
+          <span>{{ gems.get('active/' + id)?.name || id }}</span>
+          <b class="wearer-count">{{ n }}</b>
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
     </template>
     <template v-else-if="!unique && meta">
       <small
@@ -144,6 +154,43 @@ const other = (r) =>
   justify-content: space-between;
   gap: 8px;
   margin-top: 4px;
+}
+.wearer-meta,
+.wearer-skills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.wearer-meta {
+  color: #afc2cc;
+  font-size: 0.9em;
+}
+.wearer-meta b,
+.wearer-count {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #2b414c;
+  color: #cdeae7;
+  font-variant-numeric: tabular-nums;
+}
+.wearer-meta time {
+  color: #9db4c2;
+}
+.wearer-skills {
+  margin-top: 6px;
+}
+.wearer-skills button {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #3c5664;
+}
+.wearer-skills button span {
+  overflow-wrap: anywhere;
+}
+.wearer-skills button:hover,
+.wearer-skills button:focus-visible {
+  border-color: #82b8af;
 }
 .usage small {
   color: #aec2cf;

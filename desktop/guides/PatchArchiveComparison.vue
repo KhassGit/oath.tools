@@ -16,15 +16,13 @@ const props = defineProps({
 defineEmits(['read']);
 const msg = (line) => translate(line, locale.value);
 const query = ref(''),
-  limit = ref(6),
-  copied = ref('');
+  limit = ref(6);
 watch(query, () => (limit.value = 6));
 watch(
   () => props.snapshot,
   () => {
     query.value = '';
     limit.value = 6;
-    copied.value = '';
   },
 );
 const tables = {
@@ -70,20 +68,11 @@ const rows = computed(() =>
 const noSeparateHotfix = computed(
   () => props.snapshot.from.hotfix === null || props.snapshot.to.hotfix === null,
 );
-const sources = computed(() => [...new Set(props.snapshot.changes.map((row) => row.file))]);
 const version = ({ build, hotfix }) =>
   msg('Build|Сборка|构建版本|빌드') +
   ' ' +
   build +
   (hotfix === null ? '' : ' · ' + msg('Hotfix|Хотфикс|热修复|핫픽스') + ' ' + hotfix);
-async function copySource(url) {
-  try {
-    await navigator.clipboard.writeText(url);
-    copied.value = url;
-  } catch {
-    copied.value = '';
-  }
-}
 </script>
 
 <template>
@@ -207,22 +196,6 @@ async function copySource(url) {
     <button v-if="rows.length > limit" type="button" class="archive-more" @click="limit += 12">
       {{ msg('Show more|Показать ещё|显示更多|더 보기') }} ({{ rows.length - limit }})
     </button>
-    <details v-if="sources.length" class="archive-sources">
-      <summary>{{ msg('Official files|Официальные файлы|官方文件|공식 파일') }}</summary>
-      <template v-for="side in [snapshot.from, snapshot.to]" :key="side.build + ':' + side.hotfix">
-        <p>{{ version(side) }}</p>
-        <div v-for="file in sources" :key="file" class="archive-link">
-          <code>{{ side.url + file }}</code>
-          <button type="button" @click="copySource(side.url + file)">
-            {{
-              copied === side.url + file
-                ? msg('Copied|Скопировано|已复制|복사됨')
-                : msg('Copy URL|Копировать ссылку|复制链接|주소 복사')
-            }}
-          </button>
-        </div>
-      </template>
-    </details>
   </section>
 </template>
 
@@ -241,8 +214,7 @@ async function copySource(url) {
   margin: 0 0 8px;
   font-size: 15px;
 }
-.patch-source,
-.archive-sources {
+.patch-source {
   color: #b0c7d5;
   font-size: 12px;
 }
@@ -303,26 +275,12 @@ async function copySource(url) {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.archive-more,
-.archive-link button {
+.archive-more {
   margin-block: 8px 0;
   border: 1px solid #48616e;
   background: #182b3a;
   color: #d7fff1;
   border-radius: 5px;
   padding: 4px 8px;
-}
-.archive-sources {
-  margin-block: 8px 0;
-}
-.archive-sources summary {
-  cursor: pointer;
-}
-.archive-link code {
-  user-select: all;
-  overflow-wrap: anywhere;
-}
-.archive-link button {
-  margin-inline-start: 4px;
 }
 </style>

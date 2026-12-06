@@ -13,6 +13,7 @@ const items = new Map(catalogue.uniques.map((item) => [item.id, item]));
 const bases = new Map(catalogue.bases.map((item) => [item.id, item]));
 const item = computed(() => items.get(props.uid));
 const baseLines = computed(() => baseProperties(item.value?.base, locale.value));
+const implicits = computed(() => bases.get(item.value?.base)?.implicit || []);
 const mods = computed(() => (item.value?.lines || []).filter(hasDisplayableUniqueMod));
 function roll(line) {
   const ranges = [];
@@ -27,33 +28,35 @@ function roll(line) {
       <ItemArtwork :src="itemIcon(item.base, item.id)" :alt="item.name" />
     </div>
     <div class="facts-body">
-      <template v-if="baseLines.length">
-        <h3>{{ locale === 'ru' ? 'Базовые характеристики' : 'Base stats' }}</h3>
-        <ul class="implicit">
+      <div v-if="baseLines.length || implicits.length || mods.length" class="item-tooltip">
+        <ul
+          v-if="baseLines.length"
+          class="tooltip-base"
+          :aria-label="locale === 'ru' ? 'Базовые характеристики' : 'Base stats'"
+        >
           <li v-for="line in baseLines" :key="line">{{ line }}</li>
         </ul>
-      </template>
-      <template v-if="bases.get(item.base)?.implicit?.length">
-        <h3>{{ locale === 'ru' ? 'Свойства базы' : 'Base implicits' }}</h3>
-        <ul class="implicit">
-          <li v-for="line in bases.get(item.base).implicit" :key="line">{{ line }}</li>
+        <ul
+          v-if="implicits.length"
+          class="implicit"
+          :aria-label="locale === 'ru' ? 'Свойства базы' : 'Base implicits'"
+        >
+          <li v-for="line in implicits" :key="line">{{ line }}</li>
         </ul>
-      </template>
-      <h3 v-if="mods.length">{{ locale === 'ru' ? 'Уникальные свойства' : 'Unique modifiers' }}</h3>
-      <div v-if="mods.length" class="roll-table">
-        <div class="roll-head">
-          <span>{{ locale === 'ru' ? 'Модификатор' : 'Modifier' }}</span><span>{{
-            locale === 'ru' ? 'Разброс' : 'Roll range'
-          }}</span>
+        <div v-if="mods.length" class="roll-table">
+          <div class="roll-head">
+            <span>{{ locale === 'ru' ? 'Уникальные свойства' : 'Unique modifiers' }}</span>
+            <span>{{ locale === 'ru' ? 'Разброс' : 'Roll range' }}</span>
+          </div>
+          <ul class="readable-mods">
+            <li v-for="(line, index) in mods" :key="index">
+              <span>{{ formatUniqueMod(line) }}</span><AffixBadge kind="Unique" /><span
+                class="roll-value"
+                >{{ roll(line) }}</span
+              >
+            </li>
+          </ul>
         </div>
-        <ul class="readable-mods">
-          <li v-for="(line, index) in mods" :key="index">
-            <span>{{ formatUniqueMod(line) }}</span><AffixBadge kind="Unique" /><span
-              class="roll-value"
-              >{{ roll(line) }}</span
-            >
-          </li>
-        </ul>
       </div>
       <p v-if="uid === 'halo_of_the_restless_saint'" role="note">
         {{
@@ -96,18 +99,26 @@ function roll(line) {
   container-type: inline-size;
   min-width: 0;
 }
-.facts-body > h3:first-child {
-  margin-top: 0;
+.item-tooltip {
+  border: 1px solid #49545a;
+  border-radius: 6px;
+  background: #192630;
 }
-.unique-facts h3 {
-  margin: 14px 0 6px;
-  font-size: 1em;
-}
-.unique-facts .implicit {
+.tooltip-base,
+.implicit {
   list-style: none;
-  padding: 0;
+  padding: 7px 10px;
   margin: 0;
-  color: #98c3ee;
+  overflow-wrap: anywhere;
+}
+.tooltip-base {
+  color: #bdcbd3;
+}
+.implicit {
+  color: #9dc9ef;
+}
+.item-tooltip > * + * {
+  border-block-start: 1px solid #3c4b56;
 }
 .roll-table {
   display: grid;
