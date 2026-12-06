@@ -4,6 +4,7 @@ const token = /^[a-z0-9_][a-z0-9_.:-]{0,159}$/i;
 const league = /^[a-z0-9]+-(?:sc|hc)-(?:trade|ssf)$/;
 const hero = /^[a-f0-9]{16}$/;
 const ladderRevision = /^[a-f0-9]{40}$/;
+const captureTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/;
 const marketCapture = /^\d{8}T\d{12}Z$/;
 const rarity = /^(Normal|Magic|Rare|Unique|Primal)$/;
 const mode = /^(database|forge|cube)$/;
@@ -12,7 +13,7 @@ const routes = {
   home: {},
   guides: { mode, category: token, group: token, id: token, family: token, grip: token },
   market: { ...filters, league, view: token, coin: token, snapshot: marketCapture },
-  ladder: { league, hero, snapshot: ladderRevision },
+  ladder: { league, hero, snapshot: ladderRevision, time: captureTime },
   search: { ...filters, league },
 };
 
@@ -32,6 +33,7 @@ function validRoute(section, entries) {
   }
   if (route.unique && !route.base) return null;
   if (route.snapshot && !route.league) return null;
+  if (route.time && (!route.snapshot || !Number.isFinite(Date.parse(route.time)))) return null;
   return route;
 }
 
