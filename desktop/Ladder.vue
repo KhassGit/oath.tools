@@ -1615,7 +1615,9 @@ function shortStamp(value) {
           </button>
         </div>
         <p v-if="archiveProfileLoading" class="snapshot-note" role="status">
-          {{ locale === 'ru' ? 'Загружаем полный архивный билд…' : 'Loading the full saved build…' }}
+          {{
+            locale === 'ru' ? 'Загружаем полный архивный билд…' : 'Loading the full saved build…'
+          }}
         </p>
         <p v-else-if="viewingArchive && buildError" class="snapshot-note" role="status">
           {{
