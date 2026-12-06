@@ -482,6 +482,44 @@ Forge Potential 41 / 41"""
         self.assertEqual(corrected[4], ["218% increased Physical Damage"])
         self.assertIsNone(parse("Mamushk Knuckles\nVoidfsts · Unique"))
 
+    def test_dwarven_rune_usage_footer_keeps_modifiers(self):
+        from unittest.mock import patch
+
+        import service
+
+        text = (
+            Path(__file__).parent / "fixtures" / "graniteoath-dwarven-rune.txt"
+        ).read_text(encoding="utf-8")
+        result = parse(text)
+        self.assertEqual(result[:3], ("dwarven_rune", "", "Rare"))
+        self.assertEqual(result[5], ["+12 to maximum Life"])
+        with patch.object(service, "emit") as send:
+            service.item(*result)
+        expected = {
+            "X% increased Spell Damage": ["12"],
+            "X% increased Evasion Rating": ["11"],
+            "X% increased Movement Speed": ["3"],
+            "+X to Strength": ["10"],
+        }
+        payload = send.call_args.kwargs
+        self.assertEqual(payload["rolls"], expected)
+        self.assertTrue(all(payload["mods"].get(label) for label in expected))
+
+        # Unrecognized, genuinely additional blocks still force identity-only.
+        unknown = text.replace(text.splitlines()[-1], "+50 to Dexterity")
+        diagnostics = {}
+        result = parse_item(
+            unknown,
+            p.BASE,
+            p.UNIQUE,
+            BASE_IMPLICITS,
+            BASE_FILTERS,
+            base_types=BASE_TYPES,
+            diagnostics=diagnostics,
+        )
+        self.assertEqual(result[4:6], ([], []))
+        self.assertTrue(diagnostics["identity_only"])
+
     def test_invalid_export(self):
         for text in ("", "copied chat", "Title\nUnknown · Rare Chest", "x" * 32769):
             self.assertIsNone(parse(text))

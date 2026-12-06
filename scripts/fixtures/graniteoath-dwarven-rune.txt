@@ -1,0 +1,11 @@
+Graniteoath Dwarven Rune
+Dwarven Rune  ·  Rare
+--------
++12 to maximum Life
+--------
+12% increased Spell Damage  · adds
+11% increased Evasion Rating
+3% increased Movement Speed
++10 to Strength
+--------
+Right-click: set it into a Dwarven Rune Socket in the passive tree (open from Rupture Level 100 or Catacombs Depth 10). Taking it out is free.
