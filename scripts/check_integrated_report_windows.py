@@ -66,20 +66,31 @@ def main(assets, evidence):
         exe = bundle / "oath.tools.exe"
         scanner = bundle / "resources" / "scanner" / "scanner.exe"
         fixtures = Path(__file__).resolve().with_name("fixtures")
-        result = subprocess.run(
-            [str(scanner), "--check-pricecheck-bundle", str(fixtures)],
-            cwd=root,
-            env={**os.environ, "OATH_CHECK_REPORT_OCR": "1", "OATH_MARKET_LEAGUE": "offline"},
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-        (evidence / "frozen-ocr.log").write_text(result.stdout + result.stderr, encoding="utf-8")
-        if result.returncode:
-            print(result.stderr, file=sys.stderr)
-            result.check_returncode()
-        assert json.loads(result.stdout)["report_ocr_fixtures"] == 3, result.stdout
-        print(result.stdout.strip())
+        def probe(label):
+            started = time.monotonic()
+            result = subprocess.run(
+                [str(scanner), "--check-pricecheck-bundle", str(fixtures)],
+                cwd=root,
+                env={**os.environ, "OATH_CHECK_REPORT_OCR": "1", "OATH_MARKET_LEAGUE": "offline"},
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            elapsed = time.monotonic() - started
+            (evidence / f"frozen-ocr-{label}.log").write_text(
+                result.stdout + result.stderr, encoding="utf-8"
+            )
+            print(f"OCR {label}: exit={result.returncode} wall={elapsed:.2f}s")
+            if result.returncode:
+                print(result.stderr, file=sys.stderr)
+            else:
+                assert json.loads(result.stdout)["report_ocr_fixtures"] == 3, result.stdout
+                print(result.stdout.strip())
+            return result
+
+        cold = probe("first")
+        if cold.returncode:
+            probe("retry-diagnostic")
         profile, saved, bitmap = root / "profile", root / "Saved", root / "unknown.png"
         for folder in (profile, saved / "SaveGames", saved / "Logs"):
             folder.mkdir(parents=True, exist_ok=True)
@@ -107,6 +118,7 @@ def main(assets, evidence):
                 if proc.poll() is None:
                     subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], check=False)
                 proc.wait(timeout=10)
+        cold.check_returncode()
 
 
 if __name__ == "__main__":
