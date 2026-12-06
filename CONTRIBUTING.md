@@ -86,7 +86,7 @@ Apply formatting separately with `npm --prefix desktop run format` or `python -m
 
 ## Build from source
 
-Windows x64, PowerShell, Node.js 22.12+ and Python 3.14 x64:
+On Windows x64, use PowerShell and the tool versions under [Local checks](#local-checks):
 
 ```powershell
 python -m venv build-env
@@ -104,7 +104,9 @@ Document new controls, examples and English screenshots in the corresponding pla
 
 ## Optional Codex skills
 
-The standard Git and npm workflow above works for everyone. If you use Codex, these skills from the OpenAI catalog cover common contributor tasks:
+The standard Git and npm workflow above works for everyone. For documentation changes, this repository includes the [oath-documentation skill](.agents/skills/oath-documentation/SKILL.md) with audience-specific guidance and review examples.
+
+If you use Codex, these skills from the OpenAI catalog cover other contributor tasks:
 
 | Task | Skill |
 | --- | --- |
