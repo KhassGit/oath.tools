@@ -42,3 +42,22 @@ offline reopening. Logs contain revision metadata, counts and SHA-256 only.
 The runner deletes the temporary files; no bundle is uploaded or published,
 and no client origin is enabled. A failed run must be investigated before any
 separate publication step.
+
+### Exact skill diffs (pre-publication)
+
+Run `node scripts/compare-public-skills.cjs 101 102` to compare the
+official archived revisions currently labeled Patch 101 and Patch 102 Hotfix
+1. The command can also compare an explicitly selected earlier build against
+`current`. It reads only documented paths. It checks the source revision before
+and after reading the skill table, and records both build/hotfix/timestamp/hash
+identities. The comparison reports table values, not measured damage or an
+editorial buff/nerf classification. Missing field values are not interpreted as
+zero.
+
+Archives are keyed by build, not hotfix. A future scheduled publisher must
+retain the previous accepted projection by revision and compare it with the
+new snapshot before advancing the pointer. Neither the current build minus
+one nor the API change-summary baseline is safe to assume as its predecessor.
+If the previous same-build revision was not captured, show that it is unavailable;
+don't describe a cross-build comparison as the isolated hotfix. This stage
+does not publish a file or wire the comparison into the desktop renderer.
