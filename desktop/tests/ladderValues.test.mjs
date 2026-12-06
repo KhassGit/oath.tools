@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gearMedians } from '../pricecheck/useLadderValues.mjs';
+import { gearKey, gearMedians, selectGearMarket } from '../pricecheck/useLadderValues.mjs';
 
 test('ladder gear values keep variants separate and require a conversion quote', () => {
   const snapshot = {
@@ -31,4 +31,38 @@ test('value ordering ranks every hero before pagination and leaves missing price
   assert.equal(sorted(false)[0].rank, 105);
   assert.equal(sorted(true)[0].rank, 2);
   assert.equal(sorted(true).at(-1).rank, 1);
+});
+
+const at = (hours) => new Date(Date.UTC(2026, 11, 6, hours)).toISOString();
+const now = Date.parse(at(5));
+const medianRow = (id, value) => ['ring', id, 'Unique', 'Ring', 'gloomsilver', value, value, 2];
+const saved = { time: at(4), exchange: { rivenstone: 50 }, rows: [medianRow('a', 150)] };
+const price = (quote, uid = 'a') => quote.prices.get(gearKey(['Ring', uid, 'Unique']))?.value;
+
+test('saved Ladder prices use the rate from that same observation without the scanner rate', () => {
+  const snapshot = selectGearMarket(null, { saved }, { rivenstone: { rate: 100 } }, now);
+  assert.equal(price(snapshot), 3);
+  assert.equal(snapshot.saved, true);
+  assert.equal(snapshot.time, saved.time);
+  assert.equal(price(snapshot, 'a_primal'), undefined);
+});
+
+test('same-time public rate restores the fresh scan without borrowing from a different time', () => {
+  const scanner = { time: saved.time, source: 'scanner', rows: [medianRow('a', 250)] };
+  assert.equal(price(selectGearMarket(scanner, { saved }, {}, now)), 5);
+  const old = { ...saved, time: at(2) };
+  const last = selectGearMarket(scanner, { old }, {}, now);
+  assert.equal(price(last), 3);
+  assert.equal(last.time, at(2));
+  assert.equal(last.delayed, true);
+});
+
+test('a newer confirmed empty observation is not bypassed and a future observation is rejected', () => {
+  const blank = { time: at(5), source: 'scanner', rows: [], capped: true };
+  const snapshot = selectGearMarket(blank, { saved }, {}, now);
+  assert.equal(snapshot.prices.size, 0);
+  assert.equal(snapshot.capped, true);
+  assert.equal(snapshot.saved, false);
+  assert.equal(selectGearMarket({ ...blank, time: at(6) }, { saved }, {}, now).time, at(4));
+  assert.equal(selectGearMarket(null, { future: { ...saved, time: at(6) } }, {}, now), null);
 });
