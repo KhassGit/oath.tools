@@ -13,6 +13,8 @@ import { fossilCells, placeIdols } from './ladderIdols.mjs';
 import { compareRuptureProgress, formatRuptureProgress } from './ladderProgress.mjs';
 import { summarizeClasses, summarizeLadder } from './ladderSummary.mjs';
 import { classRank, compareClassRanks, publishedCharacterName } from './ladderIdentity.mjs';
+import LadderDamageMix from './LadderDamageMix.vue';
+import { ladderDamageMix } from './ladderDamageMix.mjs';
 import { simContextState, withSimSource } from './ladderSimSource.mjs';
 import { treeVersion } from './ladderTreeSource.mjs';
 import { isArchivedLeague, useArchivedLadder } from './ladderArchive.mjs';
@@ -1047,6 +1049,14 @@ const detailSimTime = computed(() => {
 const detailSimContext = computed(() =>
   hero.value ? simContextLabel(hero.value, build.value ? profileUpdated.value : undefined) : '',
 );
+const simulatedSkills = computed(() =>
+  build.value && !buildFallback.value && profileUpdated.value
+    ? ladderDamageMix(hero.value, simContextState(hero.value, profileUpdated.value), [
+        ...skillDamage.value.map(([id]) => id),
+        hero.value?.sim_skill,
+      ])
+    : [],
+);
 const leagueSummary = computed(() => summarizeLadder(index.value?.heroes ?? []));
 const leagueSummaryMetrics = computed(() => [
   [
@@ -1951,6 +1961,12 @@ function shortStamp(value) {
                 <b :title="value.toLocaleString(locale)">{{ amount(value) }}</b>
               </div>
             </section>
+            <LadderDamageMix
+              v-if="simulatedSkills.length"
+              :rows="simulatedSkills"
+              :name-for="label"
+              :art-for="(id) => icon('gem', id)"
+            />
           </aside>
         </div>
         <h2>

@@ -7,6 +7,9 @@ export function withSimSource(provenance, shared, live) {
   const fromShared = shared?.sim_dps != null && !Object.hasOwn(live ?? {}, 'sim_dps');
   return {
     ...row,
+    ...(fromShared && !Object.hasOwn(live ?? {}, 'sim_skill_damage')
+      ? {}
+      : { sim_skill_damage: null }),
     sim_context:
       (shared?.sim_dps != null || shared?.ehp != null) &&
       !Object.hasOwn(live ?? {}, 'sim_dps') &&

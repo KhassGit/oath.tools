@@ -37,20 +37,43 @@ SIMULATE = """heroes => heroes.map(hero => {
   const damage = hero.build.skill_damage || {};
   const skills = Object.keys(damage).filter(id => id !== 'hidden' && damage[id]>0).sort((a,b)=>damage[b]-damage[a]);
   if(hero.main_skill && hero.main_skill!=='hidden' && !skills.includes(hero.main_skill))skills.push(hero.main_skill);
-  for(const id of skills){
+  const bySkill = Object.create(null);
+  const types = new Set(['Physical','Fire','Cold','Lightning','Poison','Chaos']);
+  const ailments = {poison:'Poison',ignite:'Fire',bleed:'Physical',entropy:'Chaos'};
+  function mix(r) {
+    if (!r.hitDpsByType || typeof r.hitDpsByType !== 'object' || Array.isArray(r.hitDpsByType)) return null;
+    const parts = {};
+    for (const [type,value] of Object.entries(r.hitDpsByType)) {
+      if (!types.has(type) || !Number.isFinite(value) || value < 0) return null;
+      if (value) parts[type] = value;
+    }
+    for (const [key,type] of Object.entries(ailments)) {
+      const value = r[key+'Dps'];
+      if (!Number.isFinite(value) || value < 0) return null;
+      if (value) parts[type] = (parts[type] || 0) + value;
+    }
+    const sum = Object.values(parts).reduce((a,b)=>a+b,0);
+    return sum > 0 && Math.abs(sum-r.totalDps) <= r.totalDps*1e-6 ? parts : null;
+  }
+  let primary = null;
+  for (const [position,id] of skills.entries()) {
+    // Limit extra work without changing which skill supplies the existing headline estimate.
+    if (primary && position >= 8) break;
     ch.mainSkill=id;
     try {
       const r=window.BOSim.calcSkill(gd,ch,id,{enemyRarity:'boss',enemyLevel,ruptureLevel:rl||undefined,curses});
       if(r && !r.error && !r.unsupported && Number.isFinite(r.totalDps) && r.totalDps>0) {
+        if (position < 8) bySkill[id] = {dps:r.totalDps,by_type:mix(r)};
+        if (primary) continue;
+        primary = [Math.round(r.totalDps),id];
         for (const [label,value] of Object.entries({'Skill panel DPS':r.panelDps,'Average hit':r.hitAvg,'Average hit with crits':r.hitAvgCrit})) add('Offence',label,value);
         for (const [label,value] of Object.entries({'Crit chance (%)':r.crit?.chance,'Crit multiplier (%)':r.crit?.multi,'Uses per second':r.speed?.usesPerSec,'Hits per second':r.hits?.hitsPerSec})) add('Crit and speed',label,value);
         for (const key of ['poison','ignite','bleed','shock']) add('Ailments',key+' chance (%)',r.ailments?.[key]?.chance);
         for (const type of Object.keys(r.hit||{})) add('On the enemy',type+' resistance (%)',r.mitig?.[type]?.effRes);
-        return [hero.hero,Math.round(r.totalDps),id,ehp,stats];
       }
     } catch { continue; }
   }
-  return [hero.hero,null,null,ehp,stats];
+  return [hero.hero,...(primary || [null,null]),ehp,stats,bySkill];
 })"""
 
 
@@ -95,9 +118,11 @@ def record_estimates(ladder, estimates, build_versions, provenance, profile_time
     ladder["sim_provenance"] = provenance
     for hero in ladder["heroes"]:
         uid = hero["hero"]
-        hero["sim_dps"], hero["sim_skill"], hero["ehp"], hero["sim_stats"] = (
-            estimates.get(uid, (None, None, None, {}))
-        )
+        result = estimates.get(uid, (None, None, None, {}))
+        hero["sim_dps"], hero["sim_skill"], hero["ehp"], hero["sim_stats"] = result[:4]
+        hero.pop("sim_skill_damage", None)
+        if len(result) > 4 and result[4]:
+            hero["sim_skill_damage"] = result[4]
         hero.pop("sim_context", None)
         if hero["sim_dps"] is not None or hero["ehp"] is not None:
             hero["sim_context"] = {
