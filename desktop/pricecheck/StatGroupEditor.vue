@@ -4,6 +4,7 @@ import SearchChoice from '../SearchChoice.vue';
 import ModFinder from '../ModFinder.vue';
 import { locale, t } from '../locale';
 import { slotRules } from './slotRules.mjs';
+import { applyTierChoice, rollBounds } from './tierChoice.mjs';
 import {
   groupCheckState,
   isModifierChecked,
@@ -177,14 +178,17 @@ function tierOptions(rule) {
       .map(([value, bounds]) => ({
         value,
         label: 'T' + value,
+        bounds,
         detail: bounds ? '[' + bounds.map(fmt).join('–') + ']' : '',
       })),
   ];
 }
 function selectTier(group, rule, value) {
-  rule.tier = value;
-  rule.exactTier = value !== '';
+  applyTierChoice(rule, value, group.type);
   if (value !== '' && !group.disabled) setModifierChecked(group, rule, true);
+}
+function shownBounds(rule) {
+  return rollBounds(rule, tierOptions(rule).find((option) => option.value === rule.tier)?.bounds);
 }
 function addRule(group, option) {
   group.rules.push({
@@ -320,7 +324,9 @@ const groupHelp = {
               {{
                 g.type === 'WEIGHTED SUM'
                   ? '× ' + r.weight
-                  : (r.min === '' ? '…' : r.min) + ' – ' + (r.max === '' ? '…' : r.max)
+                  : (shownBounds(r).min === '' ? '…' : shownBounds(r).min) +
+                    ' – ' +
+                    (shownBounds(r).max === '' ? '…' : shownBounds(r).max)
               }}
             </summary>
           </details>
@@ -330,10 +336,24 @@ const groupHelp = {
             ><template v-else
               ><label
                 >{{ t('От')
-                }}<input v-model.number="r.min" type="number" step="any" placeholder="—" /></label
+                }}<input
+                  :value="shownBounds(r).min"
+                  type="number"
+                  step="any"
+                  placeholder="—"
+                  @input="
+                    r.min = $event.target.value === '' ? '' : $event.target.valueAsNumber
+                  " /></label
               ><label
                 >{{ t('До')
-                }}<input v-model.number="r.max" type="number" step="any" placeholder="—" /></label
+                }}<input
+                  :value="shownBounds(r).max"
+                  type="number"
+                  step="any"
+                  placeholder="—"
+                  @input="
+                    r.max = $event.target.value === '' ? '' : $event.target.valueAsNumber
+                  " /></label
               ><template v-for="(axis, axisIndex) in r.extraAxes" :key="axisIndex">
                 <label
                   >{{ t('От') }} Y<input v-model.number="axis.min" type="number" step="any"
