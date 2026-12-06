@@ -1,7 +1,8 @@
 const fs = require('node:fs/promises');
 const { createHash } = require('node:crypto');
 
-const { newMap, recordMap } = require('./mapFarm.cjs');
+const { newMap, recordMap, riftGrant } = require('./mapFarm.cjs');
+const { recordRewardFormat } = require('./rewardAudit.cjs');
 const { recordVisit } = require('./riftVisits.cjs');
 function logTime(line) {
   const match = /^\[(\d{4})\.(\d{2})\.(\d{2})-(\d{2})\.(\d{2})\.(\d{2}):(\d{3})\]/.exec(line);
@@ -32,6 +33,10 @@ function record(session, line, historyOnly = false) {
   if (delta > 0) entry.gain += delta;
   else entry.spent -= delta;
   session.date = match[1].replaceAll('.', '-');
+}
+function recordLiveMap(farm, line, time) {
+  recordMap(farm, line, time);
+  recordRewardFormat(farm, line, time, riftGrant);
 }
 async function ingest(file, state, segment) {
   const fh = await fs.open(file, 'r');
@@ -166,15 +171,15 @@ async function ingest(file, state, segment) {
         session.hudStartOffset < cursor + end
       ) {
         for (const line of buffer.toString('utf8', 0, session.hudStartOffset - cursor).split('\n'))
-          recordMap(farm, line, logTime);
+          recordLiveMap(farm, line, logTime);
         session.hudFarm.inCapital = farm.inCapital;
         session.hudFarm.open = farm.open != null ? session.hudFarm.start : null;
         for (const line of buffer
           .toString('utf8', session.hudStartOffset - cursor, end)
           .split('\n'))
-          recordMap(farm, line, logTime);
+          recordLiveMap(farm, line, logTime);
       } else {
-        for (const line of lines) recordMap(farm, line, logTime);
+        for (const line of lines) recordLiveMap(farm, line, logTime);
       }
       if (session.hudFarm && cursor + end > session.hudStartOffset) {
         const afterReset = buffer.toString(
@@ -182,7 +187,7 @@ async function ingest(file, state, segment) {
           Math.max(0, session.hudStartOffset - cursor),
           end,
         );
-        for (const line of afterReset.split('\n')) recordMap(session.hudFarm, line, logTime);
+        for (const line of afterReset.split('\n')) recordLiveMap(session.hudFarm, line, logTime);
       }
       session.mapOffset = cursor + end;
     }

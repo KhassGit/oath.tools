@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { income, recentIncome } from './income.mjs';
 import { hudExchange } from './hudExchange.mjs';
 import { coinIcon, coinName } from '../marketArt';
-import { locale } from '../locale';
+import { locale, t } from '../locale';
 import LootEstimate from './LootEstimate.vue';
 import MarketSparkline from '../MarketSparkline.vue';
 const props = defineProps({
@@ -18,6 +18,11 @@ const props = defineProps({
 });
 const minimal = computed(() => props.compact && props.hideGraphs);
 const ru = computed(() => locale.value === 'ru');
+const uncertainRewards = computed(() =>
+  (props.sessions || []).some(
+    (session) => session.rewardWarnings?.depthCache > 0 || session.rewardWarnings?.oathCard > 0,
+  ),
+);
 const quoteClock = ref(Date.now());
 let quoteTick;
 onMounted(() => {
@@ -161,6 +166,9 @@ const fmt = (n, compactFrom = 100000) =>
     ></template>
   </div>
   <div :class="compact ? 'hud-loot-card' : 'loot-content'">
+    <small v-if="uncertainRewards" class="reward-warning" role="status">
+      {{ t('Некоторые награды разлома не распознаны') }}
+    </small>
     <slot name="last-item" />
     <LootEstimate
       v-if="coins"
@@ -193,6 +201,10 @@ const fmt = (n, compactFrom = 100000) =>
   </template>
 </template>
 <style scoped>
+.reward-warning {
+  color: #ffd594;
+  font-size: 0.85em;
+}
 .loot-content {
   display: contents;
 }

@@ -93,6 +93,23 @@ function capitalLocation(state, line) {
     delete state.inCapital;
   return state.inCapital;
 }
+// These lines confirm delivery to the local player. Spawn/count previews and
+// card selections alone don't prove that a currency was awarded.
+function riftGrant(line) {
+  const local = /^\[[\d.:-]+\]\[\s*\d+\]LogBrokenOath: Display: (.+?)\s*$/.exec(line)?.[1];
+  if (!local) return null;
+  const cache = /^Delve\d+: depth cache opened - gloomsilver:(\d+)$/.exec(local);
+  const card = /^QhikPick\d+: card \d+ paid oath: oathsteel x(\d+)( \+ oathcinder)?$/.exec(local);
+  const amount = Number((cache || card)?.[1]);
+  if (!Number.isSafeInteger(amount) || amount <= 0) return null;
+  if (cache) return [['gloomsilver', amount]];
+  return card[2]
+    ? [
+        ['oathsteel', amount],
+        ['oathcinder', 1],
+      ]
+    : [['oathsteel', amount]];
+}
 function parseMap(farm, line, time) {
   const capital = capitalLocation(farm, line);
   const enter = /TelLevel\d+: zone_enter (\w+)/.exec(line);
@@ -117,6 +134,17 @@ function parseMap(farm, line, time) {
     const wallet = /Pouch\d+: ([a-z0-9_]+) (\d+) -> (\d+) \(\+(\d+)\)/.exec(line);
     if (wallet && +wallet[3] - wallet[2] === +wallet[4])
       trace(farm, time(line), wallet[1], +wallet[4], 'outside');
+    return;
+  }
+  const grant = riftGrant(line);
+  if (grant) {
+    const at = time(line);
+    if (at !== null) {
+      for (const [coin, amount] of grant) {
+        credit(farm, at, coin, amount);
+        trace(farm, at, coin, amount, 'gift');
+      }
+    }
     return;
   }
   const pulse = /PopMat\d+: first ([a-z0-9_]+) = Inventory glyph pulse, no toast/.exec(line);
@@ -308,4 +336,4 @@ function compareCurrency(farm, at, coin, wallet, hud, walletObservation) {
 function newMap() {
   return { coins: {}, minutes: {}, duration: 0 };
 }
-module.exports = { capitalLocation, recordMap, newMap, credit, trace };
+module.exports = { capitalLocation, recordMap, newMap, credit, trace, riftGrant };
