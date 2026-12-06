@@ -110,6 +110,16 @@ const confidence = (r) => {
   if (r.rate === null) return tr('Prices disagree', 'Большой разброс цен');
   return '';
 };
+const compactTitle = computed(() =>
+  [
+    stats.value.unknown ? tr('Not all pickups have a price.', 'Не у всех находок есть цена.') : '',
+    props.quotes?.referenceLeague
+      ? tr('Reference prices', 'Справочные цены') + ' · ' + props.quotes.referenceLeague
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' '),
+);
 const description = computed(() =>
   [
     ...chase.value.map((r) => name(r) + ' ×' + r.hour),
@@ -143,21 +153,27 @@ function columnValue(r, k) {
 }
 </script>
 <template>
-  <div class="loot-value" :class="{ 'loot-value-compact': compact }" :title="description">
+  <div
+    class="loot-value"
+    :class="{ 'loot-value-compact': compact }"
+    :title="(compact ? compactTitle : description) || undefined"
+  >
     <span>{{ tr('Loot · last hour', 'Добыча за час') }}</span>
     <strong :class="{ 'hud-money-chip': compact }"
-      >{{ stats.converted ? '≈ ' : '' }}{{ fmt(stats.hour) }}
-      <img :src="coinIcon('rivenstone')" alt="Rivenstone"
+      >{{ stats.hour !== null && (stats.converted || (compact && stats.unknown)) ? '≈ ' : ''
+      }}{{ fmt(stats.hour) }} <img :src="coinIcon('rivenstone')" alt="Rivenstone"
     /></strong>
-    <span v-if="chase.length">★ {{ chase.reduce((n, r) => n + r.hour, 0) }} Chase</span>
-    <small v-if="quotes?.referenceLeague"
-      >{{ tr('Reference prices', 'Справочные цены') }} · {{ quotes.referenceLeague }}</small
-    >
-    <small v-if="fragmentCount">{{ tr('Pinnacle', 'Вершина') }} ×{{ fragmentCount }}</small>
-    <small v-if="stats.unknown">{{ tr('Unpriced', 'Без оценки') }} · {{ stats.unknown }}</small>
-    <small v-if="walletEvidence.length" :title="walletTitle">
-      {{ tr('Wallet sync · unassigned', 'Кошелёк · источник неясен') }}
-    </small>
+    <template v-if="!compact">
+      <span v-if="chase.length">★ {{ chase.reduce((n, r) => n + r.hour, 0) }} Chase</span>
+      <small v-if="quotes?.referenceLeague"
+        >{{ tr('Reference prices', 'Справочные цены') }} · {{ quotes.referenceLeague }}</small
+      >
+      <small v-if="fragmentCount">{{ tr('Pinnacle', 'Вершина') }} ×{{ fragmentCount }}</small>
+      <small v-if="stats.unknown">{{ tr('Unpriced', 'Без оценки') }} · {{ stats.unknown }}</small>
+      <small v-if="walletEvidence.length" :title="walletTitle">
+        {{ tr('Wallet sync · unassigned', 'Кошелёк · источник неясен') }}
+      </small>
+    </template>
   </div>
   <details
     v-if="!compact && (stats.rows.length || walletEvidence.length)"
