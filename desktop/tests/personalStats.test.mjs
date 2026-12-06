@@ -435,3 +435,41 @@ test('gold wallet audits replace provisional pickups once, including bonuses and
   audit(9000);
   assert.equal(f.coins.gold.gain, 220);
 });
+
+test('Rift HUD counts confirmed depth-cache and oath-card rewards once', () => {
+  const f = mapFarm.newMap();
+  const run = (line) => mapFarm.recordMap(f, line, () => 60000);
+  const own = (text) => run('[2026.12.06-03.16.53:163][826]LogBrokenOath: Display: ' + text);
+  run('TelLevel72: zone_enter L_Zone_Rift');
+  own('Delve89: depth cache chest at (7905, 7699, 0) holds gloomsilver:3');
+  own("Delve89: depth cache 3 Gloomsilver at depth 6 (tier 'The Deep Halls')");
+  own("Delve89: depth cache 0 Gloomsilver at depth 6 (tier 'The Deep Halls')");
+  own('Delve89: depth cache opened - gloomsilver:3');
+  own('QhikPick113: picked card 1 of 3');
+  own('QhikPick113: card 1 paid oath: oathsteel x5 + oathcinder');
+  own('UXQ r60: Dragonling grabs oathsteel:1 gold - pickup_gold');
+  // A solo wallet observation and a third-party chat line are not new loot.
+  own('Pouch79: gloomsilver 10 -> 13 (+3)');
+  run(
+    'LogChat: Other player: LogBrokenOath: Display: Delve89: depth cache opened - gloomsilver:99',
+  );
+  assert.deepEqual(f.minutes[1], { gloomsilver: 3, oathsteel: 6, oathcinder: 1 });
+  for (const [id, quantity] of Object.entries(f.minutes[1]))
+    assert.equal(f.coins[id].gain, quantity);
+});
+
+test('Rift grants ignore unsupported rewards, invalid amounts and payouts outside the Rift', () => {
+  const f = mapFarm.newMap();
+  const run = (line) => mapFarm.recordMap(f, line, () => 1000);
+  const own = (text) => run('[2026.12.06-03.16.53:163][826]LogBrokenOath: Display: ' + text);
+  own('Delve89: depth cache opened - gloomsilver:3');
+  run('TelLevel72: zone_enter L_Zone_Rift');
+  own('QhikPick113: card 3 paid rune: logr reid isa');
+  own('Delve89: depth cache opened - rune:3');
+  own('Delve89: depth cache opened - gloomsilver:0');
+  own('QhikPick113: card 1 paid oath: oathsteel x9007199254740992 + oathcinder');
+  run("Zone: SetZone 'Town' (zone): 0 packs");
+  own('QhikPick113: card 1 paid oath: oathsteel x5 + oathcinder');
+  assert.deepEqual(f.coins, {});
+  assert.deepEqual(f.minutes, {});
+});
