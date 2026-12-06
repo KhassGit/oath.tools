@@ -69,8 +69,14 @@ async function ingest(file, state, segment) {
     // Rebuild time buckets from retained logs without crediting old balances twice.
     const timeline = Math.max(start, session.timelineOffset ?? start),
       map = Math.max(start, session.mapOffset ?? start);
-    if (session.visitVersion !== 17) {
-      session.visitVersion = 17;
+    if (session.itemVersion !== 2 && size >= (session.itemOffset || 0)) {
+      session.itemVersion = 2;
+      session.itemOffset = start;
+      delete session.itemReplay;
+      for (const farm of [session.farm, session.hudFarm].filter(Boolean)) delete farm.itemMinutes;
+    }
+    if (session.visitVersion !== 18) {
+      session.visitVersion = 18;
       delete session.pendingLevels;
       session.visitOffset = start;
       delete session.visits;
@@ -140,7 +146,7 @@ async function ingest(file, state, segment) {
         const replayLines = (chunk, afterReset) => {
           for (const line of chunk.split('\n')) {
             if (
-              !/Capital: stage up|Capital: the wagon stands|No fighting in the Elven Capital|Rift: entering |zone_enter|Zone: SetZone|zone_exit Rift reason|Dragonling grabs rune_|Reveal\d+: picked up|Display: (Sigil|Core): \+/.test(
+              !/Capital: stage up|Capital: the wagon stands|No fighting in the Elven Capital|Rift: entering |zone_enter|Zone: SetZone|zone_exit Rift reason|Dragonling grabs rune_|Pinnacle\d+: \+|Reveal\d+: picked up|Display: (Sigil|Core): \+/.test(
                 line,
               )
             )

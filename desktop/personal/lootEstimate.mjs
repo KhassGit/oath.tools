@@ -1,3 +1,4 @@
+import { isPinnacleFragment } from './pinnacleFragments.mjs';
 import { gameLogMinute } from './income.mjs';
 
 export function quoteIsFresh(timestamp, now = Date.now()) {
@@ -44,11 +45,13 @@ export function lootEstimate(
   for (const row of rows.values()) {
     row.quote = (row.kind === 'coin' ? quotes?.coins : quotes?.items)?.[row.id];
     const native = row.kind === 'coin' && row.id === 'rivenstone';
-    row.rate = native
-      ? 1
-      : (fresh || row.quote?.manual) && row.quote?.rate > 0
-        ? row.quote.rate
-        : null;
+    row.rate = isPinnacleFragment(row.id)
+      ? null
+      : native
+        ? 1
+        : (fresh || row.quote?.manual) && row.quote?.rate > 0
+          ? row.quote.rate
+          : null;
     if (row.rate === null) {
       if (row.hour) unknown++;
       continue;
@@ -73,6 +76,7 @@ export function lootEstimate(
 }
 
 function historicalRate(kind, id, row, quotes, fresh, now) {
+  if (isPinnacleFragment(id)) return null;
   if (kind === 'coins' && id === 'rivenstone') return 1;
   const quote = quotes?.[kind]?.[id];
   const withinLeague =
@@ -128,4 +132,21 @@ export function visitEstimate(r, quotes, date, now = Date.now()) {
     }
   }
   return { value: priced ? value : null, unknown, lines };
+}
+
+// Pouch snapshots may arrive when inventory opens, not when the loot was picked up.
+// Show the newest unmatched evidence per material without counting it as another drop.
+export function unassignedWalletObservations(sessions, now = Date.now()) {
+  const end = Math.floor(now / 60000);
+  const recent = new Set(Array.from({ length: 60 }, (_, i) => gameLogMinute(end - i)));
+  const rows = new Map();
+  for (const session of sessions || []) {
+    for (const [at, id, amount, reason] of session.currencyEvents || []) {
+      if (!Number.isSafeInteger(at) || !recent.has(Math.floor(at / 60000))) continue;
+      if (!Number.isSafeInteger(amount) || amount <= 0 || !['unmatched', 'mixed'].includes(reason))
+        continue;
+      if ((rows.get(id)?.at ?? -Infinity) < at) rows.set(id, { at, id, amount });
+    }
+  }
+  return [...rows.values()].sort((a, b) => b.at - a.at || a.id.localeCompare(b.id));
 }
