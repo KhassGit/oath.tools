@@ -12,6 +12,7 @@ import statistics
 import sys
 import time
 import zlib
+from email.utils import parsedate_to_datetime
 from io import BytesIO
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -27,6 +28,10 @@ MAX_WIRE_BYTES = 16 * 1024 * 1024
 MAX_JSON_BYTES = 32 * 1024 * 1024
 # Public market files can be cached for up to two minutes.
 ROLLOVER_WAIT_SECONDS = 125
+POLL_INTERVAL = dt.timedelta(minutes=5)
+THROTTLED_INTERVAL = dt.timedelta(minutes=15)
+STATE_FILE = "collector-state.json"
+SOURCE_TEMP_FAILURE = 75
 
 
 class SnapshotChanged(ValueError):
@@ -74,7 +79,7 @@ def snapshot_time(value):
     raise SnapshotChanged("Invalid market snapshot timestamp")
 
 
-def load_snapshot(league):
+def load_snapshot(league, newer_than=None, *, confirm_index=True):
     def market(path):
         return fetch(f"market/{league}/{path}")
 
@@ -93,6 +98,11 @@ def load_snapshot(league):
         or len(set(files)) != len(files)
     ):
         raise SnapshotChanged("Invalid market snapshot index")
+
+    if newer_than is not None and stamp <= newer_than:
+        return index, stamp, None
+    if stamp > dt.datetime.now(dt.UTC) + dt.timedelta(minutes=2):
+        raise SnapshotChanged("Market snapshot timestamp is in the future")
 
     def read_page(file):
         page = market(file)
@@ -118,15 +128,15 @@ def load_snapshot(league):
                 listings[key] = row
     if len(listings) != total:
         raise SnapshotChanged("Market listing total did not match its index")
-    if market("index.json") != index:
+    if confirm_index and market("index.json") != index:
         raise SnapshotRollover("Market index changed before completion")
     return index, stamp, listings
 
 
-def read_snapshot(league):
+def read_snapshot(league, newer_than=None):
     for delay in (2, 5, ROLLOVER_WAIT_SECONDS, None):
         try:
-            return load_snapshot(league)
+            return load_snapshot(league, newer_than)
         except HTTPError as exc:
             if delay not in (2, 5) or exc.code not in {404, 500, 502, 503, 504}:
                 raise
@@ -154,8 +164,17 @@ def read_snapshot(league):
         time.sleep(delay)
 
 
-def record(folder, league):
-    index, observed_at, listings = read_snapshot(league)
+def record(folder, league, read=read_snapshot):
+    folder = pathlib.Path(folder)
+    file = folder / "history.json"
+    days = json.loads(file.read_text()) if file.exists() else {}
+    newest = max(
+        (snapshot_time(entry["time"]) for entry in days.values()), default=None
+    )
+    index, observed_at, listings = read(league, newest)
+    if listings is None:
+        print(f"{league}: source has not advanced; quotes unchanged")
+        return False
     stamp = observed_at.isoformat()
     day = observed_at.date()
     groups = collections.defaultdict(list)
@@ -203,12 +222,7 @@ def record(folder, league):
             near,
         ]
 
-    pathlib.Path(folder).mkdir(parents=True, exist_ok=True)
-    file = pathlib.Path(folder) / "history.json"
-    days = json.loads(file.read_text()) if file.exists() else {}
-    if any(snapshot_time(entry["time"]) > observed_at for entry in days.values()):
-        print(f"{league}: retaining newer market history")
-        return
+    folder.mkdir(parents=True, exist_ok=True)
     days = {
         k: v
         for k, v in days.items()
@@ -229,6 +243,96 @@ def record(folder, league):
     days[str(day)] = snapshot
     file.write_text(json.dumps(days, separators=(",", ":")), encoding="utf8")
     print(stamp, len(groups), "series", len(days), "days")
+    return True
+
+
+def retry_not_before(error, started):
+    """Keep the upstream Retry-After (seconds or HTTP date) across jobs."""
+    fallback = started + (THROTTLED_INTERVAL if error.code == 429 else POLL_INTERVAL)
+    value = error.headers.get("Retry-After") if error.headers else None
+    if not value:
+        return fallback
+    try:
+        until = (
+            started + dt.timedelta(seconds=int(value))
+            if value.strip().isdigit()
+            else parsedate_to_datetime(value)
+        )
+        if until.tzinfo is not None:
+            return max(until, fallback)
+    except (ValueError, TypeError, OverflowError):
+        pass
+    return fallback
+
+
+class ScheduledReadFailed(Exception):
+    """Only source-read failures may update cooldown state without quote writes."""
+
+    def __init__(self, status, until):
+        super().__init__(status)
+        self.until = until
+
+
+def collect_scheduled(folder, league, started=None):
+    """Read one generation with a persisted five-minute minimum per league."""
+    root = pathlib.Path(folder)
+    state_path = root / STATE_FILE
+    started = started or dt.datetime.now(dt.UTC)
+    if state_path.exists():
+        state = json.loads(state_path.read_bytes())
+        if state.get("schema") != 1 or state.get("league") != league:
+            raise SnapshotChanged("Invalid market collector state")
+        if started < snapshot_time(state.get("notBefore")):
+            print(f"{league}: cooldown until {state['notBefore']}; no requests sent")
+            return 0
+
+    def read_once(requested_league, newer_than):
+        try:
+            # Every returned page must attest the index generation and account
+            # for the indexed total. Keep a coherent observation even if the
+            # upstream advances immediately after it; never poll the index twice.
+            return load_snapshot(requested_league, newer_than, confirm_index=False)
+        except HTTPError as exc:
+            if exc.code not in {404, 408, 429, 500, 502, 503, 504}:
+                raise
+            raise ScheduledReadFailed(
+                f"source-http-{exc.code}", retry_not_before(exc, started)
+            ) from exc
+        except (
+            SnapshotChanged,
+            UnicodeDecodeError,
+            json.JSONDecodeError,
+            URLError,
+            TimeoutError,
+            http.client.IncompleteRead,
+            gzip.BadGzipFile,
+            brotli.error,
+            zlib.error,
+            EOFError,
+        ) as exc:
+            raise ScheduledReadFailed(
+                "source-read-failed", started + POLL_INTERVAL
+            ) from exc
+
+    code = 0
+    until = started + POLL_INTERVAL
+    try:
+        status = "published" if record(root, league, read=read_once) else "unchanged"
+    except ScheduledReadFailed as exc:
+        status, until, code = str(exc), exc.until, SOURCE_TEMP_FAILURE
+    root.mkdir(parents=True, exist_ok=True)
+    state = {
+        "schema": 1,
+        "league": league,
+        "status": status,
+        "attemptAt": started.isoformat(),
+        "notBefore": until.isoformat(),
+    }
+    pending = state_path.with_suffix(".tmp")
+    pending.write_text(json.dumps(state, separators=(",", ":")) + "\n", encoding="utf8")
+    pending.replace(state_path)
+    print(f"{league}: {status}; next repair or capture at {until.isoformat()}")
+    return code
 
 
 def archive_hour(folder, snapshot, daily_history):
@@ -278,6 +382,16 @@ def active_leagues():
 if __name__ == "__main__":
     if sys.argv[1:] == ["--list"]:
         print(json.dumps(active_leagues()))
+    elif len(sys.argv) == 4 and sys.argv[1] == "--scheduled":
+        root, league = pathlib.Path(sys.argv[2]), sys.argv[3]
+        if not re.fullmatch(r"[a-z0-9]+-(sc|hc)-trade", league):
+            raise ValueError("Invalid public trade league")
+        sys.exit(
+            collect_scheduled(
+                root if league == "bt1-sc-trade" else root / "leagues" / league,
+                league,
+            )
+        )
     else:
         root = pathlib.Path(sys.argv[1])
         leagues = sys.argv[2:] or active_leagues()
