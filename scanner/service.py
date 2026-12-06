@@ -780,6 +780,9 @@ def capture():
         base_aliases=BASE_NAME_ALIASES,
         unique_aliases=UNIQUE_NAME_ALIASES,
         diagnostics=diagnostics,
+        matches_affix=p.matches_catalog_affix
+        if game_catalog.catalog_is_current()
+        else None,
     )
     if copied:
         from clipboard_item import observed_base_grade, roll_bonus

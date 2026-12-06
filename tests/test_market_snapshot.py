@@ -320,6 +320,27 @@ class MarketSnapshots(unittest.TestCase):
                 live.update(saved)
             p.refresh_catalog_caches()
 
+    def test_help_recovery_match_is_exact_and_rejects_an_incompatible_base(self):
+        import catalog
+
+        with (
+            patch.object(catalog, "BASE_TAGS", {"coat": {"Chest"}, "idol": {"Idol"}}),
+            patch.object(
+                p,
+                "AFFIX_DEFS",
+                {"fixture": {"BaseTags": ["Chest"], "ExcludeTags": []}},
+            ),
+            patch.object(p, "LABEL", {"fixture": "+X to maximum Life"}),
+        ):
+            self.assertTrue(p.matches_catalog_affix("coat", "+40 to maximum Life"))
+            self.assertFalse(p.matches_catalog_affix("idol", "+40 to maximum Life"))
+            self.assertFalse(
+                p.matches_catalog_affix("coat", "Help: +40 to maximum Life")
+            )
+            self.assertFalse(
+                p.matches_catalog_affix("coat", "+40 to maximum Life in an example")
+            )
+
     def test_patch_during_price_calculation_discards_inferred_tiers_keeps_roll(self):
         with (
             patch.object(service, "market", ["", [], False]),

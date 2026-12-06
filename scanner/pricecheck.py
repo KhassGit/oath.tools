@@ -1155,6 +1155,34 @@ def roll_pattern(name, display, ocr):
     return re.compile(pattern)
 
 
+def matches_catalog_affix(base, line):
+    """Strict whole-line evidence for recovery, not the permissive OCR matcher."""
+    from catalog import BASE_TAGS
+
+    tags = BASE_TAGS.get(base)
+    if not tags or len(line) > 400:
+        return False
+    line = re.sub(r"\s+[\u00b7\u2022]\s+adds\s*$", "", " ".join(line.split()))
+    for mid, raw in LABEL.items():
+        template = " ".join(raw.split())
+        if not re.search(r"\b[XY]\b", template) or "{" in template:
+            continue
+        definition = AFFIX_DEFS.get(mid.removeprefix("riven95_"), {})
+        required = set(definition.get("BaseTags", []))
+        if (
+            not definition
+            or not required & tags
+            or set(definition.get("ExcludeTags", [])) & tags
+        ):
+            continue
+        pattern = re.sub(
+            r"\b[XY]\b", lambda _: r"[+-]?\d+(?:[.,]\d+)?", re.escape(template)
+        )
+        if re.fullmatch(pattern, line, re.IGNORECASE):
+            return True
+    return False
+
+
 def detected_rolls(lines, available, tiers=None, origins=None, *, ocr=True):
     # Collapse wrapped lines after removing the tier annotation and its ranges.
     clean = []
