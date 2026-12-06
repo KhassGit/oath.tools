@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { categories, findGuides, translate } from '../guides/catalog.mjs';
+import { patchKind } from '../guides/patchChangeExplorer.mjs';
 import {
   latestPatchNoteId,
   patchNoteFor,
@@ -34,6 +35,10 @@ test('patch notes are separate, versioned and searchable offline', () => {
   assert.match(translate(newest.sections[0][1][0], 'ru'), /72%/);
   assert.equal(findGuides(patchNotes, 'patchNotes', '', 'Inscribed Quartz')[0], newest);
   assert.match(newest.sourceLabel, /27176346/);
+  assert.deepEqual(
+    newest.sections.map(([heading]) => patchKind(heading)),
+    ['buff', 'change', 'nerf', 'change', 'fix'],
+  );
   assert.match(hotfix.title, /Patch 102 · Hotfix 1/);
   assert.match(base.title, /Patch 102 · Online reset/);
   assert.deepEqual(findGuides(patchNotes, 'patchNotes', '', ''), patchNotes);
