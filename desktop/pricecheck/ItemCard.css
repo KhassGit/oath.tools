@@ -58,3 +58,16 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
+
+.itembar .report-button {
+  -webkit-app-region: no-drag;
+}
+.report-button[data-state='sent'] {
+  color: #a7e4c8;
+}
+.report-button[data-state='failed'],
+.report-button[data-state='limited'],
+.report-button[data-state='unconfirmed'],
+.report-button[data-state='needs-item'] {
+  color: #f0c990;
+}

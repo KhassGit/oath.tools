@@ -6,6 +6,7 @@ import LeaguePicker from './LeaguePicker.vue';
 import { coinIcon, coinName, itemIcon } from './marketArt';
 import { baseStatSections } from './pricecheck/baseStats.mjs';
 import { scanDiagnostics } from './pricecheck/scanDiagnostics.mjs';
+import { scanReportFeedback } from './pricecheck/scanReportFeedback.mjs';
 import WindowActions from './WindowActions.vue';
 import WindowGlyph from './WindowGlyph.vue';
 import SectionNav from './SectionNav.vue';
@@ -192,27 +193,32 @@ const reportLabels = {
   busy: ['Отправляю отчёт…', 'Sending report…'],
   sent: ['Отчёт получен.', 'Report received.'],
   'needs-item': [
-    'Предмет не прочитан. Наведи курсор на предмет и нажми Ctrl+D ещё раз.',
-    'Item not read. Hover the item and press Ctrl+D again.',
+    'Предмет не прочитан. Наведи курсор на предмет и повтори Price Check.',
+    'Item not read. Hover the item and run Price Check again.',
   ],
   limited: ['Слишком много попыток. Попробуй чуть позже.', 'Too many attempts. Try again shortly.'],
+  unconfirmed: [
+    'Подтверждение не пришло. Попробуй отправить тот же отчёт ещё раз.',
+    'No confirmation received. Try sending the same report again.',
+  ],
   failed: [
     'Не удалось отправить отчёт. Попробуй ещё раз.',
     'Could not send the report. Try again.',
   ],
 };
+const reportLabel = computed(
+  () => reportLabels[reportState.value]?.[locale.value === 'ru' ? 0 : 1] || '',
+);
 async function sendScanReport() {
   const scan = reportScan.value;
-  if (!scan || ['busy', 'sent'].includes(reportState.value)) return;
-  reportState.value = 'busy';
-  let result;
-  try {
-    result = scan.reportKey ? await window.oath.reportScan(scan.reportKey) : 'needs-item';
-  } catch {
-    result = 'failed';
+  if (['busy', 'sent'].includes(reportState.value)) return;
+  if (!scan?.reportKey) {
+    reportState.value = 'needs-item';
+    return;
   }
-  if (reportScan.value === scan)
-    reportState.value = Object.hasOwn(reportLabels, result) ? result : 'failed';
+  reportState.value = 'busy';
+  const result = await scanReportFeedback(scan.reportKey, (key) => window.oath.reportScan(key));
+  if (reportScan.value === scan) reportState.value = result;
 }
 const scanFailure = ref(null);
 const diagnosticCopy = ref('');
@@ -380,15 +386,16 @@ onMounted(() => {
         :save-label="saveLabel"
         :saved="favoriteIds.has(searchId)"
         :can-report="!!reportScan && !scanFailure"
-        :report-disabled="['busy', 'sent'].includes(reportState)"
+        :report-state="reportState"
+        :report-label="reportLabel"
         @toggle-report="sendScanReport"
         @toggle-favorite="toggleSearch"
         @start-trade="startTrade"
         @toggle-picker="showPicker = !showPicker"
       />
 
-      <div v-if="reportState" class="scan-report-status" role="status">
-        {{ reportLabels[reportState][locale === 'ru' ? 0 : 1] }}
+      <div v-show="reportState" class="scan-report-status" :data-state="reportState" role="status">
+        {{ reportLabel }}
       </div>
       <div class="search-workspace">
         <div class="scrollbody">
@@ -454,7 +461,13 @@ onMounted(() => {
               :disabled="['busy', 'sent'].includes(reportState)"
               @click="sendScanReport"
             >
-              {{ locale === 'ru' ? 'Сообщить об ошибке' : 'Report a problem' }}
+              {{
+                ['busy', 'sent'].includes(reportState)
+                  ? reportLabel
+                  : locale === 'ru'
+                    ? 'Сообщить об ошибке'
+                    : 'Report a problem'
+              }}
             </button>
             <button type="button" class="ui-secondary" @click="copyScanDiagnostic">
               {{ locale === 'ru' ? 'Копировать диагностику' : 'Copy diagnostics' }}
