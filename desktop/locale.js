@@ -239,6 +239,9 @@ for (const line of `
 Пассивы|Passives|天赋|패시브
 Ссылка на билд|Copy build link|复制构筑链接|빌드 링크 복사
 Скопировано|Copied|已复制|복사됨
+Архив по ссылке недоступен|The linked archive is unavailable|链接中的存档不可用|링크의 보관본을 사용할 수 없습니다
+Билд по ссылке недоступен|The linked build is unavailable|链接中的配装不可用|링크의 빌드를 사용할 수 없습니다
+Не удалось скопировать ссылку|Could not copy the link|无法复制链接|링크를 복사하지 못했습니다
 Персонаж отсутствует в текущем ладдере|Character is no longer in the current ladder|当前排行榜中没有该角色|현재 래더에 캐릭터가 없습니다
 Открыть в билдере|Open in Builder|在构筑器中打开|빌더에서 열기
 Сбросить фильтры|Reset filters|重置筛选|필터 초기화

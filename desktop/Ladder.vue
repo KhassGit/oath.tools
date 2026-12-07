@@ -97,6 +97,7 @@ async function loadSnapshotDates() {
   }
 }
 function selectSnapshot(event) {
+  clearSharedSelection();
   snapshotRevision.value = event.target.value;
   index.value = hero.value = selectedBuild.value = null;
   page.value = 0;
@@ -157,6 +158,7 @@ function switchLadder(event) {
       ? archive
       : leagueOptions.find((entry) => entry.id === event.target.value);
   if (!league) return;
+  clearSharedSelection();
   ladderLeague.value = league;
   snapshotDates.value = [];
   snapshotRevision.value = '';
@@ -424,7 +426,7 @@ async function loadBuild(h) {
   return leagueFile(root + h.build, 3600000);
 }
 let profileRequestVersion = 0;
-async function open(h) {
+async function open(h, keepExact = false) {
   clearProfileSnapshotSwitch();
   const version = ++profileRequestVersion;
   missingSharedBuild.value = false;
@@ -440,7 +442,7 @@ async function open(h) {
   profileUpdated.value = null;
   measured.value = null;
   buildError.value = false;
-  missingSnapshot.value = !h.build && !h.profile_archive;
+  missingSnapshot.value = keepExact ? !h.profile_archive : !h.build && !h.profile_archive;
   archiveProfileLoading.value = viewingArchive.value && !missingSnapshot.value;
   if (missingSnapshot.value) return;
   const league = ladderLeague.value;
@@ -469,7 +471,7 @@ async function open(h) {
     selectedBuild.value = result.build;
     if (saved && h.profile_archive) {
       void loadArchivedTree(league.id, saved, result, selectedArchiveTree, nowOpen);
-      void offerEarlierBuild(league.id, saved, h, result, nowOpen);
+      if (!keepExact) void offerEarlierBuild(league.id, saved, h, result, nowOpen);
     }
     price();
   } catch (error) {
@@ -523,16 +525,75 @@ let feedbackTimer;
 async function copyBuildLink() {
   const id = hero.value?.hero;
   if (!id) return;
-  await window.oath.copyBuildLink(id, ladderLeague.value.id);
-  shareFeedback.value = t('Скопировано');
+  const capture = buildFallback.value?.source || selectedSnapshot.value;
+  const route = {
+    league: ladderLeague.value.id,
+    hero: id,
+    ...(capture ? { snapshot: capture.revision, time: capture.time } : {}),
+  };
+  shareFeedback.value = (await window.oath.copySharedLadderLink(route))
+    ? t('Скопировано')
+    : t('Не удалось скопировать ссылку');
   clearTimeout(feedbackTimer);
   feedbackTimer = setTimeout(() => (shareFeedback.value = ''), 1800);
 }
 const missingSharedBuild = ref(false);
+const sharedFailure = ref('');
+const sharedLoading = ref(false);
+function clearSharedSelection() {
+  sharedFailure.value = '';
+  if (sharedLoading.value) {
+    sharedLoading.value = false;
+    emit('sharedOpened');
+  }
+}
+async function openSharedLadder(link) {
+  const request = ++requestVersion;
+  ++profileRequestVersion;
+  ++historyRequestVersion;
+  sharedLoading.value = true;
+  sharedFailure.value = '';
+  missingSharedBuild.value = false;
+  index.value = hero.value = selectedBuild.value = null;
+  indexError.value = false;
+  const league = leagueOptions.find((entry) => entry.id === link.league);
+  try {
+    if (!league) throw Error('League unavailable');
+    const capture = link.snapshot
+      ? { revision: link.snapshot, time: link.time, day: link.time.slice(0, 10) }
+      : null;
+    const rankings = await readRankings(league, capture);
+    if (request !== requestVersion) return;
+    if (capture && rankings.league !== league.id) throw Error('Archive league mismatch');
+    const found = rankings.heroes.find((h) => h.hero === link.hero);
+    if (!found) throw Error('Hero unavailable');
+    ladderLeague.value = league;
+    snapshotDates.value = capture ? [capture] : [];
+    snapshotRevision.value = capture?.revision || '';
+    index.value = rankings;
+    page.value = 0;
+    void loadSnapshotDates();
+    void open(found, Boolean(capture));
+  } catch {
+    if (request === requestVersion) sharedFailure.value = link.snapshot ? 'archive' : 'latest';
+  } finally {
+    if (request === requestVersion) {
+      sharedLoading.value = false;
+      emit('sharedOpened');
+    }
+  }
+}
+watch(
+  () => props.link,
+  (link) => {
+    if (link?.league && link.hero) void openSharedLadder(link);
+  },
+);
+
 watch(
   [() => props.link, index],
   ([link, rankings]) => {
-    if (!link?.hero || !rankings) return;
+    if (!link?.hero || link.league || !rankings) return;
     if (selectedSnapshot.value) {
       selectSnapshot({ target: { value: '' } });
       return;
@@ -965,17 +1026,21 @@ let refreshTimer;
 function refreshVisible() {
   if (!document.hidden) {
     loadSnapshotDates();
-    if (!selectedSnapshot.value) load();
+    if (!selectedSnapshot.value && !sharedFailure.value && !sharedLoading.value) load();
   }
 }
 onMounted(() => {
-  loadSnapshotDates();
-  load();
+  if (props.link?.league && props.link.hero) void openSharedLadder(props.link);
+  else {
+    loadSnapshotDates();
+    load();
+  }
   refreshTimer = setInterval(refreshVisible, 300000);
   document.addEventListener('visibilitychange', refreshVisible);
 });
 onUnmounted(() => {
   profileRequestVersion++;
+  requestVersion++;
   clearTimeout(feedbackTimer);
   clearInterval(refreshTimer);
   document.removeEventListener('visibilitychange', refreshVisible);
@@ -1606,11 +1671,11 @@ function shortStamp(value) {
             <span>{{ t('Архивный снимок') }}</span>
             <strong>{{ formatLadderSnapshotTime(index.time) }}</strong>
           </div>
-          <div v-if="!viewingArchive" class="lad-profile-actions">
+          <div v-if="!viewingArchive || selectedSnapshot" class="lad-profile-actions">
             <button class="share-build" @click="copyBuildLink">
               {{ shareFeedback || t('Ссылка на билд') }}
             </button>
-            <button v-if="build" class="openbuilder" @click="openBuilder">
+            <button v-if="build && !viewingArchive" class="openbuilder" @click="openBuilder">
               {{ t('Открыть в билдере') }} ↗
             </button>
           </div>
@@ -2091,7 +2156,12 @@ function shortStamp(value) {
           :build="build"
         /> </template
     ></template>
-    <p v-if="missingSharedBuild">{{ t('Персонаж отсутствует в текущем ладдере') }}</p>
+    <p v-if="sharedFailure" role="status">
+      {{
+        t(sharedFailure === 'archive' ? 'Архив по ссылке недоступен' : 'Билд по ссылке недоступен')
+      }}
+    </p>
+    <p v-else-if="missingSharedBuild">{{ t('Персонаж отсутствует в текущем ладдере') }}</p>
     <p v-if="hero ? buildError && !viewingArchive : indexError">
       {{ t(hero ? 'Не удалось загрузить билд' : 'Не удалось загрузить рейтинг') }}
       <button @click="hero ? open(hero) : load()">{{ t('Повторить') }}</button>
@@ -2099,7 +2169,7 @@ function shortStamp(value) {
     <p v-else-if="hero && missingSnapshot && !viewingArchive">
       {{ t('Снимок билда отсутствует') }}
     </p>
-    <PageLoading v-else-if="!index || (hero && !build && !viewingArchive)" />
+    <PageLoading v-else-if="!sharedFailure && (!index || (hero && !build && !viewingArchive))" />
     <LadderTooltip ref="gearHover" hoverable />
     <LadderTooltip ref="gearTip" modal @market="emit('market', $event)" />
   </article>
