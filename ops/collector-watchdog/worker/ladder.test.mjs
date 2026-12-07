@@ -1,0 +1,110 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { dueSlot, ladderTick, publishedLadder } from './ladder.mjs';
+import { githubClient } from './github.mjs';
+
+const now = Date.parse('2026-12-07T16:12:00Z');
+const previous = '2026-12-07T08:58:00Z';
+const latest = '2026-12-07T16:08:00Z';
+const sc = 'am2-sc-trade', hc = 'am2-hc-trade';
+const old = { created_at: '2026-12-07T09:04:00Z', status: 'completed', conclusion: 'success' };
+function setup(overrides = {}) {
+  let slot = null;
+  let writes = 0, claims = 0, tokens = 0;
+  let calls = [];
+  const lease = {
+    lastClaim: async () => slot,
+    claimSlot: async (s) => { if (slot !== null && s <= slot) return false; slot = s; claims++; return true; },
+  };
+  const client = {
+    head: async () => 'a'.repeat(40),
+    runs: async (name) => name === 'ladder.yml' ? [old] : [],
+    installationToken: async () => { tokens++; return 'mock'; },
+    dispatchLadder: async () => { writes++; },
+    ...overrides.client,
+  };
+  const fetcher = async (url) => {
+    calls.push(url);
+    if (url.includes('/version.json')) return Response.json({
+      ladder_updated_at: latest, leagues: [sc, hc], ...overrides.official,
+    });
+    const league = url.includes(sc) ? sc : hc;
+    return Response.json({ league, heroes: [], time: overrides.times?.[league] ?? previous });
+  };
+  return {
+    run: (mode = 'dispatch') => ladderTick({ LADDER_RESERVE_MODE: mode }, lease, client, { now: () => now, fetcher }),
+    result: () => ({ slot, writes, claims, tokens, calls }),
+    lease, client, fetcher,
+  };
+}
+
+test('hourly slot waits 15 minutes past GitHub :55', () => {
+  assert.equal(dueSlot(Date.parse('2026-12-07T16:09:59Z')), Date.parse('2026-12-07T14:55:00Z'));
+  assert.equal(dueSlot(Date.parse('2026-12-07T16:10:00Z')), Date.parse('2026-12-07T15:55:00Z'));
+});
+test('off and observation make no dispatch, token or durable write', async () => {
+  const x = setup();
+  assert.equal(await x.run('off'), 'disabled');
+  assert.equal(x.result().calls.length, 0);
+  assert.equal(await x.run('observe'), 'would-dispatch');
+  const { writes, claims, tokens } = x.result();
+  assert.deepEqual([writes, claims, tokens], [0, 0, 0]);
+});
+test('parallel fallback ticks use a single atomic hourly claim', async () => {
+  const x = setup({times:{[hc]:latest}});
+  assert.deepEqual((await Promise.all([x.run(), x.run(), x.run()])).sort(), ['already-claimed', 'already-claimed', 'dispatched']);
+  assert.equal(x.result().writes, 1);
+  assert.equal(x.result().claims, 1);
+});
+test('fresh in both leagues means no token; already checked slot stops all fetches', async () => {
+  const x = setup({times:{[sc]:latest,[hc]:latest}});
+  assert.equal(await x.run(), 'fresh');
+  assert.equal(x.result().tokens, 0);
+  const oldCount = x.result().calls.length;
+  assert.equal(await x.run(), 'already-claimed');
+  assert.equal(x.result().calls.length, oldCount);
+});
+test('ongoing Market prevents writes, including a run which starts during recheck', async () => {
+  for (const late of [false,true]) {
+    const x = setup({ client: { runs: async (name, token) => name === 'market.yml' && (!late || token) ? [{status:'queued'}] : [] } });
+    assert.equal(await x.run(), 'busy');
+    assert.equal(x.result().claims, 0);
+    assert.equal(x.result().writes, 0);
+  }
+});
+test('unchanged official data is not an outage fixed by another run', async () => {
+  const x = setup({ official: { ladder_updated_at: previous } });
+  assert.equal(await x.run(), 'upstream-unchanged');
+  assert.equal(x.result().tokens, 0);
+});
+test('configured leagues disappearing or replaced fails closed', async () => {
+  const x = setup({ official: { leagues: [hc] } });
+  assert.equal(await x.run(), 'unknown-leagues');
+  assert.equal(x.result().claims, 0);
+});
+test('lost dispatch response consumes the slot and is not retried', async () => {
+  let attempts = 0;
+  const x = setup({ client: { dispatchLadder: async () => { attempts++; throw Error('timeout'); } } });
+  await assert.rejects(x.run(), /timeout/);
+  assert.equal(await x.run(), 'already-claimed');
+  assert.equal(attempts, 1);
+});
+test('ref movement fails closed before acquiring the hourly claim', async () => {
+  let attempts = 0;
+  const x = setup({ client: { head: async () => (++attempts < 2 ? 'a' : 'b').repeat(40) } });
+  assert.equal(await x.run(), 'recheck-next-tick');
+  assert.equal(x.result().claims, 0);
+});
+test('snapshot rejects cross-league content and malformed payload', async () => {
+  await assert.rejects(publishedLadder(async () => Response.json({league:hc,heroes:[]}), 'a'.repeat(40), sc), /ladder-publication-shape/);
+  await assert.rejects(publishedLadder(async () => Response.json({league:sc}), 'a'.repeat(40), sc), /ladder-publication-shape/);
+});
+test('Ladder write uses only the fixed repo, workflow and main branch', async () => {
+  const requests = [];
+  const client = githubClient(async (url, opts) => { requests.push([url,opts]); return new Response(null,{status:204}); });
+  await client.dispatchLadder('dummy');
+  assert.equal(requests[0][0], 'https://api.github.com/repos/KhassGit/oath.tools/actions/workflows/ladder.yml/dispatches');
+  assert.equal(requests[0][1].method, 'POST');
+  assert.equal(requests[0][1].redirect, 'error');
+  assert.deepEqual(JSON.parse(requests[0][1].body), { ref:'main' });
+});
