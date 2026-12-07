@@ -72,6 +72,54 @@ class MarketHistory(unittest.TestCase):
         self.assertEqual(newest["time"], NEW)
         self.assertEqual(newest["rows"][0][5:8], [1, 1, 1])
 
+    def test_publishes_separate_forge_quotes_without_changing_general_rows(self):
+        def unique(key, price, item):
+            row = page(key=key)["listings"][0]
+            return dict(
+                row,
+                base="ONYX_AMULET",
+                unique="Deepwarden_Lantern",
+                rarity="Unique",
+                price_resources={"rivenstone": price},
+                slot="Amulet",
+                item=item,
+            )
+
+        listings = {
+            row["id"]: row
+            for row in (
+                unique("regular", 4, {"forged79": 0, "count": 2}),
+                unique("emberforged", 100, {"forged79": 2}),
+                unique("unknown", 50, {}),
+                unique("boolean", 60, {"forged79": False}),
+            )
+        }
+        old = {"time": OLD, "directQuotes": True, "rows": []}
+        file = self.folder / "history.json"
+        file.write_text(json.dumps({"2026-12-04": old}))
+        observed_at = dt.datetime.fromisoformat(NEW)
+        self.assertTrue(
+            history.record(
+                self.folder, LEAGUE, read=lambda *_: (index(), observed_at, listings)
+            )
+        )
+        documents = json.loads(file.read_text())
+        self.assertEqual(documents["2026-12-04"], old)
+        current = documents["2026-12-05"]
+        self.assertEqual(current["rows"][0][5:8], [55, 2, 4])
+        self.assertEqual(
+            current["uniqueVariantRows"],
+            [
+                ["onyx_amulet", "deepwarden_lantern", 0, "rivenstone", 2, 2, 1, 1],
+                ["onyx_amulet", "deepwarden_lantern", 2, "rivenstone", 100, 100, 1, 1],
+            ],
+        )
+        recent = json.loads((self.folder / "recent-hours.json").read_text())
+        recent_current = next(row for row in recent.values() if row["time"] == NEW)
+        self.assertEqual(
+            recent_current["uniqueVariantRows"], current["uniqueVariantRows"]
+        )
+
     def test_mixed_pages_at_identical_total_never_publish(self):
         self.fetch.side_effect = [index(), page(OLD)] * 4
         with self.assertRaises(history.SnapshotChanged):
