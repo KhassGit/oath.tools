@@ -29,6 +29,7 @@ import {
   findEarlierEquippedLadderBuild,
   formatLadderSnapshotTime,
   readLadderProfileView,
+  requireMatchingLadderArchiveLeague,
   readExactLadderProfile,
   isExactLadderProfile,
   readLadderObject,
@@ -564,9 +565,9 @@ async function openSharedLadder(link) {
       : null;
     const rankings = await readRankings(league, capture);
     if (request !== requestVersion) return;
-    if (capture && rankings.league !== league.id) throw Error('Archive league mismatch');
     const found = rankings.heroes.find((h) => h.hero === link.hero);
     if (!found) throw Error('Hero unavailable');
+    if (capture) requireMatchingLadderArchiveLeague(rankings, found, league.id);
     ladderLeague.value = league;
     snapshotDates.value = capture ? [capture] : [];
     snapshotRevision.value = capture?.revision || '';
