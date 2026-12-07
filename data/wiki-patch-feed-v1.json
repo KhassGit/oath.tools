@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 2,
-  "generatedAt": "2026-12-07T02:37:57.807Z",
+  "revision": 3,
+  "generatedAt": "2026-12-07T02:45:56.064Z",
   "patches": [
     {
       "id": "patch-105",
@@ -36,7 +36,7 @@
             "Shock spread from a dying enemy cannot spread again, and spread Shocks are weaker against Guardians. Chain Lightning is especially affected.",
             "Oath of the Living Storm and Oath of the Rolling Thunder grant one extra Shock slot instead of two. Points are refunded.",
             "Heartspend now reserves Life for minions. Points are refunded.",
-            "The Oath Unbroken reduces Vow Mana reservation by 50% rather than 100%. Wild Trog's Thunderchord drops with 125–150% increased Spark damage instead of 150–180%; existing Thunderchord rolls are unchanged.",
+            "The Oath Unbroken reduces Vow Mana reservation by 50% rather than 100%. Wild Trog's Thunderchord drops with 125–150% increased Spark damage instead of 150–180%; existing Wild Trog's Thunderchord rolls are unchanged.",
             "Triggers respect the skill cooldown of warcries and banners. Reusing Vampire Dash or Flame Dash before its cooldown ends shortens the period when you cannot be hit.",
             "On kill, Wyrm's Vigor gives Warrior, Samurai, Ranger and Paladin 10% increased movement speed for 3 seconds. For Necromancer, it heals minions for 5% of their Life."
           ]
@@ -59,11 +59,290 @@
             "Minions attack the Training Post dummy without waiting for your first hit. The dummy also shows Chilled. Options now offers three minimap sizes and the stash shows item levels.",
             "Lightning kills from blade skills use a lightning effect. Vow and Herald activation briefly shows a matching ring. Bright flashes and some harsh sounds were toned down."
           ]
+        ],
+        [
+          "What the data means for builds|Что меняется для билдов",
+          [
+            "Ballista has a higher late damage coefficient. The exported data does not establish a new overlap rule, projectile count or extra hits on one boss. Do not count Fork as a single-target multiplier without an in-game test.|У Ballista вырос поздний коэффициент урона. Данные не показывают новый шотган, число снарядов или дополнительные попадания по одному боссу. Fork нельзя считать множителем сингл-таргета без теста в игре.",
+            "Earthshatter, Fork and Aftershock gain tools for clearing packs. No new single-target overlap is established by the data. The Heart of the Earthbreaker text separately describes Shatterquake chains.|Earthshatter, Fork и Aftershock получили инструменты для зачистки пачек. Из этих данных не следует новый шотган по боссу. В описании Heart of the Earthbreaker отдельно указали цепочки Shatterquake.",
+            "Blade Vortex and Cyclone have no damage-coefficient change in the two public skill records. The Cyclone cursor fix is documented in the Guide.|Коэффициенты урона Blade Vortex и Cyclone в двух публичных записях не изменились. Исправление движения Cyclone за курсором указано в заметках игры.",
+            "The public monster, scaling and Core tables checked do not expose the new Riven Life curve or Pressure formula. The late Riven and Deep Core changes above are sourced from the Guide.|Проверенные публичные таблицы монстров, масштабирования и Core не показывают новую формулу здоровья на Riven или дохода от Pressure. Эти изменения описаны по заметкам игры."
+          ]
         ]
       ],
       "provenance": {
         "source": "in-game-guide",
         "build": "105"
+      },
+      "comparisons": [
+        {
+          "term": "Aftershock",
+          "aspect": "Targets of the follow-up quake|Цели повторной волны",
+          "before": "First enemy hit",
+          "after": "Each enemy hit",
+          "kind": "buff",
+          "note": "One quake per enemy per slam. This does not establish overlap on a single target.|Одна волна на врага за удар. Наложение нескольких волн на одну цель не подтверждено."
+        },
+        {
+          "term": "Fork",
+          "aspect": "Compatible tags|Совместимые теги",
+          "before": "Projectile",
+          "after": "Projectile + Slam",
+          "kind": "added"
+        },
+        {
+          "term": "Pierce",
+          "aspect": "Compatible tags|Совместимые теги",
+          "before": "Projectile",
+          "after": "Projectile + Slam",
+          "kind": "added",
+          "note": "A Slam's shockwave gains 2 rows; the support still has 10% less damage.|Волна Slam идёт на 2 ряда дальше; штраф 10% less сохраняется."
+        },
+        {
+          "term": "Channel Conduit",
+          "aspect": "Cast interval|Интервал срабатывания",
+          "before": "0.5 s",
+          "after": "0.4 s",
+          "kind": "buff",
+          "note": "2 → 2.5 casts/s before interruptions and resource limits.|2 → 2,5 срабатывания в секунду без учёта прерываний и ресурса."
+        },
+        {
+          "term": "Way of the Blade",
+          "aspect": "Attack damage penalty|Штраф к урону атак",
+          "before": "28% less",
+          "after": "19% less",
+          "kind": "buff"
+        },
+        {
+          "term": "Oath of the Living Storm",
+          "aspect": "Maximum Shocks with this Oath|Лимит шока с этой клятвой",
+          "before": "3 total",
+          "after": "2 total",
+          "kind": "nerf"
+        },
+        {
+          "term": "Oath of the Rolling Thunder",
+          "aspect": "Maximum Shocks with this Oath|Лимит шока с этой клятвой",
+          "before": "3 total",
+          "after": "2 total",
+          "kind": "nerf"
+        },
+        {
+          "term": "The Oath Unbroken",
+          "aspect": "Mana reservation reduction|Снижение резерва маны",
+          "before": "100% less",
+          "after": "50% less",
+          "kind": "nerf",
+          "note": "The item record also lists Heralds, Woe auras, minions and toggled skills.|В записи предмета также указаны Heralds, Woe-ауры, миньоны и переключаемые умения."
+        },
+        {
+          "term": "Wild Trog's Thunderchord",
+          "aspect": "Increased Spark damage on new drops|Увеличение урона Spark на новых предметах",
+          "before": "150–180%",
+          "after": "125–150%",
+          "kind": "nerf",
+          "note": "Existing items keep the roll, per the in-game notes.|Старые предметы сохраняют ролл, по заметкам игры."
+        },
+        {
+          "term": "Deep Core",
+          "aspect": "Maximum Pressure listed in the notes|Максимальный Pressure по заметкам игры",
+          "before": "35",
+          "after": "Can exceed 35",
+          "kind": "change"
+        }
+      ],
+      "fileComparison": {
+        "from": "Patch 104",
+        "to": "Patch 105",
+        "note": "Selected changes from the official 104 and 105 data archives. Raw coefficients are not measured DPS. Tooltip changes do not prove combat behaviour.|Избранные изменения из официальных архивов 104 и 105. Коэффициенты не равны DPS. Изменение описания не доказывает изменение механики в бою.",
+        "rows": [
+          {
+            "term": "Ballista",
+            "aspect": "Late damage coefficient|Поздний коэффициент урона",
+            "before": "7.54",
+            "after": "8.671",
+            "kind": "buff",
+            "note": "+15% to this coefficient. Late endpoint: gem level 20.|+15% к этому коэффициенту. Позднее значение: уровень камня 20."
+          },
+          {
+            "term": "Split Shot",
+            "aspect": "Late damage coefficient|Поздний коэффициент урона",
+            "before": "33.9929",
+            "after": "44.1908",
+            "kind": "buff",
+            "note": "+30% to this coefficient. Late endpoint: gem level 20.|+30% к этому коэффициенту. Позднее значение: уровень камня 20."
+          },
+          {
+            "term": "Earthshatter",
+            "aspect": "Late damage coefficient|Поздний коэффициент урона",
+            "before": "46.7153",
+            "after": "60.7299",
+            "kind": "buff",
+            "note": "+30% to this coefficient. Late endpoint: gem level 15.|+30% к этому коэффициенту. Позднее значение: уровень камня 15."
+          },
+          {
+            "term": "Shield Throw",
+            "aspect": "Late damage coefficient|Поздний коэффициент урона",
+            "before": "27.8175",
+            "after": "44.508",
+            "kind": "buff",
+            "note": "+60% to this coefficient. Late endpoint: gem level 20.|+60% к этому коэффициенту. Позднее значение: уровень камня 20."
+          },
+          {
+            "term": "Iaido Thrust",
+            "aspect": "Late damage coefficient|Поздний коэффициент урона",
+            "before": "20.71",
+            "after": "24.852",
+            "kind": "buff",
+            "note": "+20% to this coefficient. Late endpoint: gem level 20.|+20% к этому коэффициенту. Позднее значение: уровень камня 20."
+          },
+          {
+            "term": "Moonfall",
+            "aspect": "Late damage coefficient|Поздний коэффициент урона",
+            "before": "14.26",
+            "after": "17.825",
+            "kind": "buff",
+            "note": "+25% to this coefficient. Late endpoint: gem level 20.|+25% к этому коэффициенту. Позднее значение: уровень камня 20."
+          },
+          {
+            "term": "Thousand Cuts",
+            "aspect": "Late damage coefficient|Поздний коэффициент урона",
+            "before": "7.8124",
+            "after": "10.1561",
+            "kind": "buff",
+            "note": "+30% to this coefficient. Late endpoint: gem level 20.|+30% к этому коэффициенту. Позднее значение: уровень камня 20."
+          },
+          {
+            "term": "Orbiting Hammers",
+            "aspect": "Late damage coefficient|Поздний коэффициент урона",
+            "before": "8.3",
+            "after": "9.96",
+            "kind": "buff",
+            "note": "+20% to this coefficient. Late endpoint: gem level 20.|+20% к этому коэффициенту. Позднее значение: уровень камня 20."
+          },
+          {
+            "term": "Zap",
+            "aspect": "Late damage coefficient|Поздний коэффициент урона",
+            "before": "5.0809",
+            "after": "6.8592",
+            "kind": "buff",
+            "note": "+35% to this coefficient. Late endpoint: gem level 20.|+35% к этому коэффициенту. Позднее значение: уровень камня 20."
+          },
+          {
+            "term": "Wayward Orb",
+            "aspect": "Late damage coefficient|Поздний коэффициент урона",
+            "before": "21.384",
+            "after": "23.522",
+            "kind": "buff",
+            "note": "+10% to this coefficient. Late endpoint: gem level 20.|+10% к этому коэффициенту. Позднее значение: уровень камня 20."
+          },
+          {
+            "term": "Unholy Void",
+            "aspect": "Late damage coefficient|Поздний коэффициент урона",
+            "before": "39",
+            "after": "62.4",
+            "kind": "buff",
+            "note": "+60% to this coefficient. Late endpoint: gem level 20.|+60% к этому коэффициенту. Позднее значение: уровень камня 20."
+          },
+          {
+            "term": "Venom Spark",
+            "aspect": "Late damage coefficient|Поздний коэффициент урона",
+            "before": "3.399",
+            "after": "6.798",
+            "kind": "buff",
+            "note": "+100% to this coefficient. Late endpoint: gem level 12.|+100% к этому коэффициенту. Позднее значение: уровень камня 12."
+          },
+          {
+            "term": "Storm Spark",
+            "aspect": "Late scaling multiplier and starting level|Множитель и старт позднего скейлинга",
+            "before": "1.428× from level 18",
+            "after": "1.75× from level 17",
+            "kind": "buff"
+          },
+          {
+            "term": "Summon Skeletons",
+            "aspect": "Minion damage multiplier|Множитель урона миньона",
+            "before": "0.975",
+            "after": "1.463",
+            "kind": "buff"
+          },
+          {
+            "term": "Summon Skeletal Mage",
+            "aspect": "Minion damage multiplier|Множитель урона миньона",
+            "before": "1.609",
+            "after": "2.092",
+            "kind": "buff"
+          },
+          {
+            "term": "Flame Golem",
+            "aspect": "Minion damage multiplier|Множитель урона миньона",
+            "before": "7.665",
+            "after": "9.965",
+            "kind": "buff"
+          },
+          {
+            "term": "Grave Golem",
+            "aspect": "Minion damage multiplier|Множитель урона миньона",
+            "before": "7.665",
+            "after": "8.815",
+            "kind": "buff"
+          },
+          {
+            "term": "Held Breath",
+            "aspect": "Increased projectile attack damage|Увеличенный урон атак снарядами",
+            "before": "12%",
+            "after": "8%",
+            "kind": "nerf",
+            "note": "Also loses 2.5% more projectile attack damage and the 5% less attack-speed penalty. +8% block stays.|Убрали также 2,5% more урона атак снарядами и штраф 5% less к их скорости. +8% блока осталось."
+          },
+          {
+            "term": "Host of the Oath",
+            "aspect": "Penalty to your damage|Штраф к своему урону",
+            "before": "5% less",
+            "after": "No penalty",
+            "kind": "buff"
+          },
+          {
+            "term": "Gale Step",
+            "aspect": "Life regeneration|Регенерация здоровья",
+            "before": "Not on this node",
+            "after": "0.4% per second",
+            "kind": "buff",
+            "note": "The Dexterity-to-Life modifier is unchanged.|Связка ловкости со здоровьем не изменилась."
+          },
+          {
+            "term": "Reaping",
+            "aspect": "Increased minion damage per small node|Увеличенный урон миньонов за малый узел",
+            "before": "Not on these nodes",
+            "after": "+6% each",
+            "kind": "buff",
+            "note": "Both Reaping nodes gain this line.|Эту строку добавили на оба узла Reaping."
+          },
+          {
+            "term": "Storm of Petals",
+            "aspect": "More Bleeding damage|Больше урона кровотечением",
+            "before": "25%",
+            "after": "40%",
+            "kind": "buff",
+            "note": "The bonus to orbiting blade damage stays at 25% more.|Бонус к урону вращающихся клинков остался 25% more."
+          },
+          {
+            "term": "Heart of the Earthbreaker",
+            "aspect": "Shatterquake tooltip|Описание Shatterquake",
+            "before": "Slam kills burst, up to 8 per second",
+            "after": "Burst kills can chain once per enemy",
+            "kind": "change",
+            "note": "Tooltip change. The new text omits the old cap; removal of the engine cap is not verified.|Описание изменилось и больше не указывает старый лимит. Снят ли лимит в бою, не проверено."
+          },
+          {
+            "term": "Event Sigils",
+            "aspect": "Text on five World Event Sigils|Формулировка пяти сигилов мировых событий",
+            "before": "Jackpot chance",
+            "after": "Bounty chance",
+            "kind": "change",
+            "note": "Only the label changes in these records. It does not show a new drop rate.|В этих записях поменялось только название. Новый шанс дропа из этого не следует."
+          }
+        ]
       }
     }
   ]
