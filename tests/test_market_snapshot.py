@@ -350,6 +350,103 @@ class MarketSnapshots(unittest.TestCase):
                 p.matches_catalog_affix("coat", "+40 to maximum Life in an example")
             )
 
+    def test_rare_armour_keeps_explicit_local_energy_shield_mods(self):
+        import catalog
+        from clipboard_item import parse_item
+
+        base = "silk_chest_7"
+        export = (
+            Path(__file__).resolve().parents[1]
+            / "scripts/fixtures/astral-robe-local-defence-replay.txt"
+        ).read_text(encoding="utf-8")
+        expected = [
+            "117% increased Energy Shield",
+            "+128 to maximum Life",
+            "+78 to maximum Energy Shield (this item only)",
+            "+35% to Fire Resistance",
+            "+29% to Lightning Resistance",
+            "+28% to Poison Resistance",
+        ]
+        labels = {
+            "mana": "+X to maximum Mana",
+            "defence_inc": "X% increased Defences",
+            "es_local": "+X to maximum Energy Shield",
+            "life_large": "+X to maximum Life",
+            "fire_res": "+X% to Fire Resistance",
+            "lightning_res": "+X% to Lightning Resistance",
+            "poison_res": "+X% to Poison Resistance",
+        }
+        defs = {key: {"BaseTags": ["Chest"]} for key in labels}
+        defs["defence_inc"] = {"BaseTags": ["Defences", "Shield"]}
+        defs["es_local"] = {
+            "BaseTags": ["EnergyShield"],
+            "ExcludeTags": ["Helm", "Gloves", "Boots", "Shield", "Tome"],
+        }
+        slots = {base: ["Chest", ["EnergyShield"]], "helm": ["Helm", ["EnergyShield"]]}
+        tags = {
+            base: {"Chest", "EnergyShield", "Defences"},
+            "helm": {"Helm", "EnergyShield", "Defences"},
+        }
+        with (
+            patch.object(catalog, "BASE_TAGS", tags),
+            patch.object(catalog, "BASE_FILTERS", slots),
+            patch.object(service, "BASE_FILTERS", slots),
+            patch.object(p, "AFFIX_DEFS", defs),
+            patch.object(p, "LABEL", labels),
+        ):
+
+            def replay(text):
+                diagnostics = {}
+                result = parse_item(
+                    text,
+                    {base: "Astral Robe"},
+                    {},
+                    {},
+                    slots,
+                    diagnostics=diagnostics,
+                    matches_affix=p.matches_catalog_affix,
+                )
+                return result, diagnostics
+
+            result, diagnostics = replay(export)
+            self.assertEqual(result[:3], (base, "", "Rare"))
+            self.assertEqual(result[4:6], (expected, ["+36 to maximum Mana"]))
+            self.assertFalse(diagnostics.get("identity_only"))
+            self.assertFalse(p.matches_catalog_affix("helm", expected[2]))
+            self.assertFalse(
+                p.matches_catalog_affix(base, "117% increased Evasion Rating")
+            )
+            self.assertFalse(p.matches_catalog_affix(base, "Help: " + expected[0]))
+            with (
+                patch.object(service, "market", ["", [], False]),
+                patch.object(service, "modifier_catalog_stale", return_value=False),
+                patch.object(service, "emit") as emit,
+            ):
+                service.item(*result)
+            payload = emit.call_args.kwargs
+            self.assertEqual(payload["implicit"], ["+36 to maximum Mana"])
+            self.assertFalse(payload["identityOnly"])
+            self.assertEqual(
+                payload["rolls"],
+                {
+                    "X% increased Energy Shield": ["117"],
+                    "+X to maximum Life": ["128"],
+                    "+X to maximum Energy Shield": ["78"],
+                    "+X% to Fire Resistance": ["35"],
+                    "+X% to Lightning Resistance": ["29"],
+                    "+X% to Poison Resistance": ["28"],
+                },
+            )
+            self.assertEqual(
+                payload["mods"]["+X to maximum Energy Shield"], ["es_local"]
+            )
+
+            # Unknown help is still not promoted into an automatic filter.
+            unknown = export + "\n--------\nUnexpected game help\n+99 to maximum Life\n"
+            result, diagnostics = replay(unknown)
+            self.assertTrue(diagnostics["identity_only"])
+            self.assertNotIn("+99 to maximum Life", result[4])
+
     def test_patch_during_price_calculation_discards_inferred_tiers_keeps_roll(self):
         with (
             patch.object(service, "market", ["", [], False]),
