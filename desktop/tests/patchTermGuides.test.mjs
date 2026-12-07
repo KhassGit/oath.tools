@@ -141,3 +141,39 @@ test('Effectiveness and its player-facing label find the same glossary entry', (
   assert.match(keyword.paragraphs[1], /2\.3054× to 3\.45×/);
   assert.match(keyword.paragraphs[1], /49\.6% increase in this coefficient alone/);
 });
+
+test('Patch 105 keyword links distinguish mechanics, skill families and uniques', () => {
+  const shock = { category: 'codex', id: 'ailment-shock', title: 'Shock' };
+  const thunderchord = {
+    category: 'uniqueItems',
+    id: 'unique-community_wild_trogs_thunderchord',
+    title: "Wild Trog's Thunderchord",
+  };
+  const passive = { category: 'passiveNodes', id: 'passive-cleave_n1', title: 'Aftershock' };
+  const storm = { category: 'gems', id: 'storm_brand', title: 'Storm Spark' };
+  const banner = { category: 'gems', id: 'war_banner_skill', title: 'War Banner' };
+  const catalog = [shock, thunderchord, passive, storm, banner, ...patchTermGuides];
+  const prose =
+    'Aftershock produces a quake. Extra Shock slots. Spark damage, Storm Spark, Wild Trog’s Thunderchord. Thunderchord rolls, warcries and banners, War Banner.';
+  const segments = patchTermSegments(prose, catalog);
+  assert.equal(segments.map(({ text }) => text).join(''), prose);
+  assert.deepEqual(
+    segments.flatMap(({ entry }) => (entry ? [entry.id] : [])),
+    [
+      'slam-aftershock',
+      'ailment-shock',
+      'spark-skills',
+      'storm_brand',
+      thunderchord.id,
+      thunderchord.id,
+      'warcries-and-banners',
+      'war_banner_skill',
+    ],
+  );
+  for (const id of ['slam-aftershock', 'spark-skills', 'warcries-and-banners']) {
+    const guide = patchTermGuides.find((entry) => entry.id === id);
+    assert.ok(guide.paragraphs.every((paragraph) => paragraph.split('|').length === 4));
+  }
+  assert.ok(patchTermSegments('Aftershock', [passive]).every(({ entry }) => !entry));
+  assert.ok(patchTermSegments('Sparklers and Shockwave', catalog).every(({ entry }) => !entry));
+});
