@@ -252,6 +252,49 @@ class MarketHistory(unittest.TestCase):
             NEW,
         )
 
+    def test_recovery_retries_failed_read_after_the_five_minute_floor(self):
+        started = dt.datetime.fromisoformat(NEW)
+        self.fetch.side_effect = [index(OLD), page(OLD)]
+        self.assertEqual(
+            history.collect_scheduled(
+                self.folder, LEAGUE, dt.datetime.fromisoformat(OLD)
+            ),
+            0,
+        )
+        saved = (self.folder / "history.json").read_bytes()
+        self.fetch.side_effect = [index(), page(OLD)]
+        self.assertEqual(
+            history.collect_scheduled(self.folder, LEAGUE, started),
+            history.SOURCE_TEMP_FAILURE,
+        )
+        self.assertEqual((self.folder / "history.json").read_bytes(), saved)
+        self.fetch.reset_mock()
+        self.assertEqual(
+            history.collect_scheduled(
+                self.folder,
+                LEAGUE,
+                started + dt.timedelta(minutes=4, seconds=59),
+                recovery=True,
+            ),
+            0,
+        )
+        self.fetch.assert_not_called()
+
+        self.fetch.side_effect = [index(), page()]
+        self.assertEqual(
+            history.collect_scheduled(
+                self.folder, LEAGUE, started + dt.timedelta(minutes=5), recovery=True
+            ),
+            0,
+        )
+        self.assertEqual(
+            self.fetch.call_args_list,
+            [call(f"market/{LEAGUE}/index.json"), call(f"market/{LEAGUE}/page-1.json")],
+        )
+        daily = json.loads((self.folder / "history.json").read_bytes())
+        self.assertEqual(daily["2026-12-05"]["time"], NEW)
+        self.sleep.assert_not_called()
+
     def test_scheduled_rollover_records_failure_only_and_never_retries_in_the_slot(
         self,
     ):
