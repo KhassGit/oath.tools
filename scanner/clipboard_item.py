@@ -125,6 +125,28 @@ def decorated_base(title, slot, names, slots, base_types):
     return list(candidates)
 
 
+# A detailed unique export can append a metadata paragraph after its rolls.
+# Only consume the complete known layout; an unknown line must stay visible
+# to the ambiguity guard rather than become a modifier or trusted metadata.
+UNIQUE_REQUIREMENTS = re.compile(
+    r"Requires Level \d+(?:, (?:Str|Dex|Int) \d+){0,3}", re.IGNORECASE
+)
+UNIQUE_LEVEL = re.compile(r"Item Level\s*:?\s*(\d+)", re.IGNORECASE)
+UNIQUE_RED_TIER = re.compile(r"Red Tier (?:IV|III|II|I|V)", re.IGNORECASE)
+
+
+def unique_footer_level(rows):
+    if not 1 <= len(rows) <= 3:
+        return None
+    if UNIQUE_REQUIREMENTS.fullmatch(rows[0]):
+        rows = rows[1:]
+    if rows and UNIQUE_RED_TIER.fullmatch(rows[-1]):
+        rows = rows[:-1]
+    if len(rows) != 1 or not (level := UNIQUE_LEVEL.fullmatch(rows[0])):
+        return None
+    return level
+
+
 def parse_item(
     text,
     bases,
@@ -357,6 +379,15 @@ def parse_item(
         ):
             continue
         rows = section.strip().splitlines()
+        if uid and 1 <= len(mod_blocks) <= 2 and (level := unique_footer_level(rows)):
+            tail = [part.strip() for part in sections[index + 1 :] if part.strip()]
+            known_flavour = (flavours or {}).get(uid, "").casefold()
+            ends_with_flavour = (
+                len(tail) == 1 and " ".join(tail[0].split()).casefold() == known_flavour
+            )
+            if (not tail or ends_with_flavour) and (not ilvl or ilvl[1] == level[1]):
+                ilvl = level
+                continue
         if (
             not rows
             or (uid and rows[0].startswith(("Not for you?", "Works with:")))

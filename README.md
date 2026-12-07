@@ -25,6 +25,7 @@ Use **Settings → Shortcuts** to change the key. Use **Check for updates** in S
 - **See whether a scan report was received.** The bug button shows progress and the result, including when a fresh scan or retry is needed.
 - **Recover from a brief focus switch.** Price Check waits for the game after hiding the overlay and shows how to retry if focus does not return.
 - **Keep item modifiers separate from comparisons.** Price Check ignores recognized `IF EQUIPPED` comparison text after a rare item's modifiers. Recognized local Armour, Evasion, and Energy Shield rolls stay with the item's modifiers. Unfamiliar layouts still withhold automatic modifier filters rather than guessing.
+- **Read detailed unique exports.** Price Check keeps item level and modifier rolls when a unique has a separate requirements section.
 - **Search inside the game.** [Send supported filters to the in-game market](docs/item-search.md#adding-a-modifier). Review anything the overlay couldn't transfer before submitting.
 
 Prices are **asking prices**, not completed sales. A capped snapshot is a sample, not the entire market. [Price check guide](docs/item-search.md) · [Market and currencies](docs/market.md) · [Price check screenshot](docs/market-style-price-check.png)

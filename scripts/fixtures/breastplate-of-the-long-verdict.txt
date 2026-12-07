@@ -1,0 +1,18 @@
+Breastplate of the Long Verdict
+Oathkeeper Plate  ·  Unique Chest
+Signature
+Armour: 421
+--------
+Regenerate 10 Life per second
+--------
+Every Strike hit cleaves again for 60% of it as Physical damage within 3 metres (once per cast, 0.15 s cooldown)   [100 to 0.2]
++169 to maximum Life   [140-170]
+90% increased Armour (all your Armour, not only this item)   [70-90]
++15% to all Elemental Resistances   [12-16]
+8% reduced Attack Speed   [-8]
+--------
+Requires Level 76, Str 122
+Item Level: 84
+Red Tier IV
+--------
+A long verdict. A short sentence, carried out twice.

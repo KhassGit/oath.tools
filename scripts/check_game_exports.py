@@ -43,6 +43,42 @@ class GameExports(unittest.TestCase):
                 self.assertEqual(result[:2], (base, uid))
                 self.assertEqual((len(result[4]), len(result[5])), (explicit, implicit))
 
+    def test_detailed_unique_requirements_preserve_rolls_and_item_level(self):
+        sample = fixture("breastplate-of-the-long-verdict")
+        for text, safe in (
+            (sample, True),
+            (sample.replace("Requires Level 76, Str 122\n", ""), True),
+            (sample.rsplit("--------", 1)[0], True),
+            (sample.replace("Str 122", "Dex 122, Int 50"), True),
+            (sample.replace("Red Tier IV", "Red Tier IV\nUnknown modifier"), False),
+            (sample.replace("Signature\n", "Signature\nItem Level: 80\n"), False),
+            (sample + "\n" + sample, False),
+        ):
+            with self.subTest(safe=safe, text=text):
+                diagnostic = {}
+                result = parse_item(
+                    text,
+                    bases,
+                    uniques,
+                    implicit_lines,
+                    slots,
+                    flavours=flavours,
+                    diagnostics=diagnostic,
+                )
+                self.assertEqual(
+                    result[:3],
+                    ("plate_chest_6", "breastplate_of_the_long_verdict", "Unique"),
+                )
+                self.assertEqual(diagnostic.get("identity_only", False), not safe)
+                if safe:
+                    self.assertEqual(result[-1], 84)
+                    self.assertEqual(result[5], ["Regenerate 10 Life per second"])
+                    self.assertEqual(len(result[4]), 5)
+                    self.assertTrue(result[4][0].endswith("[100 to 0.2]"))
+                    self.assertEqual(result[4][1], "+169 to maximum Life   [140-170]")
+                else:
+                    self.assertEqual(result[4:6], ([], []))
+
     def test_core_touched_magic_ring_report(self):
         sample = (
             Path(__file__).parent / "fixtures" / "core-prismatic-ring.txt"
