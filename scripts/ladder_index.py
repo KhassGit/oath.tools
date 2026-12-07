@@ -222,6 +222,7 @@ def index(folder, league="bt1-sc-trade"):
         json.dumps(
             {
                 "time": ladder["generated_at"],
+                "league": league,
                 "heroes": heroes,
                 "covered": covered,
                 "profile_archive_coverage": {

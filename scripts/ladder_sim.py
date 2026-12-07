@@ -6,6 +6,7 @@ import json
 import os
 import pathlib
 import sys
+from collections import Counter
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 
@@ -135,6 +136,31 @@ def record_estimates(ladder, estimates, build_versions, provenance, profile_time
             hero.pop("sim_profile_saved_on_build", None)
 
 
+def read_sim_profile(hero, league):
+    try:
+        data = read(hero["build"])
+    except HTTPError as error:
+        return None, "not found" if error.code == 404 else "unavailable"
+    except (OSError, ValueError):
+        return None, "unavailable"
+    if (
+        not isinstance(data, dict)
+        or not isinstance(data.get("build"), dict)
+        or data.get("hero") != hero["hero"]
+        or data.get("league") != league
+    ):
+        return None, "unverified"
+    return (
+        dict(
+            hero,
+            build=data["build"],
+            profile_saved_on_build=data.get("saved_on_build"),
+            profile_updated_at=data.get("updated_at"),
+        ),
+        None,
+    )
+
+
 def simulate(folder):
     from playwright.sync_api import Error as PlaywrightError
     from playwright.sync_api import sync_playwright
@@ -147,23 +173,14 @@ def simulate(folder):
         print("No published build profiles in this league")
         return
 
-    def profile(hero):
-        try:
-            data = read(hero["build"])
-        except HTTPError as error:
-            if error.code == 404:
-                return None
-            raise
-        return dict(
-            hero,
-            build=data["build"],
-            profile_saved_on_build=data.get("saved_on_build"),
-            profile_updated_at=data.get("updated_at"),
-        )
+    league = ladder.get("league")
+    if not isinstance(league, str) or not league:
+        raise ValueError("Ladder index lacks the expected league")
 
     estimates = {}
     build_versions = {}
     profile_times = {}
+    rejected = Counter()
     with sync_playwright() as pw, concurrent.futures.ThreadPoolExecutor(10) as pool:
         browser = pw.chromium.launch(
             executable_path=os.environ.get("LADDER_CHROMIUM") or None
@@ -194,13 +211,15 @@ def simulate(folder):
         except PlaywrightError as error:
             print(f"Builder provenance unavailable: {error}")
             provenance = {"script": None, "game_data": None}
-        profiles = pool.map(profile, heroes)
+        profiles = pool.map(lambda hero: read_sim_profile(hero, league), heroes)
         batch = []
-        for hero in profiles:
-            if hero:
-                build_versions[hero["hero"]] = hero.pop("profile_saved_on_build")
-                profile_times[hero["hero"]] = hero.pop("profile_updated_at")
-                batch.append(hero)
+        for hero, reason in profiles:
+            if hero is None:
+                rejected[reason] += 1
+                continue
+            build_versions[hero["hero"]] = hero.pop("profile_saved_on_build")
+            profile_times[hero["hero"]] = hero.pop("profile_updated_at")
+            batch.append(hero)
             if len(batch) == 20:
                 for uid, *result in page.evaluate(SIMULATE, batch):
                     estimates[uid] = result
@@ -208,6 +227,11 @@ def simulate(folder):
         if batch:
             for uid, *result in page.evaluate(SIMULATE, batch):
                 estimates[uid] = result
+    if rejected:
+        counts = ", ".join(
+            f"{reason}: {count}" for reason, count in sorted(rejected.items())
+        )
+        print(f"Skipped {sum(rejected.values())}/{len(heroes)} profiles ({counts})")
     if not any(result[0] for result in estimates.values()):
         raise RuntimeError("Builder returned no valid DPS estimates")
     record_estimates(ladder, estimates, build_versions, provenance, profile_times)
