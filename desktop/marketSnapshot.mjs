@@ -3,9 +3,15 @@ export function marketObservationTime(time, now = Date.now()) {
   return instant <= now ? instant : NaN;
 }
 
-function snapshot(time, rows, capped, source, now) {
+function snapshot(time, rows, capped, source, now, uniqueVariantRows) {
   return Number.isFinite(marketObservationTime(time, now)) && Array.isArray(rows)
-    ? { time, rows, capped: Boolean(capped), source }
+    ? {
+        time,
+        rows,
+        capped: Boolean(capped),
+        source,
+        ...(Array.isArray(uniqueVariantRows) ? { uniqueVariantRows } : {}),
+      }
     : null;
 }
 
@@ -14,12 +20,19 @@ export function selectMarketSnapshot(catalog, saved, leagueId, now = Date.now())
   // a manual exchange-rate timestamp. None is a live offers snapshot.
   // The renderer only passes history loaded for this market league.
   const stored = leagueId
-    ? snapshot(saved?.time, saved?.rows, saved?.capped, 'archive', now)
+    ? snapshot(saved?.time, saved?.rows, saved?.capped, 'archive', now, saved?.uniqueVariantRows)
     : null;
   const source = catalog?.lootQuotes;
   if (leagueId && source?.league === leagueId && !source.offline) {
     const origin = catalog.snapshotOrigin === 'cached' ? 'scanner-cache' : 'scanner';
-    const current = snapshot(catalog.date, catalog.marketRows, catalog.capped, origin, now);
+    const current = snapshot(
+      catalog.date,
+      catalog.marketRows,
+      catalog.capped,
+      origin,
+      now,
+      catalog.uniqueVariantRows,
+    );
     if (current && (!stored || Date.parse(current.time) >= Date.parse(stored.time))) return current;
   }
   return stored;
@@ -64,6 +77,9 @@ export function historyWithLiveMarket(history, catalog, league, now) {
     time,
     sourceTime: catalog.date,
     rows: catalog.marketRows,
+    ...(Array.isArray(catalog.uniqueVariantRows)
+      ? { uniqueVariantRows: catalog.uniqueVariantRows }
+      : {}),
     unusable: [],
     capped: catalog.capped,
     live: true,

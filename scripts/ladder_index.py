@@ -54,6 +54,7 @@ def ordinary_equipment(build, keystones):
     if not isinstance(items, list) or not isinstance(skills, list):
         raise TypeError("Missing public equipment or skills")
     gear_keys = []
+    gear_forge = []
     for item in items:
         if not isinstance(item, dict):
             raise TypeError("Invalid public item")
@@ -71,6 +72,12 @@ def ordinary_equipment(build, keystones):
         ):
             raise ValueError("Invalid public item identity")
         gear_keys.append([base.lower(), unique.lower(), rarity])
+        forge = item.get("forged")
+        gear_forge.append(
+            forge
+            if unique and rarity == "Unique" and type(forge) is int and forge in (0, 2)
+            else None
+        )
 
     def array(key):
         value = build.get(key)
@@ -103,6 +110,7 @@ def ordinary_equipment(build, keystones):
     return {
         "skill_links": {key: sorted(links) for key, links in skill_links.items()},
         "gear_keys": gear_keys,
+        "gear_forge": gear_forge,
         "gems": sorted(set(skill_links) | set().union(*skill_links.values())),
         "bases": sorted({item["base"] for item in items}),
         "keys": sorted(
@@ -168,6 +176,7 @@ def index(folder, league="bt1-sc-trade"):
                             "gems",
                             "keys",
                             "gear_keys",
+                            "gear_forge",
                             "skill_links",
                         )
                         if key in old

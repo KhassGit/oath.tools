@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gearKey, gearMedians, selectGearMarket } from '../pricecheck/useLadderValues.mjs';
+import {
+  datedUniqueQuote,
+  gearKey,
+  gearMedians,
+  itemGearKey,
+  selectGearMarket,
+} from '../pricecheck/useLadderValues.mjs';
 
 test('ladder gear values keep variants separate and require a conversion quote', () => {
   const snapshot = {
@@ -65,4 +71,36 @@ test('a newer confirmed empty observation is not bypassed and a future observati
   assert.equal(snapshot.saved, false);
   assert.equal(selectGearMarket({ ...blank, time: at(6) }, { saved }, {}, now).time, at(4));
   assert.equal(selectGearMarket(null, { future: { ...saved, time: at(6) } }, {}, now), null);
+});
+
+test('current and saved quotes do not lend a regular price to an Emberforged unique', () => {
+  const normal = { base: 'Onyx', unique: 'Lantern', rarity: 'Unique', forged: 0 };
+  const emberforged = { ...normal, forged: 2 };
+  const unknown = { ...normal, forged: null };
+  const archive = {
+    time: at(4),
+    exchange: { rivenstone: 50 },
+    rows: [['onyx', 'lantern', 'Unique', 'Amulet', 'rivenstone', 55, 2, 4]],
+    uniqueVariantRows: [
+      ['onyx', 'lantern', 0, 'gloomsilver', 100, 100, 2, 2],
+      ['onyx', 'lantern', 2, 'gloomsilver', 5000, 5000, 1, 1],
+    ],
+  };
+  const scanner = { time: archive.time, rows: archive.rows, source: 'scanner' };
+  const selected = selectGearMarket(scanner, { archive }, {}, now);
+  assert.equal(selected.prices.get(itemGearKey(normal)).value, 2);
+  assert.equal(selected.prices.get(itemGearKey(emberforged)).value, 100);
+  assert.equal(selected.prices.get(itemGearKey(unknown)).unknownVariant, true);
+  const empty = selectGearMarket({ ...scanner, rows: [] }, { archive }, {}, now);
+  assert.equal(empty.prices.size, 0);
+
+  const noEmberforged = { ...archive, uniqueVariantRows: archive.uniqueVariantRows.slice(0, 1) };
+  assert.equal(gearMedians({ noEmberforged }).has(itemGearKey(emberforged)), false);
+  assert.equal(datedUniqueQuote({ [archive.time]: noEmberforged }, emberforged, now), undefined);
+  assert.equal(datedUniqueQuote({ [archive.time]: archive }, emberforged, now).approx, 5000);
+  assert.equal(datedUniqueQuote({ [archive.time]: archive }, unknown, now), undefined);
+  assert.equal(
+    gearMedians({ legacy: { ...archive, uniqueVariantRows: undefined } }).has(itemGearKey(normal)),
+    false,
+  );
 });

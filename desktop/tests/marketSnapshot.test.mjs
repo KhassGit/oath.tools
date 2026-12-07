@@ -152,3 +152,14 @@ test('future-dated data cannot displace the valid card quote or suppress a valid
   assert.equal(marketObservationTime(ahead, now), NaN);
   assert.equal(marketObservationTime(ahead, Date.parse(ahead)), Date.parse(ahead));
 });
+
+test('market snapshots keep same-observation unique variant quotes separate', () => {
+  const uniqueVariantRows = [['onyx', 'lantern', 2, 'rivenstone', 100, 100, 2, 2]];
+  const saved = { time: liveAt, rows: [], uniqueVariantRows };
+  assert.deepEqual(selectMarketSnapshot({}, saved, leagueId).uniqueVariantRows, uniqueVariantRows);
+  const scanner = { ...live, uniqueVariantRows };
+  assert.deepEqual(
+    selectMarketSnapshot(scanner, null, leagueId).uniqueVariantRows,
+    uniqueVariantRows,
+  );
+});

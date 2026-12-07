@@ -5,7 +5,12 @@ import gearCatalogue from './guides/cubeItems.json';
 import { formatUniqueMod, hasDisplayableUniqueMod } from './guides/formatUniqueMod.mjs';
 import { localTime } from './localTime.mjs';
 import PageLoading from './PageLoading.vue';
-import { useLadderValues, compareGearValues, gearKey } from './pricecheck/useLadderValues.mjs';
+import {
+  useLadderValues,
+  compareGearValues,
+  datedUniqueQuote,
+  itemGearKey,
+} from './pricecheck/useLadderValues.mjs';
 import { leagueFile, leagueIndex, selectedLeague } from './leagueData';
 import { gameEntries } from './guides/gameIndex';
 import LadderTooltip from './LadderTooltip.vue';
@@ -252,7 +257,7 @@ const indexedGear = computed(() => {
   return (hero.value.gear_keys || []).map(([base, unique, rarity], i) => {
     let slot = props.catalog?.baseFilters?.[base]?.[0] || baseSlots.get(base);
     if (slot === 'Ring') slot = ['Ring1', 'Ring2'][rings++] || 'Other';
-    return { item: { base, unique, rarity, slot }, i };
+    return { item: { base, unique, rarity, slot, forged: hero.value.gear_forge?.[i] }, i };
   });
 });
 const gearBonuses = computed(() => {
@@ -850,22 +855,6 @@ function icon(kind, id) {
   };
 }
 const classShares = computed(() => summarizeClasses(filteredHeroes.value, art.class.order));
-const historical = computed(() => {
-  const found = new Map(),
-    cutoff = new Date();
-  cutoff.setUTCHours(0, 0, 0, 0);
-  cutoff.setUTCDate(cutoff.getUTCDate() - 29);
-  for (const day of Object.keys(props.historyData || {})
-    .sort()
-    .reverse()) {
-    if (Date.parse(day) < cutoff.getTime()) continue;
-    for (const [, uid, rarity, , coin, median, , count] of props.historyData[day].rows) {
-      if (uid && rarity === 'Unique' && coin === 'gloomsilver' && median > 0 && !found.has(uid))
-        found.set(uid, { approx: median, approxN: count, historyDay: day });
-    }
-  }
-  return found;
-});
 const estimates = computed(() => {
   if (
     viewingArchive.value ||
@@ -875,19 +864,22 @@ const estimates = computed(() => {
   )
     return [];
   return (props.appraisal.items ?? []).map((estimate, i) => {
-    const old = historical.value.get(build.value?.items?.[i]?.unique?.toLowerCase());
+    const old = datedUniqueQuote(props.historyData, build.value?.items?.[i]);
     return estimate.price == null && old ? { ...estimate, ...old } : estimate;
   });
 });
 const archivedPrices = computed(() =>
   viewingArchive.value
-    ? indexedGear.value.map(({ item }) =>
-        leagueGearMarket.value?.prices.get(gearKey([item.base, item.unique, item.rarity])),
-      )
+    ? indexedGear.value.map(({ item }) => leagueGearMarket.value?.prices.get(itemGearKey(item)))
     : [],
 );
 const archivePriced = computed(() => archivedPrices.value.filter(Boolean));
 const archiveGearTotal = computed(() => archivePriced.value.reduce((sum, p) => sum + p.value, 0));
+const unknownForgeNote = computed(() =>
+  locale.value === 'ru'
+    ? 'Вариант части уникальных предметов не подтверждён'
+    : 'Forge variant is unknown for some unique items',
+);
 function slotPrice(i) {
   if (viewingArchive.value) {
     const value = archivedPrices.value[i]?.value;
@@ -1403,7 +1395,9 @@ function shortStamp(value) {
                 </td>
                 <td class="gear-estimate">
                   <template v-if="gearValues[h.hero]?.count">
-                    <span class="gear-amount"
+                    <span
+                      class="gear-amount"
+                      :title="gearValues[h.hero].unknownVariant ? unknownForgeNote : undefined"
                       >≈ {{ fmt(gearValues[h.hero].value) }}
                       <img
                         class="value-coin"
@@ -1480,6 +1474,9 @@ function shortStamp(value) {
             }}</span>
             <span v-else-if="leagueGearMarket.saved">{{
               locale === 'ru' ? 'Сохранённые цены' : 'Saved quotes'
+            }}</span>
+            <span v-if="archivePriced.some((price) => price.unknownVariant)">{{
+              unknownForgeNote
             }}</span>
             <span v-if="leagueGearMarket.capped">{{
               locale === 'ru' ? 'Неполная выборка' : 'Partial market sample'
