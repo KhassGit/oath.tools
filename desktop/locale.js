@@ -265,6 +265,7 @@ Ctrl+D занят другим приложением.|Ctrl+D is in use by anoth
 Не запустился модуль распознавания|Recognition failed to start|识别模块启动失败|인식 모듈 시작 실패
 Выгрузка сменилась во время загрузки. Повтори позже.|Market data changed during the download. Try again later.|下载期间市场数据已变化，请稍后重试。|다운로드 중 시장 데이터가 변경되었습니다. 나중에 다시 시도하세요.
 Открыть в рынке|Open in market|在市场中打开|시장에서 열기
+Все варианты в рынке|View all variants in Market|在市场中查看所有变体|시장에서 모든 변형 보기
 Нет наблюдений|No observations|暂无数据|관측값 없음
 Для улучшения приложения отправляются открытия разделов, счётчики проверок, фарм, ник и класс персонажа.|Helps improve oath.tools by sharing feature usage, scan counts, farm rates, character name and class.|分享功能使用情况、识别次数、收益、角色名及职业，帮助改进应用。|기능 사용량, 인식 횟수, 파밍 수익, 캐릭터 이름과 직업을 공유해 앱 개선을 돕습니다.
 Настройки|Settings|设置|설정

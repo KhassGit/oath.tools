@@ -1,3 +1,23 @@
+// Adapt only observed, exact variant quotes to the existing chart row shape.
+export function uniqueVariantTrendRow(snapshot, base, uid, forge, coin) {
+  if (!base || !uid || (forge !== 0 && forge !== 2) || !Array.isArray(snapshot?.uniqueVariantRows))
+    return;
+  for (const row of snapshot.uniqueVariantRows) {
+    if (!Array.isArray(row)) continue;
+    const [itemBase, itemUid, itemForge, currency, median, minimum, count] = row;
+    if (
+      itemBase === base &&
+      itemUid === uid &&
+      itemForge === forge &&
+      currency === coin &&
+      Number.isFinite(count) &&
+      count > 0 &&
+      (Number.isFinite(median) || Number.isFinite(minimum))
+    )
+      return [base, uid, 'Unique', '', coin, median, minimum, count];
+  }
+}
+
 export function selectTrendUnit(requested, picked, series) {
   const preferred = requested || 'gloomsilver';
   if (preferred !== 'rivenstone') return preferred;
