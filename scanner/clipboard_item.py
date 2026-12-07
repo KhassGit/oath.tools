@@ -475,7 +475,7 @@ def parse_item(
     )
 
 
-def fresh_text(user, binding, diagnostics=None):
+def fresh_text(user, binding, diagnostics=None, *, expected_hwnd):
     if diagnostics is None:
         diagnostics = {}
     diagnostics["detail"] = "no-fresh-clipboard"
@@ -483,7 +483,7 @@ def fresh_text(user, binding, diagnostics=None):
         diagnostics["detail"] = "copy-hotkey-conflict"
         return
     hwnd = user.GetForegroundWindow()
-    if not hwnd:
+    if not hwnd or hwnd != expected_hwnd:
         diagnostics["detail"] = "foreground-lost"
         return
     if any(user.GetAsyncKeyState(k) & 0x8000 for k in (0x10, 0x12, 0x5B, 0x5C, 0x43)):
@@ -491,6 +491,9 @@ def fresh_text(user, binding, diagnostics=None):
         return
     before = user.GetClipboardSequenceNumber()
     ctrl = bool(user.GetAsyncKeyState(0x11) & 0x8000)
+    if hwnd != user.GetForegroundWindow():
+        diagnostics["detail"] = "foreground-lost"
+        return
     if not ctrl:
         user.keybd_event(0x11, 0, 0, 0)
     try:

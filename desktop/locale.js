@@ -21,6 +21,7 @@ watch(
 );
 const messages = {};
 for (const line of `
+Игра потеряла фокус. Кликни в окно Broken Oath, наведи курсор на предмет и нажми свою клавишу Price Check.|Broken Oath lost focus. Click the game, hover the item, and press your Price Check shortcut.|游戏窗口失去焦点。点击 Broken Oath 窗口，将鼠标悬停在物品上，然后按下查价快捷键。|Broken Oath 창에 포커스가 없습니다. 게임 창을 클릭하고 아이템에 마우스를 올린 뒤 가격 확인 단축키를 누르세요.
 Данные о предложениях недоступны|Offer data unavailable|挂单数据不可用|매물 데이터 없음
 Нет предложений в выборке|No offers in sample|样本中没有挂单|표본에 매물 없음
 Нет предложений в снимке|No offers in snapshot|快照中没有挂单|스냅샷에 매물 없음

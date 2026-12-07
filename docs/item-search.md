@@ -21,6 +21,7 @@ Hover a seller's row to inspect its item, base, implicits, rolls and available t
 ## When a price check doesn't open or match
 
 - **Nothing opened:** Return to Broken Oath, hover the next item and press the capture key once. Press **Ctrl+Shift+D** to reopen a hidden Price Check window; that shortcut doesn't scan a new item. Check **Settings → Shortcuts** if your key was changed or is unavailable.
+- **Broken Oath lost focus:** Price Check gives Windows a moment to return focus from the overlay before copying the item. If the warning remains, click the game, hover the item, then press your Price Check shortcut again. Price Check does not copy from another window.
 - **The item wasn't recognized:** Check that its in-game description is in English. Hover and retry, or choose the base or exact unique manually. Select **Report a problem** to send the recognized base or unique and a short diagnostic privately, with no form. If oath.tools still cannot identify the item, it asks you to scan again instead of sending a blank report. It does not send the clipboard text or a screenshot.
 - **No price appeared:** If you see **No matching listings in this snapshot**, check the league, filters, and currency. If the app says the API capped the snapshot, other listings may exist. Never treat any of these as a zero price or evidence of a sale.
 

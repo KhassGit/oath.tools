@@ -5,7 +5,8 @@ from unittest.mock import Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scanner"))
 
-from capture_requests import CaptureRequests
+from capture_requests import CaptureRequests, wait_for_game_focus
+from clipboard_item import fresh_text
 
 
 class PriceCheckRequests(unittest.TestCase):
@@ -61,6 +62,48 @@ class PriceCheckRequests(unittest.TestCase):
         with self.assertRaises(OSError):
             self.requests.prepare(Mock(side_effect=OSError("closed pipe")))
         self.assertTrue(self.requests.request())
+
+
+class PriceCheckFocusHandoff(unittest.TestCase):
+    def setUp(self):
+        self.now = 0.0
+
+    def wait(self, focused):
+        def sleep(seconds):
+            self.now += seconds
+
+        return wait_for_game_focus(focused, now=lambda: self.now, sleep=sleep)
+
+    def test_existing_game_focus_needs_no_delay(self):
+        self.assertTrue(self.wait(lambda: True))
+        self.assertEqual(self.now, 0.0)
+
+    def test_waits_for_game_focus_that_returns_after_old_deadline(self):
+        self.assertTrue(self.wait(lambda: self.now >= 0.48))
+        self.assertAlmostEqual(self.now, 0.48)
+
+    def test_never_waits_indefinitely_when_another_window_stays_in_front(self):
+        self.assertFalse(self.wait(lambda: False))
+        self.assertAlmostEqual(self.now, 0.75)
+
+    def test_no_copy_when_focus_changed_since_the_capture_was_prepared(self):
+        user = Mock()
+        user.GetForegroundWindow.return_value = 22
+        diagnostics = {}
+        self.assertIsNone(fresh_text(user, "Ctrl+D", diagnostics, expected_hwnd=11))
+        self.assertEqual(diagnostics["detail"], "foreground-lost")
+        user.GetClipboardSequenceNumber.assert_not_called()
+        user.keybd_event.assert_not_called()
+
+    def test_no_copy_when_focus_changes_while_checking_modifier_keys(self):
+        user = Mock()
+        user.GetForegroundWindow.side_effect = [11, 22]
+        user.GetAsyncKeyState.return_value = 0
+        diagnostics = {}
+        self.assertIsNone(fresh_text(user, "Ctrl+D", diagnostics, expected_hwnd=11))
+        self.assertEqual(diagnostics["detail"], "foreground-lost")
+        user.keybd_event.assert_not_called()
+        user.OpenClipboard.assert_not_called()
 
 
 if __name__ == "__main__":
