@@ -168,12 +168,11 @@ async function startTracker(
     async () => {
       const session = lastCharacterSession(state);
       if (!session?.hero) return;
-      const hero = { ...session.hero };
+      const { name, role } = session.hero;
+      const hero = { name, role };
       const folder =
         session.characterFolder || (session.stashFile && path.dirname(session.stashFile));
       if (folder) {
-        const displayName = await require('./steamPersona.cjs').steamPersona(folder);
-        if (displayName) hero.displayName = displayName;
         // The UI's selected league is not evidence that the game saved a build there.
         const boundLeague = league.private ? league.id.slice(6) : league.id;
         if (session.gameLeague !== boundLeague) return hero.role ? hero : undefined;
@@ -189,7 +188,6 @@ async function startTracker(
           return {
             ...profile,
             build: { ...profile.build, gameLeague: league.reportId },
-            displayName: hero.displayName,
           };
       }
       return hero.role ? hero : undefined;

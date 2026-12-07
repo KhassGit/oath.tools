@@ -12,10 +12,12 @@ window.addEventListener('storage', (e) => {
 });
 watch(
   locale,
-  (id) => {
-    localStorage.setItem('ui-language', id);
+  (id, previous) => {
     document.documentElement.lang = id;
-    window.oath?.control('lang-' + id);
+    if (previous !== undefined) {
+      localStorage.setItem('ui-language', id);
+      window.oath?.control('lang-' + id);
+    }
   },
   { immediate: true },
 );
@@ -51,14 +53,12 @@ for (const line of `
 Эквивалент Gloomsilver|Gloomsilver equivalent|折算银币|글룸실버 환산
 Диапазон цены|Price range|价格区间|가격 범위
 Фильтры|Filters|筛选|필터
-Телеметрия для поддержки и улучшения функционала|Telemetry to maintain and improve features|用于维护和改进功能的遥测|기능 유지 및 개선을 위한 통계
-Показывать мой игровой ник и класс в статистике разработчика|Show my character name and class in developer statistics|在开发者统计中显示我的角色名和职业|개발자 통계에 내 캐릭터 이름과 직업 표시
+Отправлять данные, помогающие разработке приложения|Share data to help improve the app|发送有助于改进应用的数据|앱 개선에 도움이 되는 데이터 보내기
 Запускать эту копию oath.tools при входе в Windows|Start this copy of oath.tools when I sign in to Windows|登录 Windows 时启动这个 oath.tools 副本|Windows에 로그인할 때 이 oath.tools 사본 시작
 Не удалось настроить автозапуск. Проверьте раздел «Автозагрузка приложений» в Windows.|Could not configure startup. Check Startup apps in Windows.|无法配置自动启动。请检查 Windows 的启动应用。|자동 시작을 설정하지 못했습니다. Windows의 시작 앱을 확인하세요.
 Основное окно поверх всех окон|Keep main window on top|主窗口置顶|메인 창을 항상 맨 위에 표시
 Последний снимок истории слишком большой для отправки.|The latest Rift history snapshot was too large to upload.|最近的裂隙历史记录过大，无法上传。|최근 균열 기록의 크기가 너무 커서 업로드할 수 없습니다.
 Телеметрия|Telemetry|遥测|원격 측정
-Передаёт разработчику ник Steam, данные персонажа и фарма, статистику использования, текст нераспознанных предметов и диагностику HUD.|Shares your Steam display name, character and farming data, usage statistics, unrecognized item text and HUD diagnostics with the developer.|向开发者发送 Steam 昵称、角色和刷图数据、使用统计、未识别的物品文本及 HUD 诊断信息。|Steam 표시 이름, 캐릭터 및 파밍 데이터, 사용 통계, 인식되지 않은 아이템 텍스트와 HUD 진단 정보를 개발자에게 보냅니다.
 Помогает улучшать распознавание: отправляются случайный ID установки, версия и число успешных и неудачных проверок. Без скриншотов и названий предметов.|Helps improve recognition by sharing a random installation ID, version and counts of successful and failed checks. Screenshots and item names stay on your device.|发送随机安装标识、版本和识别成功及失败次数以改进识别。截图和物品名称保留在本地。|인식 개선을 위해 임의 설치 ID, 버전, 성공 및 실패 횟수를 보냅니다. 스크린샷과 아이템 이름은 기기에만 저장됩니다.
 Гнёзда для рун|Rune sockets|符文插槽|룬 소켓
 Любое количество|Any count|任意数量|모든 수량

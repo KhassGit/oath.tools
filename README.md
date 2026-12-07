@@ -69,7 +69,8 @@ The bundled Wiki and passive snapshot work without Steam or an internet connecti
 
 - **Windows 10/11 x64.** The app discovers game data in Steam libraries. For custom paths, set `BROKEN_OATH_ITEMS` to the game's `BrokenOath/Data/Items` folder, or `BROKEN_OATH_SAVED` to the folder containing `Logs` and `SaveGames`, then restart oath.tools.
 - **Clipboard.** Ctrl+D asks the foreground game to copy the hovered item. It replaces the clipboard with the game's item text and reads only a fresh game-owned copy. If it cannot identify the item, hover and retry or choose the base manually.
-- **Telemetry.** The first-run prompt explains what is shared and lets you choose **Continue without telemetry**. You can also switch it off in Settings. When enabled, reports can include app and scan activity, unrecognized item text, Steam display name, character and farm data, and HUD diagnostics.
+- **Optional data sharing.** Choose whether to share data in the installer, or change **Share data to help improve the app** in Settings. Silent updates keep your existing choice. With sharing off, automatic reports are not sent.
+- **What reports can contain.** A random installation ID, app version and league, feature usage and scan outcomes, the game character’s name, class and build, farming history, update status, and HUD diagnostics. The app does not read or report your Steam display name for this purpose. Automatic scan failure reports omit the raw clipboard item text.
 
 Use **Report a problem** to send the recognized item and scan failure to the private report inbox without typing. If the item could not be identified, hover it and scan again. For other bugs, [open an issue](https://github.com/KhassGit/oath.tools/issues).
 

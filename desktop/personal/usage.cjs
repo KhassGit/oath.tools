@@ -2,44 +2,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { observeActivity, retainedActivityDays } = require('./usageActivity.cjs');
-async function firstRunTelemetry(app, dialog) {
-  const directory = app.getPath('userData');
-  const file = path.join(directory, 'usage.json');
-  let previous = {};
-  try {
-    previous = JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch (error) {
-    if (error.code !== 'ENOENT') return;
-  }
-  if (previous.telemetryRevision >= 3) return;
-  if (
-    previous.enabled === true &&
-    (previous.telemetryRevision === 2 ||
-      (previous.sharePersona === true && previous.shareHero !== false))
-  )
-    return;
-  if (previous.enabled === false && previous.telemetryRevision !== 2) return;
-  const ru = app.getLocale().startsWith('ru');
-  const label = ru ? 'Телеметрия' : 'Telemetry';
-  const { response, checkboxChecked } = await dialog.showMessageBox({
-    type: 'info',
-    title: 'oath.tools',
-    message: label,
-    detail: ru
-      ? 'Разработчику отправляются ID установки, версия, использование разделов, результаты проверок и текст нераспознанных предметов, ник Steam, имя и билд персонажа, история фарма и диагностика HUD. Выбор можно изменить в настройках.'
-      : 'Shares your installation ID, version, feature use, scan results and unrecognized item text, Steam display name, character name and build, farm history and HUD diagnostics with the developer. You can change this in Settings.',
-    checkboxLabel: label,
-    checkboxChecked: true,
-    buttons: ru
-      ? ['Продолжить', 'Продолжить без телеметрии']
-      : ['Continue', 'Continue without telemetry'],
-    defaultId: 0,
-    cancelId: 1,
-  });
-  const enabled = response === 0 && checkboxChecked;
-  fs.writeFileSync(file + '.tmp', JSON.stringify({ ...previous, enabled, telemetryRevision: 3 }));
-  fs.renameSync(file + '.tmp', file);
-}
+const { loadUsageSettings } = require('./installerSharing.cjs');
+
 function startUsage(
   app,
   ipcMain,
@@ -51,23 +15,18 @@ function startUsage(
   readHistory,
   selection,
 ) {
-  const file = path.join(app.getPath('userData'), 'usage.json');
-  let state = { enabled: false, telemetryRevision: 2 };
-  try {
-    state = JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch (error) {
-    if (error.code !== 'ENOENT') state = { enabled: false };
-  }
+  const userData = app.getPath('userData');
+  const file = path.join(userData, 'usage.json');
+  const state = loadUsageSettings(
+    userData,
+    app.isPackaged && !testMode && process.platform === 'win32'
+      ? process.env.LOCALAPPDATA
+      : undefined,
+  );
   const save = () => {
     fs.writeFileSync(file + '.tmp', JSON.stringify(state));
     fs.renameSync(file + '.tmp', file);
   };
-  if (!(state.telemetryRevision >= 3)) {
-    state.telemetryRevision = 3;
-    delete state.sharePersona;
-    delete state.shareHero;
-    save();
-  }
   if (Array.isArray(state.failures) && state.failures.some((entry) => entry?.text)) {
     for (const entry of state.failures) if (entry?.text) entry.text = '';
     try {
@@ -381,7 +340,7 @@ function startUsage(
             scans: buckets(),
             views: state.views || {},
             ...(Object.keys(activity).length ? { activityDays: activity } : {}),
-            hero,
+            hero: hero ? { name: hero.name, role: hero.role, build: hero.build } : undefined,
             farm,
             hud,
             update,
@@ -431,4 +390,4 @@ function startUsage(
     }
   };
 }
-module.exports = { startUsage, firstRunTelemetry };
+module.exports = { startUsage };

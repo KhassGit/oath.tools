@@ -204,7 +204,7 @@ test('Rift rejections preserve the last receipt and only a size rejection shows 
   assert.deepEqual(posted, [0, 1, 2, 3, 4]);
 });
 
-test('a failed scan upload retries without interrupting profile and farm delivery', async (t) => {
+test('scan retries preserve profile delivery without a Steam nickname', async (t) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'profile-report-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   writeFileSync(
@@ -217,7 +217,8 @@ test('a failed scan upload retries without interrupting profile and farm deliver
     return { unref() {} };
   });
   t.mock.method(globalThis, 'setTimeout', () => ({ unref() {} }));
-  const hero = { name: 'Test', role: 'Mage', displayName: 'Example', build: { level: 90 } };
+  const reportHero = { name: 'Test', role: 'Mage', build: { level: 90 } };
+  const hero = { ...reportHero, displayName: 'Private Steam nickname' };
   const farm = { duration: 1000 };
   const hud = { state: 'waiting', events: [] };
   const profiles = [],
@@ -247,9 +248,9 @@ test('a failed scan upload retries without interrupting profile and farm deliver
   await tick();
   await tick();
   assert.deepEqual(profiles, [
-    [hero, farm, undefined],
-    [hero, farm, hud],
-    [hero, farm, hud],
+    [reportHero, farm, undefined],
+    [reportHero, farm, hud],
+    [reportHero, farm, hud],
   ]);
   assert.equal(failures.length, 2);
   assert.equal(failures[0], failures[1]);
