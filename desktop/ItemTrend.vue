@@ -12,7 +12,7 @@ import {
   marketDay,
 } from './marketDailyChart.mjs';
 import { historyPeriod, loadHistory } from './history';
-import { selectTrendUnit } from './pricecheck/trendSeries.mjs';
+import { selectTrendUnit, uniqueVariantTrendRow } from './pricecheck/trendSeries.mjs';
 import { historyWithLiveMarket } from './marketSnapshot.mjs';
 const p = defineProps({
   item: { type: Object, default: undefined },
@@ -20,6 +20,7 @@ const p = defineProps({
   coin: { type: String, default: undefined },
   rarity: { type: String, default: undefined },
   exact: Boolean,
+  forge: { type: Number, default: undefined },
 });
 const data = shallowRef({}),
   days = ref(
@@ -103,6 +104,12 @@ const priceColumn = computed(() => (metric.value === 'ask' ? 6 : 5));
 function quoteFor(date, currency) {
   const match = (row) => row[4] === currency && matchesItem(row);
   const snapshot = chartSource.value.history[date];
+  if (p.exact && (p.forge === 0 || p.forge === 2)) {
+    const row = uniqueVariantTrendRow(snapshot, p.item.base, p.item.uid, p.forge, currency);
+    if (Number.isFinite(row?.[priceColumn.value])) return row;
+    // Older/missing/capped variant data is a gap, never a price or an inferred zero.
+    return [p.item.base, p.item.uid, 'Unique', '', currency, null, null, null];
+  }
   const { rows, unusable } = snapshot;
   const valid = rows.find(
     (row) =>
@@ -115,7 +122,7 @@ function quoteFor(date, currency) {
 }
 const pickedUnit = ref('');
 watch(
-  () => [p.item?.base, p.item?.uid, p.rarity, p.exact, p.coin].join('|'),
+  () => [p.item?.base, p.item?.uid, p.rarity, p.exact, p.forge, p.coin].join('|'),
   () => (pickedUnit.value = ''),
 );
 const availableUnits = computed(() =>
@@ -157,6 +164,7 @@ const chartPoints = computed(() => {
       capped: chartSource.value.history[v.date].capped,
       live: chartSource.value.history[v.date].live,
       ...(!daily.value && v.count === 0 ? { state: 'empty' } : {}),
+      ...(!daily.value && p.exact && v.count === null ? { state: 'invalid' } : {}),
     },
   ]);
   return daily.value
@@ -263,7 +271,8 @@ function open() {
     <button
       v-if="points.length || !loadFailed || liveNoQuote"
       class="series"
-      :aria-label="t('Открыть в рынке')"
+      :aria-label="t(p.exact ? 'Все варианты в рынке' : 'Открыть в рынке')"
+      :title="p.exact ? t('Все варианты в рынке') : undefined"
       @click="open"
     >
       <template v-if="points.length">

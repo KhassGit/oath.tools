@@ -18,6 +18,7 @@ const props = defineProps({
   showConversions: Boolean,
   exchange: { type: Object, default: undefined },
 });
+const emberforged = computed(() => /^Emberforged /i.test(props.item?.title));
 const prices = computed(() => unitPriceEntries(props.offer?.[4], props.offer?.[7]));
 const ranges = ref(false);
 watch(
@@ -31,7 +32,7 @@ const fmt = (n) => Number(n.toFixed(2)).toLocaleString(locale.value);
     <small v-if="current.private && marketLeague"
       >{{ t('Справочные цены публичной лиги') }} · {{ marketLeague.name }}</small
     >
-    <p v-if="exactUnique && /^Emberforged /i.test(item?.title)">
+    <p v-if="exactUnique && emberforged">
       {{ locale === 'ru' ? 'Только предложения Emberforged.' : 'Emberforged listings only.' }}
     </p>
     <div v-if="offer" class="offer-quote">
@@ -65,16 +66,13 @@ const fmt = (n) => Number(n.toFixed(2)).toLocaleString(locale.value);
       </div>
     </div>
     <ItemTrend
-      v-if="
-        item?.base &&
-        !(exactUnique && /^Emberforged /i.test(item.title)) &&
-        (exactUnique || searchBase === item.base)
-      "
+      v-if="item?.base && (exactUnique || searchBase === item.base)"
       :item="item"
       :catalog="catalog"
       :coin="currency || Object.keys(offer?.[4] || {})[0]"
       :rarity="searchRarity === 'Non-unique' ? item.rarity : searchRarity"
       :exact="exactUnique"
+      :forge="exactUnique ? (emberforged ? 2 : 0) : undefined"
     />
     <div v-if="groups.length && (ranges || !offer)" class="priceband">
       <div class="stats">
