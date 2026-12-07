@@ -1,6 +1,70 @@
 {
   "schemaVersion": 1,
-  "revision": 1,
-  "generatedAt": "2026-12-05T00:00:00.000Z",
-  "patches": []
+  "revision": 2,
+  "generatedAt": "2026-12-07T02:37:57.807Z",
+  "patches": [
+    {
+      "id": "patch-105",
+      "patch": 105,
+      "hotfix": 0,
+      "title": "Patch 105 · Skill balance, slams & Riven Tiers",
+      "summary": "Several skills and summons hit harder, slams gain new ways to clear packs, and high Riven Tiers scale more steeply. The Rupture Map now shows your Riven Tier.",
+      "sections": [
+        [
+          "Skill and class balance at high gem levels",
+          [
+            "Necromancer: Summon Skeletons minions deal 50% more damage, Summon Skeletal Mage 30% more, Flame Golem 30% more, and Grave Golem 15% more. The bonus to maximum minions of each kind also grants an additional Golem. Skeleton damage starts scaling faster at gem level 17 instead of 18.",
+            "Warrior: Earthshatter deals 30% more damage and Shield Throw 60% more.",
+            "Samurai: Iaido Thrust gains 20% damage, Moonfall 25%, and Thousand Cuts 30%. Way of the Blade's damage penalty falls from 28% to 19%. Kills from Sheathe detonations grant Bloodlust.",
+            "Ranger: Split Shot gains 30% damage and Ballista 15%. Held Breath no longer slows attacks; its increased projectile attack damage drops from 12% to 8%.",
+            "Paladin: Orbiting Hammers gains 20% damage. Host of the Oath no longer reduces your damage.",
+            "Mage: Zap gains 35% damage, Storm Spark 23%, and Wayward Orb up to 10% (full bonus from gem level 20). Glacial Shards cast from a staff or wand scales with increased Spell Damage. Channel Conduit casts every 0.4 seconds instead of every 0.5.",
+            "Unholy Void gains 60% damage. Venom Spark deals twice as much damage."
+          ]
+        ],
+        [
+          "Slams and warcries",
+          [
+            "Aftershock produces a quake under every enemy hit by a slam. Fork and Pierce now support Slam skills.",
+            "Fire and Chaos slams leave burning ground for 2 seconds. Lightning slams release 2 arcs.",
+            "Jarl's Roar and Horn of the Jarls give your next 3 slams 50% increased area and 2 additional rows."
+          ]
+        ],
+        [
+          "Oaths, uniques and triggers",
+          [
+            "Shock spread from a dying enemy cannot spread again, and spread Shocks are weaker against Guardians. Chain Lightning is especially affected.",
+            "Oath of the Living Storm and Oath of the Rolling Thunder grant one extra Shock slot instead of two. Points are refunded.",
+            "Heartspend now reserves Life for minions. Points are refunded.",
+            "The Oath Unbroken reduces Vow Mana reservation by 50% rather than 100%. Wild Trog's Thunderchord drops with 125–150% increased Spark damage instead of 150–180%; existing Thunderchord rolls are unchanged.",
+            "Triggers respect the skill cooldown of warcries and banners. Reusing Vampire Dash or Flame Dash before its cooldown ends shortens the period when you cannot be hit.",
+            "On kill, Wyrm's Vigor gives Warrior, Samurai, Ranger and Paladin 10% increased movement speed for 3 seconds. For Necromancer, it heals minions for 5% of their Life."
+          ]
+        ],
+        [
+          "Riven Tiers and Deep Core",
+          [
+            "The Rupture Map shows your Riven Tier and opens the tier list in one click. The indicator lights up when Rupture Level 200 opens and again for each new tier. Your Road identifies the next Riven Tier Seal and its reward. The large number on the map card is your Riven Tier.",
+            "Deep Core Pressure can go above 35. Each extra step raises difficulty and rewards.",
+            "From Riven Tier 50, monster Life scales faster. The notes put the increase at roughly twice as much Life at tier 75 and nearly five times as much at tier 100.",
+            "Rupture Level 80–200 rares now hit as hard as magic monsters. At level 100 that means roughly 40% more damage for rares."
+          ]
+        ],
+        [
+          "Fixes and quality of life",
+          [
+            "Fixed a rare crash on exit and the Oathwarden surviving at zero Life. Poison pools are easier to see on dark ground.",
+            "Held Cyclone follows the cursor again. Long clicks near rocks resume movement. Skills work immediately after closing the passive tree, and higher gem levels no longer lower damage.",
+            "Ground loot shows why it cannot be picked up when the bag is full. Rivenstone lines indicate when they are already at their maximum tier.",
+            "Minions attack the Training Post dummy without waiting for your first hit. The dummy also shows Chilled. Options now offers three minimap sizes and the stash shows item levels.",
+            "Lightning kills from blade skills use a lightning effect. Vow and Herald activation briefly shows a matching ring. Bright flashes and some harsh sounds were toned down."
+          ]
+        ]
+      ],
+      "provenance": {
+        "source": "in-game-guide",
+        "build": "105"
+      }
+    }
+  ]
 }
