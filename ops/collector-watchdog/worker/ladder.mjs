@@ -89,6 +89,8 @@ export async function ladderTick(env, lease, client, { now = Date.now, fetcher =
   // Claim before POST; if GitHub accepts it but the reply is lost, the slot is
   // still consumed and no later tick can dispatch it twice.
   if (!(await lease.claimSlot(slot))) return 'already-claimed';
-  await client.dispatchLadder(token);
-  return 'dispatched';
+  const runId = await client.dispatchLadder(token);
+  return runId === null
+    ? { status: 'dispatch-unconfirmed', slot }
+    : { status: 'dispatched', slot, runId };
 }

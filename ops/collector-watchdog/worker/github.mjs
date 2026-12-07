@@ -80,7 +80,13 @@ export function githubClient(fetcher = fetch) {
     },
     async dispatchLadder(token) {
       if (!token) throw Error('app-token-required');
-      await request(repo + '/actions/workflows/ladder.yml/dispatches', {method:'POST',token,data:{ref:'main'}});
+      const response = await request(repo + '/actions/workflows/ladder.yml/dispatches', {
+        method:'POST',token,data:{ref:'main',return_run_details:true},
+      });
+      if (response.status !== 200) return null;
+      const body = await response.json().catch(() => null);
+      const id = body?.workflow_run_id;
+      return Number.isSafeInteger(id) && id > 0 ? id : null;
     },
     async dispatchMarket(token) {
       if (!token) throw Error('app-token-required');

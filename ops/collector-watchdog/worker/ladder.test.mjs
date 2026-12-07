@@ -20,7 +20,7 @@ function setup(overrides = {}) {
     head: async () => 'a'.repeat(40),
     runs: async (name) => name === 'ladder.yml' ? [old] : [],
     installationToken: async () => { tokens++; return 'mock'; },
-    dispatchLadder: async () => { writes++; },
+    dispatchLadder: async () => { writes++; return 42; },
     ...overrides.client,
   };
   const fetcher = async (url) => {
@@ -52,7 +52,9 @@ test('off and observation make no dispatch, token or durable write', async () =>
 });
 test('parallel fallback ticks use a single atomic hourly claim', async () => {
   const x = setup({times:{[hc]:latest}});
-  assert.deepEqual((await Promise.all([x.run(), x.run(), x.run()])).sort(), ['already-claimed', 'already-claimed', 'dispatched']);
+  const results = await Promise.all([x.run(), x.run(), x.run()]);
+  assert.deepEqual(results.map(r => r.status ?? r).sort(), ['already-claimed', 'already-claimed', 'dispatched']);
+  assert.deepEqual(results.find(r => typeof r === 'object'), { status:'dispatched', slot:dueSlot(now), runId:42 });
   assert.equal(x.result().writes, 1);
   assert.equal(x.result().claims, 1);
 });
@@ -101,10 +103,23 @@ test('snapshot rejects cross-league content and malformed payload', async () => 
 });
 test('Ladder write uses only the fixed repo, workflow and main branch', async () => {
   const requests = [];
-  const client = githubClient(async (url, opts) => { requests.push([url,opts]); return new Response(null,{status:204}); });
-  await client.dispatchLadder('dummy');
+  const client = githubClient(async (url, opts) => {
+    requests.push([url,opts]); return Response.json({workflow_run_id:42,run_url:'https://example.invalid/'});
+  });
+  assert.equal(await client.dispatchLadder('dummy'),42);
   assert.equal(requests[0][0], 'https://api.github.com/repos/KhassGit/oath.tools/actions/workflows/ladder.yml/dispatches');
   assert.equal(requests[0][1].method, 'POST');
   assert.equal(requests[0][1].redirect, 'error');
-  assert.deepEqual(JSON.parse(requests[0][1].body), { ref:'main' });
+  assert.deepEqual(JSON.parse(requests[0][1].body), { ref:'main', return_run_details:true });
+});
+
+test('no valid run receipt keeps the slot claimed and cannot lead to another dispatch', async () => {
+  for (const response of [new Response(null,{status:204}), Response.json({workflow_run_id:-1}), new Response('bad json')]) {
+    let count = 0;
+    const client = githubClient(async () => { count++; return response; });
+    const x = setup({ client: { dispatchLadder: client.dispatchLadder } });
+    assert.deepEqual(await x.run(), { status:'dispatch-unconfirmed', slot:dueSlot(now) });
+    assert.equal(await x.run(), 'already-claimed');
+    assert.equal(count,1);
+  }
 });
