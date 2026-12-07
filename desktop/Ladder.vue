@@ -427,7 +427,11 @@ async function loadBuild(h) {
   return leagueFile(root + h.build, 3600000);
 }
 let profileRequestVersion = 0;
-async function open(h, keepExact = false) {
+async function open(h) {
+  const keepExact =
+    sharedTarget.value?.snapshot === selectedSnapshot.value?.revision &&
+    sharedTarget.value?.hero === h.hero &&
+    sharedTarget.value?.league === ladderLeague.value.id;
   clearProfileSnapshotSwitch();
   const version = ++profileRequestVersion;
   missingSharedBuild.value = false;
@@ -532,16 +536,22 @@ async function copyBuildLink() {
     hero: id,
     ...(capture ? { snapshot: capture.revision, time: capture.time } : {}),
   };
-  shareFeedback.value = (await window.oath.copySharedLadderLink(route))
-    ? t('Скопировано')
-    : t('Не удалось скопировать ссылку');
+  let copied = false;
+  try {
+    copied = await window.oath.copySharedLadderLink(route);
+  } catch {
+    // The clipboard can be unavailable; leave the view usable and show feedback.
+  }
+  shareFeedback.value = t(copied ? 'Скопировано' : 'Не удалось скопировать ссылку');
   clearTimeout(feedbackTimer);
   feedbackTimer = setTimeout(() => (shareFeedback.value = ''), 1800);
 }
 const missingSharedBuild = ref(false);
 const sharedFailure = ref('');
 const sharedLoading = ref(false);
+const sharedTarget = ref(null);
 function clearSharedSelection() {
+  sharedTarget.value = null;
   sharedFailure.value = '';
   if (sharedLoading.value) {
     sharedLoading.value = false;
@@ -552,6 +562,7 @@ async function openSharedLadder(link) {
   const request = ++requestVersion;
   ++profileRequestVersion;
   ++historyRequestVersion;
+  sharedTarget.value = link;
   sharedLoading.value = true;
   sharedFailure.value = '';
   missingSharedBuild.value = false;
@@ -574,7 +585,7 @@ async function openSharedLadder(link) {
     index.value = rankings;
     page.value = 0;
     void loadSnapshotDates();
-    void open(found, Boolean(capture));
+    void open(found);
   } catch {
     if (request === requestVersion) sharedFailure.value = link.snapshot ? 'archive' : 'latest';
   } finally {
@@ -2161,6 +2172,7 @@ function shortStamp(value) {
       {{
         t(sharedFailure === 'archive' ? 'Архив по ссылке недоступен' : 'Билд по ссылке недоступен')
       }}
+      <button v-if="sharedTarget" @click="openSharedLadder(sharedTarget)">{{ t('Повторить') }}</button>
     </p>
     <p v-else-if="missingSharedBuild">{{ t('Персонаж отсутствует в текущем ладдере') }}</p>
     <p v-if="hero ? buildError && !viewingArchive : indexError">
