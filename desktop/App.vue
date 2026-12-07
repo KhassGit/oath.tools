@@ -219,9 +219,9 @@ const diagnosticCopy = ref('');
 const scanFailureLabel = computed(() => {
   const reason = scanFailure.value?.reason;
   if (reason === 'focus')
-    return locale.value === 'ru'
-      ? 'Во время проверки игра была не в фокусе.'
-      : 'Broken Oath was not focused during the scan.';
+    return t(
+      'Игра потеряла фокус. Кликни в окно Broken Oath, наведи курсор на предмет и нажми свою клавишу Price Check.',
+    );
   if (reason === 'copy')
     return locale.value === 'ru'
       ? 'Не удалось получить новый текст предмета из игры.'

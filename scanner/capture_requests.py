@@ -4,6 +4,17 @@ import threading
 import time
 
 
+def wait_for_game_focus(focused, *, now=time.monotonic, sleep=time.sleep):
+    """Allow a brief Windows focus handoff without activating another window."""
+    deadline = now() + 0.75
+    while not focused():
+        remaining = deadline - now()
+        if remaining <= 0:
+            return False
+        sleep(min(0.01, remaining))
+    return now() <= deadline
+
+
 class CaptureRequests:
     def __init__(self, enqueue, now=time.monotonic, timeout=1.0):
         self._enqueue = enqueue

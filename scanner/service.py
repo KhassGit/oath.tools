@@ -35,7 +35,7 @@ if (
 import catalog as game_catalog
 import hud_drag
 import pricecheck as p
-from capture_requests import CaptureRequests
+from capture_requests import CaptureRequests, wait_for_game_focus
 from catalog import (
     AFFIX_DEFS,
     BASE_FILTERS,
@@ -805,12 +805,13 @@ def report_tooltip_image(hwnd, point):
     return image
 
 
-def capture():
+def capture(*, focus_timed_out=False):
     global last_capture
     last_capture = None
     point = wintypes.POINT()
     p.user.GetCursorPos(ctypes.byref(point))
-    if not p.foreground_game():
+    hwnd = p.user.GetForegroundWindow()
+    if focus_timed_out or not p.foreground_game(hwnd):
         emit("scanning", x=point.x, y=point.y)
         emit(
             "unreadable",
@@ -824,7 +825,6 @@ def capture():
 
     copy_diagnostics = {}
     diagnostics = {}
-    hwnd = p.user.GetForegroundWindow()
 
     def parse(text):
         return parse_item(
@@ -845,7 +845,9 @@ def capture():
         )
 
     try:
-        text = fresh_text(p.user, p.capture_binding, copy_diagnostics)
+        text = fresh_text(
+            p.user, p.capture_binding, copy_diagnostics, expected_hwnd=hwnd
+        )
         copied, report_image = clipboard_result_with_report_image(
             text,
             parse,
@@ -877,10 +879,12 @@ def capture():
                     )
             except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired):
                 pass
+        handoff_lost = copy_diagnostics.get("detail") == "foreground-lost"
+        reason = "focus" if handoff_lost else ("format" if text else "copy")
         emit(
             "unreadable",
             **identity,
-            reason="format" if text else "copy",
+            reason=reason,
             detail="item-format-unrecognized"
             if text
             else copy_diagnostics.get("detail"),
@@ -890,11 +894,8 @@ def capture():
 
 
 def capture_ready(wait_for_game):
-    if wait_for_game:
-        until = time.monotonic() + 0.25
-        while not p.foreground_game() and time.monotonic() < until:
-            time.sleep(0.008)
-    capture()
+    focus_timed_out = wait_for_game and not wait_for_game_focus(p.foreground_game)
+    capture(focus_timed_out=focus_timed_out)
 
 
 def scan(path, image, cursor):

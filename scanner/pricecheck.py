@@ -1268,8 +1268,9 @@ def within(mods, ids, lo, hi, axis):
     return any(k in mods and lo <= mods[k][axis] <= hi for k in ids)
 
 
-def foreground_game():
-    hwnd = user.GetForegroundWindow()
+def foreground_game(hwnd=None):
+    if hwnd is None:
+        hwnd = user.GetForegroundWindow()
     s = ctypes.create_unicode_buffer(512)
     user.GetWindowTextW(hwnd, s, len(s))
     return s.value.strip().casefold() == "broken oath"
