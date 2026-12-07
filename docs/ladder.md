@@ -28,7 +28,7 @@ When the calculation matches the displayed build and Rupture level, **Simulated 
 
 ![Ladder meta and filters](ladder-meta.png)
 
-The character table estimates gear in Rivenstones using the latest available snapshot median for the same base, rarity and unique variant. The fraction counts priced items out of all equipped items, including repeated slots. Unpriced items are omitted. Open a character to compare individual rolls.
+The character table estimates gear in Rivenstones using the latest available snapshot median for the same base, rarity, and catalog unique ID. Different forge variants can share a catalog ID, so a table estimate is not proof of an exact variant price. The fraction counts priced items out of all equipped items, including repeated slots. Unpriced items are omitted. Open a character to compare individual rolls.
 
 ![Gear estimates and coverage in the Ladder table](ladder-values.png)
 
@@ -40,7 +40,7 @@ Click **Gear value** for the most expensive builds across every page of the filt
 
 1. In Ladder, choose a UTC capture under **Wayback**. Your search, class, build filters, and sort stay in place when you switch the capture. Use **Latest** to return to the current rankings.
 2. Open a character. If this league has saved dates, use **Profile snapshot** to pick another capture without leaving the same character. If the character wasn't in that capture, the profile stays open and tells you why it couldn't switch.
-3. Compare what the capture actually saved. Older captures may show rank, item bases, and skills without exact rolls or a passive tree. Missing information is not filled from the live build. Historical profiles don't use live prices or open the current Builder.
+3. Compare what the capture actually saved. Older captures may show rank, item bases, and skills without exact rolls or a passive tree. Missing information is not filled from the live build. When same-league quotes are available, **Current value from comparables** separately shows an asking-price estimate and the quote timestamp. It is not the price at the time of the capture. Use **Latest** to open the current build in Builder.
 
 Every date is shown in UTC. The daily list picks the last available capture for each completed UTC day, up to 45 days shown per league. It doesn't create entries for days without a capture, and the displayed time is the actual capture time.
 
