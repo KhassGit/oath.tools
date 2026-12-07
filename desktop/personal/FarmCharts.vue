@@ -176,7 +176,6 @@ const fmt = (n, compactFrom = 100000) =>
       :quotes="quotes"
       :date="quoteDate"
       :compact="compact"
-      :pinned-coins="coins"
     />
     <div v-if="compact && !hideQuote" class="hud-rate" :title="exchangeTitle">
       <span class="hud-rate-label">{{ ru ? 'Курс' : 'Exchange' }}</span>
