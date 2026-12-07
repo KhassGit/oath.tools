@@ -179,6 +179,7 @@ def record(folder, league, read=read_snapshot):
     stamp = observed_at.isoformat()
     day = observed_at.date()
     groups = collections.defaultdict(list)
+    unique_variant_groups = collections.defaultdict(list)
 
     def order(row):
         costs = {k: v for k, v in (row.get("price_resources") or {}).items() if v > 0}
@@ -210,7 +211,11 @@ def record(folder, league, read=read_snapshot):
             row.get("slot", ""),
             currency,
         )
-        groups[key].append(amount / max(1, row["item"].get("count", 1)))
+        unit_price = amount / count
+        groups[key].append(unit_price)
+        forge = row["item"].get("forged79")
+        if key[1] and key[2] == "Unique" and type(forge) is int and forge in (0, 2):
+            unique_variant_groups[(*key[:2], forge, currency)].append(unit_price)
 
     def summarize(key, values):
         floor = min(values)
@@ -237,6 +242,12 @@ def record(folder, league, read=read_snapshot):
         },
         "capped": index["capped"],
         "rows": [summarize(key, values) for key, values in sorted(groups.items())],
+        # [base, unique, forge, currency, median, floor, count, near]. Keep the
+        # old rows intact for existing clients and the general Market chart.
+        "uniqueVariantRows": [
+            summarize(key, values)
+            for key, values in sorted(unique_variant_groups.items())
+        ],
     }
     archive_hour(folder, snapshot, days.values())
     if not record_wayback(pathlib.Path(folder), league, observed_at, index, listings):
