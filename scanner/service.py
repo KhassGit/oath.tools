@@ -192,6 +192,8 @@ def appraise(selection):
     for item in selection["items"][:100]:
         base = str(item.get("base", "")).lower()
         uid = str(item.get("unique") or "").lower()
+        forge = item.get("forged")
+        known_forge = type(forge) is int and forge in (0, 2)
         affixes = item.get("affixes", [])
         target = {a["id"].lower(): a for a in affixes}
         mods = [
@@ -210,7 +212,16 @@ def appraise(selection):
                 continue
             listing_id, title, rolls = row[9]
             actual = {mid: (v, v2, tier) for mid, v, v2, tier in rolls}
-            same_variant = row[1] == uid
+            listed_forge = row[13] if len(row) > 13 else None
+            same_unique = row[1] == uid
+            if (
+                uid
+                and same_unique
+                and known_forge
+                and (type(listed_forge) is not int or listed_forge != forge)
+            ):
+                continue
+            same_variant = same_unique and (not uid or known_forge)
             # Unique line numbers are local to their unique definition.
             shared = [
                 mid
@@ -243,7 +254,7 @@ def appraise(selection):
             offers.append((rank, row, shared, strict))
         # Use every equally close priced offer, avoiding a bias toward the cheapest displayed rows.
         candidates = [rank for rank, _, _, _ in offers if rank[-2] != float("inf")]
-        best = min(candidates)[:-2] if candidates and not prices else None
+        best = min(candidates)[:-2] if candidates and not prices and not uid else None
         closest = [rank[-2] for rank in candidates if rank[:-2] == best]
         comparable = []
         for _, row, shared, strict in sorted(offers, key=lambda entry: entry[0])[:12]:
@@ -290,6 +301,7 @@ def load_catalog():
             p.UNIQUE.setdefault(uid, [uid.replace("_", " "), base, []])
     book = market_rates()
     groups = collections.defaultdict(list)
+    unique_variant_groups = collections.defaultdict(list)
     samples = {}
     trusted = not modifier_catalog_stale()
     for row in market[1]:
@@ -306,6 +318,9 @@ def load_catalog():
         else:
             continue
         groups[(base, uid, rarity, BASE_FILTERS.get(base, [""])[0], coin)].append(price)
+        forge = row[13] if len(row) > 13 else None
+        if uid and rarity == "Unique" and type(forge) is int and forge in (0, 2):
+            unique_variant_groups[(base, uid, forge, coin)].append(price)
         key = f"{base}|{uid}|{rarity}|{coin}"
         if key in samples and samples[key]["price"] <= price:
             continue
@@ -392,6 +407,17 @@ def load_catalog():
             ]
             for k, v in groups.items()
             for min_price in [min(v)]
+        ],
+        uniqueVariantRows=[
+            [
+                *key,
+                statistics.median(values),
+                floor,
+                len(values),
+                sum(v <= floor * 1.1 + 1e-10 for v in values),
+            ]
+            for key, values in sorted(unique_variant_groups.items())
+            for floor in [min(values)]
         ],
         samples=samples,
         implicits=BASE_IMPLICITS,

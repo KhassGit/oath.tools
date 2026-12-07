@@ -8,8 +8,39 @@ const rate = (book, coin) => {
   const value = typeof quote === 'number' ? quote : quote?.rate;
   return positive(value) ? value : undefined;
 };
-export function gearKey([base, uid, rarity]) {
-  return JSON.stringify([base.toLowerCase(), (uid || '').toLowerCase(), rarity]);
+export function gearKey([base, uid, rarity, forge]) {
+  const key = [base.toLowerCase(), (uid || '').toLowerCase(), rarity];
+  if (key[1] && rarity === 'Unique' && (forge === 0 || forge === 2)) key.push(forge);
+  return JSON.stringify(key);
+}
+
+export const itemGearKey = ({ base, unique, rarity, forged }) =>
+  gearKey([base, unique, rarity, forged]);
+
+export function datedUniqueQuote(history, item, now = Date.now()) {
+  if (!item?.unique || item.rarity !== 'Unique' || ![0, 2].includes(item.forged)) return;
+  const cutoff = new Date(now);
+  cutoff.setUTCHours(0, 0, 0, 0);
+  cutoff.setUTCDate(cutoff.getUTCDate() - 29);
+  const base = item.base.toLowerCase(),
+    uid = item.unique.toLowerCase();
+  for (const day of Object.keys(history || {})
+    .sort()
+    .reverse()) {
+    const time = Date.parse(day);
+    const rows = history[day]?.uniqueVariantRows;
+    if (!Number.isFinite(time) || time < cutoff.getTime() || time > now || !Array.isArray(rows))
+      continue;
+    const row = rows.find(
+      ([b, u, forge, coin, median]) =>
+        b === base &&
+        u === uid &&
+        forge === item.forged &&
+        coin === 'gloomsilver' &&
+        positive(median),
+    );
+    if (row) return { approx: row[4], approxN: row[6], historyDay: day };
+  }
 }
 
 // Use one observation (and its rates) for the entire table, including duplicate items.
@@ -17,12 +48,22 @@ export function gearMedians(history, book) {
   const snapshot = newestSnapshot(history);
   const ownBook = snapshot?.exchange ?? book;
   const prices = new Map();
-  for (const [base, uid, rarity, , coin, median, , count] of snapshot?.rows || []) {
+  function setPrice(key, coin, median, count, unknownVariant = false) {
     const silver = coin === 'gloomsilver' ? 1 : rate(ownBook, coin);
     const value = coin === 'rivenstone' ? median : (median * silver) / rate(ownBook, 'rivenstone');
-    if (!Number.isFinite(value) || value <= 0) continue;
-    const key = gearKey([base, uid, rarity]);
-    if (!prices.has(key) || prices.get(key).count < count) prices.set(key, { value, count });
+    if (!positive(value) || !positive(count)) return;
+    if (!prices.has(key) || prices.get(key).count < count)
+      prices.set(key, { value, count, unknownVariant });
+  }
+  for (const [base, uid, rarity, , coin, median, , count] of snapshot?.rows || []) {
+    setPrice(gearKey([base, uid, rarity]), coin, median, count, rarity === 'Unique');
+  }
+  const variantRows = snapshot?.uniqueVariantRows;
+  for (const [base, uid, forge, coin, median, , count] of Array.isArray(variantRows)
+    ? variantRows
+    : []) {
+    if (uid && (forge === 0 || forge === 2))
+      setPrice(gearKey([base, uid, 'Unique', forge]), coin, median, count);
   }
   return prices;
 }
@@ -48,6 +89,12 @@ export function selectGearMarket(quote, history, book, now) {
   ) {
     current.exchange = saved.exchange;
   }
+  if (
+    current?.rows.length &&
+    !current.uniqueVariantRows &&
+    Date.parse(current.time) === Date.parse(saved?.time)
+  )
+    current.uniqueVariantRows = saved.uniqueVariantRows;
   // Prefer the newest eligible observation, except when the scanner cannot convert
   // prices and an official saved observation in this league can.
   const source =
@@ -85,10 +132,7 @@ export function useLadderValues(heroes, requested, market, loadBuild) {
           const h = pending.shift();
           try {
             const payload = await loadBuild(h);
-            gear.value.set(
-              h.build,
-              payload.build.items.map((i) => gearKey([i.base, i.unique, i.rarity])),
-            );
+            gear.value.set(h.build, payload.build.items.map(itemGearKey));
           } catch {
             /* A missing public build has no gear estimate. */
           }
@@ -101,13 +145,17 @@ export function useLadderValues(heroes, requested, market, loadBuild) {
   return computed(() =>
     Object.fromEntries(
       heroes.value.map((h) => {
-        const items = h.gear_keys?.map(gearKey) ?? gear.value.get(h.build) ?? [];
+        const items =
+          gear.value.get(h.build) ??
+          h.gear_keys?.map((row, i) => gearKey([...row, h.gear_forge?.[i]])) ??
+          [];
         const quoted = items.map((k) => prices.value?.get(k)).filter(Boolean);
         return [
           h.hero,
           {
             total: items.length,
             count: quoted.length,
+            unknownVariant: quoted.some((p) => p.unknownVariant),
             value: quoted.reduce((sum, p) => sum + p.value, 0),
           },
         ];

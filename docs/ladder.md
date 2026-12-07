@@ -28,7 +28,7 @@ When the calculation matches the displayed build and Rupture level, **Simulated 
 
 ![Ladder meta and filters](ladder-meta.png)
 
-The character table estimates gear in Rivenstones using the latest available snapshot median for the same base, rarity, and catalog unique ID. Different forge variants can share a catalog ID, so a table estimate is not proof of an exact variant price. The fraction counts priced items out of all equipped items, including repeated slots. Unpriced items are omitted. Open a character to compare individual rolls.
+The character table estimates gear in Rivenstones using the latest available snapshot median. When a unique’s forge variant is known, only quotes for that variant count. Older gear records without a forge flag can show a comparable with an unknown-variant warning, not an exact match. The fraction counts priced items out of all equipped items, including repeated slots. Unpriced items are omitted. Open a character to compare individual rolls.
 
 ![Gear estimates and coverage in the Ladder table](ladder-values.png)
 
