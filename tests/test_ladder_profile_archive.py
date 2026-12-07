@@ -68,13 +68,14 @@ class ProfileCaptureTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 archive.project(self.profile | changed, self.row, self.league)
 
-    def test_official_empty_support_slots_keep_positions_without_relaxing_other_ids(
+    def test_official_empty_slots_keep_positions_without_relaxing_other_ids(
         self,
     ):
         profile = self.profile | {
             "build": self.profile["build"]
             | {
                 "skills": [{"skill": "arc", "supports": ["", "bolt", "", "echo"]}],
+                "hotbar": ["", "arc", "", "bolt"],
             },
         }
         projected = archive.project(profile, self.row, self.league)
@@ -88,14 +89,20 @@ class ProfileCaptureTests(unittest.TestCase):
         broken_hero = self.row | {"updated_at": "2026-12-05T12:00:00.012346Z"}
         with self.assertRaisesRegex(ValueError, "Profile moved"):
             archive.project(profile, broken_hero, self.league)
-        for key in ("hotbar", "passive_nodes"):
+        self.assertEqual(projected["build"]["hotbar"], ["", "arc", "", "bolt"])
+        with self.assertRaisesRegex(ValueError, "Invalid build identifier"):
+            archive.project(
+                profile | {"build": profile["build"] | {"passive_nodes": [""]}},
+                self.row,
+                self.league,
+            )
+        for malformed in (None, " ", "bad/identifier", {"id": "bolt"}):
             with self.assertRaisesRegex(ValueError, "Invalid build identifier"):
                 archive.project(
-                    profile | {"build": profile["build"] | {key: [""]}},
+                    profile | {"build": profile["build"] | {"hotbar": [malformed]}},
                     self.row,
                     self.league,
                 )
-        for malformed in (None, " ", "bad/identifier", {"id": "bolt"}):
             skills = [{"skill": "arc", "supports": [malformed]}]
             with self.assertRaisesRegex(ValueError, "Invalid build identifier"):
                 archive.project(

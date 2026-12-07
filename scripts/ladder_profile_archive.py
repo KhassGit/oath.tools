@@ -137,7 +137,8 @@ def project(profile, row, league):
             **scalars(build, ("main_skill",), ("tree_version", "bonus_passive_points")),
             "items": sequence(build.get("items"), 100, project_item),
             "skills": sequence(build.get("skills"), 128, project_skill),
-            "hotbar": ids(build.get("hotbar", []), 128),
+            # Empty hotbar slots retain their position in public builds.
+            "hotbar": ids(build.get("hotbar", []), 128, empty_slots=True),
             "passive_nodes": ids(build.get("passive_nodes"), 2500),
             "ascendancy": {
                 **scalars(asc, ("aspect",), ("tree_version",)),
