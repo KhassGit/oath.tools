@@ -2172,7 +2172,9 @@ function shortStamp(value) {
       {{
         t(sharedFailure === 'archive' ? 'Архив по ссылке недоступен' : 'Билд по ссылке недоступен')
       }}
-      <button v-if="sharedTarget" @click="openSharedLadder(sharedTarget)">{{ t('Повторить') }}</button>
+      <button v-if="sharedTarget" @click="openSharedLadder(sharedTarget)">
+        {{ t('Повторить') }}
+      </button>
     </p>
     <p v-else-if="missingSharedBuild">{{ t('Персонаж отсутствует в текущем ладдере') }}</p>
     <p v-if="hero ? buildError && !viewingArchive : indexError">
