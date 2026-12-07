@@ -87,4 +87,62 @@ export const patchTermGuides = [
     ],
     related: ['codex-c30_dragonling_passives'],
   },
+  // Patch 105 public Dragonling and unique tables. The identically named tree notable is separate.
+  {
+    id: 'slam-aftershock',
+    category: 'codex',
+    group: 'glossary',
+    title: 'Aftershock|Повторная волна|余震|여진',
+    aliases: ['Slam Aftershock', 'Aftershock mechanic'],
+    keys: 'Slams Dragonling Heart of the Earthbreaker Patch 105 Earthshatter',
+    imageSrc: './mechanics/world.webp',
+    headings: [
+      'How it works|Как работает|机制|작동 방식',
+      'Not the tree notable|Не путать с пассивкой|并非同名天赋|동명의 패시브와 다름',
+    ],
+    paragraphs: [
+      'In Patch 105, a Slam with the Aftershock effect causes a quake under every enemy it hits, after 0.6 seconds for 30% of that hit. Each enemy produces one quake per Slam. Previously only the first enemy produced one.|С патча 105 Slam с эффектом Aftershock вызывает под каждым задетым врагом волну через 0,6 секунды на 30% урона соответствующего попадания. Одна волна на врага за Slam. Раньше срабатывало только от первой цели.|补丁 105 中，带余震效果的重击会在命中的每名敌人脚下于 0.6 秒后触发一次冲击，造成该次命中伤害的 30%。每次重击每名敌人触发一次，此前只在首个目标下触发。|패치 105부터 여진이 있는 강타는 적중한 각 적 아래에 0.6초 후 지진을 일으켜 해당 타격 피해의 30%를 줍니다. 강타 한 번당 적마다 한 번 발동하며, 이전에는 첫 대상만 발동했습니다.',
+      'This effect comes from the relevant Dragonling node or Heart of the Earthbreaker. The passive-tree notable called Aftershock adds Slam rows instead. Whether quakes can overlap on one boss is not confirmed.|Эффект даёт соответствующий узел Dragonling или Heart of the Earthbreaker. Одноимённая пассивка дерева вместо этого добавляет ряды Slam. Наложение нескольких волн на одного босса не подтверждено.|该效果来自对应的幼龙节点或 Heart of the Earthbreaker。被动树的同名天赋增加的是重击波列数。多道余震是否能重叠击中同一首领未验证。|해당 드래곤링 노드 또는 Heart of the Earthbreaker가 이 효과를 부여합니다. 동명의 패시브는 대신 강타 파동 열을 늘립니다. 한 보스에게 여러 지진이 겹치는지는 확인되지 않았습니다.',
+    ],
+    related: ['earthshatter', 'unique-u200_heart_of_the_earthbreaker', 'passive-cleave_n1'],
+  },
+  {
+    id: 'spark-skills',
+    category: 'codex',
+    group: 'glossary',
+    title: 'Spark skills|Навыки Spark|火花技能|스파크 스킬',
+    aliases: ['Spark', 'Sparks'],
+    keys: 'Storm Spark Ember Spark Rime Spark Venom Spark Wayward Orb Thunderchord',
+    imageSrc: './mechanics/world.webp',
+    headings: ['Which skills count|Какие навыки считаются|适用技能|해당 스킬'],
+    paragraphs: [
+      'Spark bonuses cover Storm Spark, Ember Spark, Rime Spark and Venom Spark. The Wayward Orb skill record explicitly says Spark modifiers also apply to it, but its orbs have their own limit.|Бонусы Spark относятся к Storm Spark, Ember Spark, Rime Spark и Venom Spark. В описании Wayward Orb указано, что моды Spark действуют и на него, но у сфер свой лимит.|火花加成适用于 Storm Spark、Ember Spark、Rime Spark 和 Venom Spark。Wayward Orb 的技能说明写明其也享受火花词条，但法球拥有独立上限。|스파크 보너스는 Storm Spark, Ember Spark, Rime Spark, Venom Spark에 적용됩니다. Wayward Orb 설명상 스파크 옵션이 적용되지만 구체의 한도는 별도입니다.',
+    ],
+    related: [
+      'storm_brand',
+      'ember_spark',
+      'rime_spark',
+      'venom_spark',
+      'wayward_orb',
+      'unique-community_wild_trogs_thunderchord',
+    ],
+  },
+  {
+    id: 'warcries-and-banners',
+    category: 'codex',
+    group: 'glossary',
+    title: 'Warcries and banners|Боевые кличи и знамёна|战吼和战旗|함성과 깃발',
+    aliases: ['Warcry', 'Warcries', 'War cry', 'Banner', 'Banners'],
+    keys: 'Jarl’s Roar Horn of the Jarls War Banner cooldown triggers Patch 105',
+    imageSrc: './mechanics/world.webp',
+    headings: [
+      'Warcries|Боевые кличи|战吼|함성',
+      'Banners and triggers|Знамёна и триггеры|战旗与触发|깃발과 발동',
+    ],
+    paragraphs: [
+      'Jarl’s Roar taunts enemies and grants Resolve. In Patch 105, it and Horn of the Jarls improve your next three Slams within 10 seconds: 50% increased area and two more shockwave rows.|Jarl’s Roar провоцирует врагов и даёт Resolve. С патча 105 он и Horn of the Jarls усиливают следующие три Slam за 10 секунд: 50% increased области и два дополнительных ряда волны.|Jarl’s Roar 嘲讽敌人并提供 Resolve。补丁 105 中，它和 Horn of the Jarls 可强化 10 秒内接下来的三次重击：范围提高 50%，冲击波多两列。|Jarl’s Roar는 적을 도발하고 Resolve를 부여합니다. 패치 105부터 이 외침과 Horn of the Jarls는 10초 내 다음 세 번의 강타에 범위 증가 50%와 충격파 두 줄을 더합니다.',
+      'War Banner makes enemies near the planted banner take more damage. As of Patch 105, triggers cannot make warcries or banners fire faster than their own cooldown.|War Banner увеличивает получаемый врагами рядом со знаменем урон. С патча 105 триггеры не могут повторно активировать клич или знамя раньше восстановления самого навыка.|War Banner 使旗帜附近的敌人承受更多伤害。自补丁 105 起，触发不能让战吼或战旗比技能自身冷却更快施放。|War Banner 근처 적은 더 많은 피해를 받습니다. 패치 105부터 발동 효과로 함성이나 깃발을 스킬 자체 재사용 대기시간보다 빠르게 사용할 수 없습니다.',
+    ],
+    related: ['jarls_roar', 'ns103_horn_of_jarls', 'war_banner_skill'],
+  },
 ];

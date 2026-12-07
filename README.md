@@ -41,7 +41,7 @@ Prices are **asking prices**, not completed sales. A capped snapshot is a sample
 
 - **Look up the game.** Search item bases and their implicits, unique rolls and drop sources, gems, passives, keystones, runes and encounters. Follow a unique to Market or a skill to Ladder builds. The **How to obtain** section separates eligibility, verified odds, and the applicable kill or reward roll. Pool weight and location multipliers are not drop chances.
 - **Compare Core reward modes.** The Core calculator keeps special rewards in their named modes and labels where its estimate differs from the public game tables.
-- **See what changed in Broken Oath.** In-app **Patch Notes** links to affected skills, locations, and mechanics. Changes found in game data are labelled separately from the developer's notes.
+- **See what changed in Broken Oath.** In-app **Patch Notes** links to affected skills, locations, and mechanics, including Aftershock, Shock, Spark skills, warcries, and banners. Changes found in game data are labelled separately from the developer's notes.
 - **Plan a craft.** Browse Forge and Cube recipes or try supported operations without spending materials. Look up flask modifier pools, test a base or inspect a recipe's output. Reference-only recipes are not simulated.
 
 The bundled Wiki and passive snapshot work without Steam or an internet connection. Where supported, the app reads installed tables and refreshes public passive data. A current catalog does not verify drop or combat formulas. [Wiki home](docs/wiki-home.png) · [Base comparison](docs/wiki-base-comparison.png) · [Crafting guide](docs/idol-crafting.md)
