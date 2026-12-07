@@ -134,13 +134,13 @@ def index(folder, league="bt1-sc-trade"):
     tree_cache = {}
     tree_lock = threading.Lock()
 
-    def save_tree(snapshot):
+    def save_tree(snapshot, *, cached_only=False):
         version = snapshot.get("saved_on_build")
         if type(version) is not int or not 1 <= version <= 1000000:
             return None
         with tree_lock:
             if version not in tree_cache:
-                if len(tree_cache) >= 8:
+                if cached_only or len(tree_cache) >= 8:
                     return None
                 try:
                     data = tree_data(
@@ -153,6 +153,13 @@ def index(folder, league="bt1-sc-trade"):
         if data and matching_tree(data, snapshot):
             return checksum
         return None
+
+    def capture_profile(profile, hero, *, cached_only=False):
+        if not exact_profile_time(profile.get("updated_at"), hero.get("updated_at")):
+            raise ValueError("Profile moved since the ladder snapshot")
+        snapshot = project(profile, hero, league)
+        snapshot["tree_archive"] = save_tree(snapshot, cached_only=cached_only)
+        return write_object(folder, snapshot)
 
     def equipment(hero):
         if not hero.get("has_build") or not hero.get("build"):
@@ -210,9 +217,7 @@ def index(folder, league="bt1-sc-trade"):
         # An absent passive map or malformed optional item detail never erases
         # exact, validated public item identities and linked skills.
         try:
-            snapshot = project(profile, hero, league)
-            snapshot["tree_archive"] = save_tree(snapshot)
-            state["profile_archive"] = write_object(folder, snapshot)
+            state["profile_archive"] = capture_profile(profile, hero)
             state["archive_state"] = "saved"
         except (ValueError, KeyError, TypeError, AttributeError):
             state["archive_state"] = "unverified"
@@ -245,6 +250,10 @@ def index(folder, league="bt1-sc-trade"):
         )
     )
     print(f"{covered}/{len(heroes)} profiles indexed")
+
+    # The simulation can archive exact public payloads it already downloads,
+    # but must not cause another tree read or replace a primary capture.
+    return lambda profile, row: capture_profile(profile, row, cached_only=True)
 
 
 if __name__ == "__main__":

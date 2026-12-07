@@ -11,6 +11,7 @@ from unittest.mock import MagicMock, Mock, patch
 from urllib.error import HTTPError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from ladder_index import index as index_ladder
 from ladder_sim import (
     capture_provenance,
     is_builder_bundle,
@@ -173,3 +174,87 @@ class LadderProfileIsolation(unittest.TestCase):
                 else:
                     read.return_value = response
                 self.assertEqual(read_sim_profile(hero, league), (None, reason))
+
+    def test_simulation_reuses_exact_payload_and_saves_capture_even_if_builder_fails(
+        self,
+    ):
+        league = "am2-sc-trade"
+        timestamp = "2026-12-07T18:43:00.1234567Z"
+        drift = "2026-12-07T18:43:00.1234568Z"
+        raw_build = {"items": [], "skills": [], "passive_nodes": [], "hotbar": [""]}
+        primary = {
+            "hero": "primary",
+            "has_build": True,
+            "build": "primary",
+            "updated_at": timestamp,
+        }
+
+        def profile(uid, time=timestamp):
+            return {
+                "hero": uid,
+                "league": league,
+                "updated_at": time,
+                "build": raw_build,
+            }
+
+        def index_read(path):
+            if path == f"ladder/{league}.json":
+                return {"generated_at": timestamp, "heroes": [primary]}
+            if path == f"meta/{league}.json":
+                return {"keystones": []}
+            if path == "primary":
+                return profile(path)
+            raise AssertionError(f"Unexpected primary read: {path}")
+
+        def evaluate(expression, batch=None):
+            if batch is None:
+                return {"apiBuild": 105, "json": '{"apiBuild":105}'}
+            self.assertTrue(all("archive_payload" not in hero for hero in batch))
+            raise RuntimeError("Builder unavailable after the reads")
+
+        playwright = SimpleNamespace(Error=RuntimeError, sync_playwright=MagicMock())
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch("ladder_index.read", side_effect=index_read) as reads,
+            patch(
+                "ladder_sim.read",
+                side_effect=lambda uid: profile(
+                    uid, drift if uid == "moved" else timestamp
+                ),
+            ) as sim_reads,
+            patch.dict(sys.modules, {"playwright.sync_api": playwright}),
+            redirect_stdout(io.StringIO()),
+        ):
+            capture = index_ladder(folder, league)
+            index_path = Path(folder) / "ladder.json"
+            original = json.loads(index_path.read_text())
+            known = original["heroes"][0]["profile_archive"]
+            for uid in ("recovered", "moved"):
+                original["heroes"].append(dict(primary, hero=uid, build=uid))
+            index_path.write_text(json.dumps(original))
+            self.assertEqual(reads.call_count, 3)
+            session = playwright.sync_playwright.return_value.__enter__.return_value
+            page = session.chromium.launch.return_value.new_page.return_value
+            page.evaluate.side_effect = evaluate
+
+            with self.assertRaisesRegex(RuntimeError, "Builder unavailable"):
+                simulate(folder, archive_capture=capture)
+
+            result = json.loads(index_path.read_text())
+            indexed = {h["hero"]: h for h in result["heroes"]}
+            self.assertEqual(indexed["primary"]["profile_archive"], known)
+            self.assertNotIn("profile_archive", indexed["moved"])
+            recovered = indexed["recovered"]["profile_archive"]
+            self.assertEqual(indexed["recovered"]["archive_state"], "saved")
+            artifact = json.loads(
+                (Path(folder) / "ladder-profiles" / (recovered + ".json")).read_text()
+            )
+            self.assertEqual(artifact["updated_at"], timestamp)
+            self.assertEqual(artifact["build"]["hotbar"], [""])
+            self.assertIsNone(artifact["tree_archive"])
+            self.assertNotIn("archive_payload", index_path.read_text())
+            self.assertEqual(
+                result["profile_archive_coverage"], {"saved": 2, "public": 3}
+            )
+            self.assertEqual(reads.call_count, 3)
+            self.assertEqual(sim_reads.call_count, 3)
