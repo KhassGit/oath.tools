@@ -291,8 +291,12 @@ def collect_scheduled(folder, league, started=None, *, clock=None, recovery=Fals
         if started < snapshot_time(state.get("notBefore")):
             print(f"{league}: cooldown until {state['notBefore']}; no requests sent")
             return 0
+        # A failed read did not refresh the published prices. Let recovery
+        # try again after the persisted source cooldown instead of waiting
+        # for the extra grace period used for normal collection attempts.
         if (
             recovery
+            and state.get("status") != "source-read-failed"
             and started < snapshot_time(state.get("attemptAt")) + RECOVERY_GRACE
         ):
             print(f"{league}: recent collection attempt; no recovery requests sent")
@@ -322,6 +326,10 @@ def collect_scheduled(folder, league, started=None, *, clock=None, recovery=Fals
             zlib.error,
             EOFError,
         ) as exc:
+            print(
+                f"{requested_league}: market read rejected ({type(exc).__name__})",
+                file=sys.stderr,
+            )
             raise ScheduledReadFailed(
                 "source-read-failed", started + POLL_INTERVAL
             ) from exc
