@@ -68,6 +68,55 @@ class ProfileCaptureTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 archive.project(self.profile | changed, self.row, self.league)
 
+    def test_archives_public_sworn_oaths_without_guessing_an_absent_or_invalid_map(
+        self,
+    ):
+        original = self.profile["build"]
+        self.assertNotIn(
+            "oaths", archive.project(self.profile, self.row, self.league)["build"]
+        )
+        for value in (
+            {"om_class_mage": "oath_mage_far_reach", "om_class_warrior": "hidden"},
+            {},
+        ):
+            profile = self.profile | {"build": original | {"oaths": value}}
+            self.assertEqual(
+                archive.project(profile, self.row, self.league)["build"]["oaths"], value
+            )
+        for value in (
+            None,
+            ["oath"],
+            {"om_class_mage": {"value": "oath_mage_far_reach"}},
+            {"om_class_mage": "not an identifier"},
+            {"__proto__": "oath_mage_far_reach"},
+            {"om_class_mage": "constructor"},
+            {f"om_{i}": "oath_passive" for i in range(archive.MAX_SWORN_OATHS + 1)},
+        ):
+            profile = self.profile | {"build": original | {"oaths": value}}
+            data = archive.project(profile, self.row, self.league)["build"]
+            self.assertNotIn("oaths", data)
+            self.assertEqual(len(data["items"]), 1)
+
+    def test_keeps_the_public_hidden_runes_flag_without_recording_hidden_runes(self):
+        original = self.profile["build"]
+        item = original["items"][0]
+        profile = self.profile | {
+            "build": original
+            | {
+                "items": [
+                    item | {"runes_hidden": True, "runes": ["should_not_be_stored"]},
+                    item | {"runes": ["public_rune"]},
+                ]
+            }
+        }
+        hidden, visible = archive.project(profile, self.row, self.league)["build"][
+            "items"
+        ]
+        self.assertIs(hidden["runes_hidden"], True)
+        self.assertEqual(hidden["runes"], [])
+        self.assertNotIn("runes_hidden", visible)
+        self.assertEqual(visible["runes"], ["public_rune"])
+
     def test_official_empty_slots_keep_positions_without_relaxing_other_ids(
         self,
     ):
