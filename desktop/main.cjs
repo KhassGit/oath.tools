@@ -16,6 +16,7 @@ const gameArt = require('./local-game-art.cjs');
 const { scanReport, submitScanReport } = require('./personal/scanReport.cjs');
 const scanUsageUrl = require('./personal/usage-endpoint.json').url;
 const { createLoginStartup, isLoginStartupUninstall } = require('./personal/loginStartup.cjs');
+const { supportedLanguages, resolveUiLanguage } = require('./personal/systemLanguage.cjs');
 const { lotPreviewBounds } = require('./personal/lotPreviewBounds.cjs');
 const { hasBuildLink, shouldRunStartupUpdate } = require('./personal/startupLaunch.cjs');
 protocol.registerSchemesAsPrivileged([
@@ -145,8 +146,7 @@ else {
     let heroSample = () => undefined;
     let readHistory;
     let lastUpdate;
-    const { startUsage, firstRunTelemetry } = require('./personal/usage.cjs');
-    if (app.isPackaged && !testMode) await firstRunTelemetry(app, require('electron').dialog);
+    const { startUsage } = require('./personal/usage.cjs');
     const recordScan = startUsage(
       app,
       ipcMain,
@@ -527,18 +527,19 @@ else {
       );
     }
     const languagePath = path.join(app.getPath('userData'), 'language.txt');
-    const supported = ['en', 'ru', 'zh', 'ko'];
+    const windowsLanguage = app.getPreferredSystemLanguages()[0] || app.getLocale();
     let savedLanguage = '';
     try {
       savedLanguage = fs.readFileSync(languagePath, 'utf8').trim();
     } catch {
       // Use the system language when the saved preference is unavailable.
     }
+    const currentLanguage = () => resolveUiLanguage(savedLanguage, windowsLanguage);
     ipcMain.on('get-language', (event) => {
-      event.returnValue = supported.includes(savedLanguage) ? savedLanguage : '';
+      event.returnValue = currentLanguage();
     });
     function applyLanguage(id) {
-      if (!supported.includes(id)) return;
+      if (!supportedLanguages.includes(id)) return;
       if (id !== savedLanguage) {
         fs.writeFileSync(languagePath + '.tmp', id);
         fs.renameSync(languagePath + '.tmp', languagePath);
@@ -546,7 +547,7 @@ else {
       }
       setTray(id);
     }
-    setTray(savedLanguage || 'en');
+    setTray(currentLanguage());
     let compactBounds = null;
     function searchWindow(wide) {
       if (wide === Boolean(compactBounds)) return;
@@ -601,7 +602,7 @@ else {
             const nextVersion = data.action === 'install' ? data.version : '';
             if (nextVersion !== downloadedVersion) {
               downloadedVersion = nextVersion;
-              setTray(savedLanguage || 'en');
+              setTray(currentLanguage());
               for (const window of BrowserWindow.getAllWindows()) {
                 if (!window.isDestroyed())
                   window.webContents.send('ready-update', downloadedVersion);

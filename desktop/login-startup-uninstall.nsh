@@ -1,3 +1,5 @@
+!include /CHARSET=UTF8 "${__FILEDIR__}/installer-data-sharing.nsh"
+
 !macro customUnInstall
   ; electron-builder calls this before removing $INSTDIR. Its installer
   ; passes --updated to the old uninstaller on in-place upgrades.

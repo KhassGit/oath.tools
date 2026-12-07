@@ -10,7 +10,14 @@ win:
   icon: public/oath.ico
 nsis:
   include: login-startup-uninstall.nsh
-  oneClick: true
+  oneClick: false
+  installerHeader: installer-oath-header.bmp
+  displayLanguageSelector: false
+  installerLanguages:
+    - en_US
+    - ru_RU
+    - zh_CN
+    - ko_KR
   perMachine: false
   createDesktopShortcut: always
   shortcutName: oath.tools
