@@ -7,6 +7,7 @@ import os
 import pathlib
 import sys
 from collections import Counter
+from contextlib import contextmanager
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 
@@ -136,7 +137,7 @@ def record_estimates(ladder, estimates, build_versions, provenance, profile_time
             hero.pop("sim_profile_saved_on_build", None)
 
 
-def read_sim_profile(hero, league):
+def read_sim_profile(hero, league, *, keep_payload=False):
     try:
         data = read(hero["build"])
     except HTTPError as error:
@@ -156,12 +157,47 @@ def read_sim_profile(hero, league):
             build=data["build"],
             profile_saved_on_build=data.get("saved_on_build"),
             profile_updated_at=data.get("updated_at"),
+            **({"archive_payload": data} if keep_payload else {}),
         ),
         None,
     )
 
 
-def simulate(folder):
+@contextmanager
+def supplement_archives(path, ladder, heroes, missing, capture):
+    saved = 0
+
+    def reuse(uid, payload):
+        nonlocal saved
+        row = missing.get(uid)
+        if payload is None or row is None:
+            return
+        try:
+            checksum = capture(payload, row)
+        except (ValueError, KeyError, TypeError, AttributeError, OSError):
+            return
+        row.update(
+            profile_archive=checksum,
+            archive_attempt=ladder["time"],
+            archive_state="saved",
+        )
+        saved += 1
+
+    try:
+        yield reuse
+    finally:
+        if saved:
+            ladder["profile_archive_coverage"] = {
+                "saved": sum(
+                    bool(hero.get("profile_archive")) for hero in ladder["heroes"]
+                ),
+                "public": len(heroes),
+            }
+            path.write_text(json.dumps(ladder, separators=(",", ":")))
+            print(f"Archived {saved} additional exact profiles from simulation reads")
+
+
+def simulate(folder, *, archive_capture=None):
     from playwright.sync_api import Error as PlaywrightError
     from playwright.sync_api import sync_playwright
 
@@ -181,7 +217,18 @@ def simulate(folder):
     build_versions = {}
     profile_times = {}
     rejected = Counter()
-    with sync_playwright() as pw, concurrent.futures.ThreadPoolExecutor(10) as pool:
+    missing = (
+        {h["hero"]: h for h in heroes if not h.get("profile_archive")}
+        if archive_capture
+        else {}
+    )
+    with (
+        supplement_archives(
+            path, ladder, heroes, missing, archive_capture
+        ) as reuse_archive,
+        sync_playwright() as pw,
+        concurrent.futures.ThreadPoolExecutor(10) as pool,
+    ):
         browser = pw.chromium.launch(
             executable_path=os.environ.get("LADDER_CHROMIUM") or None
         )
@@ -211,12 +258,19 @@ def simulate(folder):
         except PlaywrightError as error:
             print(f"Builder provenance unavailable: {error}")
             provenance = {"script": None, "game_data": None}
-        profiles = pool.map(lambda hero: read_sim_profile(hero, league), heroes)
+        profiles = pool.map(
+            lambda hero: read_sim_profile(
+                hero, league, keep_payload=hero["hero"] in missing
+            ),
+            heroes,
+        )
         batch = []
         for hero, reason in profiles:
             if hero is None:
                 rejected[reason] += 1
                 continue
+            # Keep raw payload out of the browser and public ranking JSON.
+            reuse_archive(hero["hero"], hero.pop("archive_payload", None))
             build_versions[hero["hero"]] = hero.pop("profile_saved_on_build")
             profile_times[hero["hero"]] = hero.pop("profile_updated_at")
             batch.append(hero)

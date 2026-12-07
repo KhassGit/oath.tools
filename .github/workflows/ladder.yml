@@ -6,6 +6,10 @@ on:
     paths:
       - .github/workflows/ladder.yml
       - scripts/ladder_history.py
+      - scripts/ladder_collect.py
+      - scripts/ladder_index.py
+      - scripts/ladder_profile_archive.py
+      - scripts/ladder_sim.py
   schedule:
     - cron: '55 * * * *'
 permissions:
@@ -39,11 +43,7 @@ jobs:
             if [[ "$league" == bt1-sc-trade ]]; then folder=market-data; fi
             staging=$(mktemp -d)
             if [[ -f "$folder/ladder.json" ]]; then cp "$folder/ladder.json" "$staging/"; fi
-            if python3 scripts/ladder_index.py "$staging" "$league"; then
-              # A separate Builder outage must not discard the ranked population.
-              if ! python3 scripts/ladder_sim.py "$staging"; then
-                echo "::warning::Could not refresh simulated rankings for $league"
-              fi
+            if python3 scripts/ladder_collect.py "$staging" "$league"; then
               mkdir -p "$folder"
               if [[ -d "$staging/ladder-profiles" ]]; then
                 mkdir -p "$folder/ladder-profiles"
