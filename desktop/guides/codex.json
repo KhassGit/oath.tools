@@ -79,18 +79,18 @@
     "notes": [
       [
         "In-game guide|Игровой справочник",
-        "A burst marked Life up to Rupture Level 150 counts the slain enemy's maximum Life only up to Rupture Level 150, and never with the pack bonus.|Всплеск с пометкой «здоровье не выше Уровня разлома 150» считает максимальное здоровье убитого врага не выше Уровня разлома 150 и никогда с бонусом стаи."
+        "Death explosions based on the slain enemy’s maximum Life use its full Life against packs. Against a Guardian or boss, the reference stops growing after Rupture Level 150 and excludes the extra Life given to Rupture packs.|Взрывы от максимального здоровья убитого врага берут полное здоровье по пачкам. По Стражу или боссу расчёт перестаёт расти после RL 150 и не учитывает бонус здоровья пачек Разлома.|基于被击杀敌人最大生命的爆炸，命中怪群时使用其完整生命，命中守卫或首领时在裂隙等级 150 后不再提高，也不计裂隙怪群额外生命。|처치한 적의 최대 생명력 기반 폭발은 무리에게는 생명력 전부를 사용합니다. 수호자나 보스에는 균열 레벨 150 이후 기준값이 증가하지 않으며 균열 무리의 추가 생명력도 제외합니다."
       ]
     ],
     "sprite": 15
   },
   {
     "id": "codex-c30_herald_bursts",
-    "title": "Herald bursts|Всплески Вестников",
+    "title": "Herald bursts|Всплески Вестников|先驱爆炸|전령 폭발",
     "notes": [
       [
         "In-game guide|Игровой справочник",
-        "A Herald's burst counts the slain enemy's maximum Life only up to Rupture Level 150, and never with the pack bonus.|Всплеск Вестника учитывает максимальное здоровье убитого врага только до Уровня разлома 150 и никогда с бонусом стаи."
+        "When a Herald explosion hits a pack, it uses the killed enemy's full maximum Life as its reference. When it hits a Guardian or boss, that reference stops growing after Rupture Level 150 and excludes the Rupture pack bonus. Herald of Rot deals 10% of that reference as Poison damage in 2.5 m.|По пачкам взрыв Вестника берёт полное максимальное здоровье убитого врага. По Стражу или боссу расчёт перестаёт расти после RL 150 и не учитывает бонус здоровья пачек. У Herald of Rot взрыв наносит 10% от расчётного здоровья уроном ядом в радиусе 2,5 м.|先驱爆炸命中怪群时以被击杀敌人的完整最大生命为基准。命中守卫或首领时，基准在裂隙等级 150 后不再增长，也不计裂隙怪群生命加成。腐朽先驱在 2.5 米内造成基准值 10% 的毒素伤害。|전령 폭발이 무리에게 적중하면 처치한 적의 최대 생명력 전체가 기준입니다. 수호자나 보스에 적중하면 균열 레벨 150 이후 기준값이 증가하지 않으며 무리 생명력 보너스도 제외합니다. 부패의 전령은 2.5m 내에 기준값의 10%만큼 독 피해를 줍니다."
       ]
     ],
     "sprite": 23

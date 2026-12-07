@@ -132,6 +132,59 @@ const labels = {
     <p v-if="entry.desc">
       <CraftKeywords :text="msg(entry.desc)" :current="entry" @read="$emit('read', $event)" />
     </p>
+    <section
+      v-if="entry.category === 'gems' && entry.id === 'herald_of_rot'"
+      class="herald-effects"
+    >
+      <h3>
+        {{
+          msg(
+            'How Herald of Rot works|Как работает Herald of Rot|腐朽先驱如何运作|부패의 전령 작동 방식',
+          )
+        }}
+      </h3>
+      <dl>
+        <dt>{{ msg('While active|Пока включён|启用时|활성 중') }}</dt>
+        <dd>
+          {{
+            msg(
+              'Reserves 25% of Mana. Your hits gain 9% extra Poison damage at the base gem value; this bonus grows with gem level.|Резервирует 25% маны. Попадания получают 9% дополнительного урона ядом на базовом уровне камня; бонус растёт с уровнем.|保留 25% 法力。基础宝石数值为命中附加 9% 毒素伤害，随宝石等级提升。|마나 25%를 점유합니다. 기본 젬 수치로 적중에 독 피해 9%를 추가하며 젬 레벨이 오르면 증가합니다.',
+            )
+          }}
+        </dd>
+        <dt>
+          {{
+            msg(
+              'On kill: Rot explosion|При убийстве: взрыв Rot|击杀时：腐朽爆炸|처치 시: 부패 폭발',
+            )
+          }}
+        </dt>
+        <dd>
+          <CraftKeywords
+            :text="
+              msg(
+                'Kills by you, your minions or your totems make the enemy explode for 10% of its maximum Life as Poison damage within 2.5 m. This is immediate area damage, not Poison damage over time. See Herald bursts for the boss cap.|Если врага убиваешь ты, твой миньон или тотем, он взрывается: 10% его максимального здоровья уроном ядом в радиусе 2,5 м. Это мгновенный урон по области, а не тики отравления. Лимит по боссам смотри в разделе «Всплески Вестников».|你、你的召唤物或图腾击杀敌人后，敌人爆炸，对 2.5 米内造成相当于其最大生命 10% 的毒素伤害。这是即时范围伤害，不是持续中毒伤害。首领上限见先驱爆炸。|자신, 소환수 또는 토템이 적을 처치하면 적의 최대 생명력 10%만큼 2.5m 내에 독 피해를 줍니다. 지속 중독이 아닌 즉시 범위 피해입니다. 보스 상한은 전령 폭발을 참고하세요.',
+              )
+            "
+            :current="entry"
+            @read="$emit('read', $event)"
+          />
+        </dd>
+        <dt>{{ msg('On Vowbreak|При снятии обета|破誓时|서약 해제 시') }}</dt>
+        <dd>
+          {{
+            msg(
+              'The extra Poison damage bonus is multiplied by 2.5 for 4 seconds. The Herald cannot be activated again for 10 seconds. This does not multiply the kill explosion.|Бонус к дополнительному урону ядом усиливается в 2,5 раза на 4 секунды. Повторно включить Herald нельзя 10 секунд. Этот множитель не увеличивает взрыв при убийстве.|附加毒素伤害加成变为 2.5 倍，持续 4 秒；10 秒内不能再次启用。这不会放大击杀爆炸。|추가 독 피해 보너스가 4초 동안 2.5배가 됩니다. 전령은 10초 동안 다시 활성화할 수 없습니다. 처치 폭발에는 이 배율이 적용되지 않습니다.',
+            )
+          }}
+        </dd>
+      </dl>
+      <small>{{
+        msg(
+          'Source: game data and Guide, Patch 105|Источник: игровые данные и справочник, Patch 105|来源：补丁 105 游戏数据及指南|출처: 패치 105 게임 데이터와 안내서',
+        )
+      }}</small>
+    </section>
     <section v-if="entry.encounter">
       <h3 v-if="entry.encounter.guardian?.length || entry.encounter.monster?.length || pinnacle">
         {{ msg('Where to find|Где искать') }}
@@ -317,6 +370,18 @@ const labels = {
 .entry .entry-stats > div {
   background: #1c2b36;
   padding: 10px;
+}
+.herald-effects dl {
+  display: grid;
+  gap: 5px;
+  margin: 0 0 8px;
+}
+.herald-effects dt {
+  font-weight: 650;
+}
+.herald-effects dd {
+  margin: 0 0 6px;
+  line-height: 1.5;
 }
 .entry section {
   margin-top: 16px;

@@ -107,6 +107,7 @@ export function applyWikiDiscovery(entries) {
 // When the article is the type of damage itself, the bare shared word can
 // point at its distinct status-effect article rather than back at itself.
 export function contextualKeywordId(word, articleId) {
+  if (word === 'rot' && articleId === 'herald_of_rot') return 'codex-c30_herald_bursts';
   if (
     word === 'poison' &&
     ['codex-dot', 'codex-c30_Steps_22_Text', 'damage-poison'].includes(articleId)

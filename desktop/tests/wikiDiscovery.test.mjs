@@ -242,3 +242,8 @@ test('Riven Lords show exact variant rows and a separate Primal pool roll', () =
   );
   assert.ok(!table.rows.some((row) => row[2].includes('8%')));
 });
+
+test('Rot is a contextual Herald burst keyword, not a global alias', () => {
+  assert.equal(contextualKeywordId('rot', 'herald_of_rot'), 'codex-c30_herald_bursts');
+  assert.equal(contextualKeywordId('rot', 'sentence_of_rot'), undefined);
+});
