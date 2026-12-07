@@ -58,6 +58,7 @@ The bundled Wiki and passive snapshot work without Steam or an internet connecti
 
 ## Ladder and Favorites
 
+- **Compare current builds and recorded damage.** Latest takes Guardian DPS from current standings. Cached gear and simulation data are used only when the published build path still matches. Saved snapshots retain their own values.
 - **Read the right league.** Choose **Latest** for current rankings or a saved UTC date in **Wayback**. Sort by overall or class rank, or by Rupture level and tier. Filter by class, gems, supports, equipment and minimum build stats. The class percentages reflect the characters that match your filters. Leagues that do not publish names can be searched by public character ID.
 - **Inspect a build.** Open its equipment, idols, passive tree and skills. Estimated gear values use same-league asking prices and keep confirmed standard and Emberforged uniques separate; **Sim DPS** and **EHP** are estimates. Measured Guardian DPS is shown separately, and Sim DPS shows the source revision when recorded. Hover over **profile snapshot** to identify damage values from the saved game profile. When the build and simulation match, the detail page also shows the simulated damage mix by skill.
 - **Find builds by any known skill.** Use **All skills** to include secondary skills and known matches without indexed gear. Click a league record to open its leader in the current or selected historical view.
