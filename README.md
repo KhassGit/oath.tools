@@ -24,7 +24,7 @@ Use **Settings → Shortcuts** to change the key. Use **Check for updates** in S
 - **Compare like-for-like listings.** Group modifiers, set tiers or ranges, and filter by currency. Selecting an exact tier fills its known roll range. Core Touched and Gnome Made bases stay separate from ordinary bases. Inspect unit prices and sellers, or chart the lowest ask and median over 24 hours, 7 days or 30 days.
 - **See whether a scan report was received.** The bug button shows progress and the result, including when a fresh scan or retry is needed.
 - **Recover from a brief focus switch.** Price Check waits for the game after hiding the overlay and shows how to retry if focus does not return.
-- **Keep item modifiers separate from comparisons.** Price Check ignores recognized `IF EQUIPPED` comparison text after a rare item's modifiers. Unfamiliar layouts still withhold automatic modifier filters rather than guessing.
+- **Keep item modifiers separate from comparisons.** Price Check ignores recognized `IF EQUIPPED` comparison text after a rare item's modifiers. Recognized local Armour, Evasion, and Energy Shield rolls stay with the item's modifiers. Unfamiliar layouts still withhold automatic modifier filters rather than guessing.
 - **Search inside the game.** [Send supported filters to the in-game market](docs/item-search.md#adding-a-modifier). Review anything the overlay couldn't transfer before submitting.
 
 Prices are **asking prices**, not completed sales. A capped snapshot is a sample, not the entire market. [Price check guide](docs/item-search.md) · [Market and currencies](docs/market.md) · [Price check screenshot](docs/market-style-price-check.png)

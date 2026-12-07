@@ -1157,17 +1157,22 @@ def roll_pattern(name, display, ocr):
 
 def matches_catalog_affix(base, line):
     """Strict whole-line evidence for recovery, not the permissive OCR matcher."""
-    from catalog import BASE_TAGS
+    from catalog import BASE_FILTERS, BASE_TAGS
 
     tags = BASE_TAGS.get(base)
     if not tags or len(line) > 400:
         return False
     line = re.sub(r"\s+[\u00b7\u2022]\s+adds\s*$", "", " ".join(line.split()))
+    qualifier = " (this item only)"
+    local_only = line.casefold().endswith(qualifier)
+    if local_only:
+        line = line[: -len(qualifier)]
+    defences = BASE_FILTERS.get(base, ["", []])[1]
     for mid, raw in LABEL.items():
-        template = " ".join(raw.split())
-        if not re.search(r"\b[XY]\b", template) or "{" in template:
+        key = mid.removeprefix("riven95_")
+        if local_only and key not in {"es_local", "es_local_small"}:
             continue
-        definition = AFFIX_DEFS.get(mid.removeprefix("riven95_"), {})
+        definition = AFFIX_DEFS.get(key, {})
         required = set(definition.get("BaseTags", []))
         if (
             not definition
@@ -1175,11 +1180,19 @@ def matches_catalog_affix(base, line):
             or set(definition.get("ExcludeTags", [])) & tags
         ):
             continue
-        pattern = re.sub(
-            r"\b[XY]\b", lambda _: r"[+-]?\d+(?:[.,]\d+)?", re.escape(template)
-        )
-        if re.fullmatch(pattern, line, re.IGNORECASE):
-            return True
+        templates = {" ".join(raw.split())}
+        # Local defence rolls export the base's displayed defence, while the
+        # catalogue and listings use a common generic affix identifier.
+        if key == "defence_inc":
+            templates.update(local_defence_labels(defences))
+        for template in templates:
+            if not re.search(r"\b[XY]\b", template) or "{" in template:
+                continue
+            pattern = re.sub(
+                r"\b[XY]\b", lambda _: r"[+-]?\d+(?:[.,]\d+)?", re.escape(template)
+            )
+            if re.fullmatch(pattern, line, re.IGNORECASE):
+                return True
     return False
 
 

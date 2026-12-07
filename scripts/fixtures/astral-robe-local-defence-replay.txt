@@ -1,0 +1,16 @@
+Test Astral Robe
+Astral Robe  ·  Rare Chest
+Base Grade: 39, 95% of the base
+Energy Shield: 478
+Energy Shield from: base 150 · Grade 95% · 78 added · +117% increased
+--------
++36 to maximum Mana
+--------
+117% increased Energy Shield
++128 to maximum Life
++78 to maximum Energy Shield (this item only)
++35% to Fire Resistance
++29% to Lightning Resistance
++28% to Poison Resistance
+--------
+Forge Potential  34 / 34
