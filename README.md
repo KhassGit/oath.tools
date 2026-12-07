@@ -29,7 +29,7 @@ Prices are **asking prices**, not completed sales. A capped snapshot is a sample
 
 ## Farm HUD and Rift history
 
-- **See your pickups and estimated value per hour.** Press **Ctrl+Shift+H** to toggle the Farm HUD. Choose the currencies to show. Recent Oathsteel and Oathcinder quantities remain visible in the compact HUD without market prices, unless they already have their own counters. The HUD reconciles your own drops in co-op; confirmed trade sales stay separate from Rift income.
+- **See your pickups and estimated value per hour.** Press **Ctrl+Shift+H** to toggle the Farm HUD. Choose the currencies to show. The HUD reconciles your own drops in co-op; confirmed trade sales stay separate from Rift income.
 - **Review a run.** Compare maps, duration, pickups, loot value and, when recorded, Atlas choices, Sigils, Core and the game's Guardian DPS. Click a pickup's map name to open the corresponding visit. Unpriced drops stay visible.
 - **Keep leagues separate.** Alpha Online v1 and v2 have separate personal histories. Visits without a verified league stay separate. SSF and private-league estimates identify the public Trade league used as a price reference, when one is used.
 

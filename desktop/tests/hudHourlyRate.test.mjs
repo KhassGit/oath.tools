@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 process.env.TZ = 'UTC';
 import { recentIncome } from '../personal/income.mjs';
-import { compactRiftMaterialRates, lootEstimate } from '../personal/lootEstimate.mjs';
+import { lootEstimate } from '../personal/lootEstimate.mjs';
 import map from '../personal/mapFarm.cjs';
 test('HUD hourly rate uses a full hour and expires during idle time', () => {
   const sessions = [
@@ -79,7 +79,7 @@ test('HUD does not double-count the same wall minute during the Lord Howe fall-b
   }
 });
 
-test('a paid Rift card shows raw rates in the compact HUD without pretending it is silver', () => {
+test('a paid Rift card counts toward optional material rates, not Gloomsilver', () => {
   process.env.TZ = 'Europe/Moscow';
   try {
     const now = Date.parse('2026-12-07T00:44:10Z');
@@ -98,13 +98,9 @@ test('a paid Rift card shows raw rates in the compact HUD without pretending it 
     assert.equal(recentIncome([farm], {}, 'gloomsilver', now).perHour, 0);
     const raw = lootEstimate([farm], {}, undefined, now);
     assert.equal(raw.hour, null);
-    assert.deepEqual(compactRiftMaterialRates(raw.rows), [
-      { id: 'oathsteel', quantity: 5 },
-      { id: 'oathcinder', quantity: 1 },
-    ]);
-    assert.deepEqual(compactRiftMaterialRates(raw.rows, ['oathsteel']), [
-      { id: 'oathcinder', quantity: 1 },
-    ]);
+    assert.equal(recentIncome([farm], {}, 'oathsteel', now).perHour, 5);
+    assert.equal(recentIncome([farm], {}, 'oathcinder', now).perHour, 1);
+    assert.equal(raw.rows.find((row) => row.id === 'oathsteel').hour, 5);
     const priced = lootEstimate(
       [farm],
       { manual: true, coins: { oathsteel: { rate: 2 } } },
@@ -112,11 +108,7 @@ test('a paid Rift card shows raw rates in the compact HUD without pretending it 
       now,
     );
     assert.equal(priced.hour, 10);
-    assert.deepEqual(compactRiftMaterialRates(priced.rows), compactRiftMaterialRates(raw.rows));
-    assert.deepEqual(
-      compactRiftMaterialRates(lootEstimate([farm], {}, undefined, now + 3600000).rows),
-      [],
-    );
+    assert.equal(recentIncome([farm], {}, 'oathsteel', now + 3600000).perHour, 0);
   } finally {
     process.env.TZ = 'UTC';
   }
