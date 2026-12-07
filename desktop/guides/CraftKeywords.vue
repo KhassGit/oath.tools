@@ -35,7 +35,7 @@ for (const [word, page] of damageWords) if (!map.has(word)) map.set(word, page);
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const pattern = new RegExp(
   '(?<![\\p{L}\\p{N}_])(' +
-    [...map.keys()]
+    [...new Set([...map.keys(), 'rot'])]
       .sort((a, b) => b.length - a.length)
       .map(escape)
       .join('|') +
