@@ -262,6 +262,15 @@ class MarketSnapshots(unittest.TestCase):
         self.assertNotEqual(*prepared)
         self.assertEqual(scanned, [True])
 
+    def test_focus_timeout_aborts_the_copy_when_handoff_does_not_finish(self):
+        with (
+            patch.object(service, "wait_for_game_focus", return_value=False) as wait,
+            patch.object(service, "capture") as scan,
+        ):
+            service.capture_ready(True)
+        wait.assert_called_once_with(p.foreground_game)
+        scan.assert_called_once_with(focus_timed_out=True)
+
     def test_hotkey_uses_only_identity_when_the_installed_catalog_changes(self):
         import catalog
         import clipboard_item

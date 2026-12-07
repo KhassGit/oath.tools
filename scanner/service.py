@@ -894,8 +894,10 @@ def capture(*, focus_timed_out=False):
 
 
 def capture_ready(wait_for_game):
-    focus_timed_out = wait_for_game and not wait_for_game_focus(p.foreground_game)
-    capture(focus_timed_out=focus_timed_out)
+    if wait_for_game and not wait_for_game_focus(p.foreground_game):
+        capture(focus_timed_out=True)
+        return
+    capture()
 
 
 def scan(path, image, cursor):
