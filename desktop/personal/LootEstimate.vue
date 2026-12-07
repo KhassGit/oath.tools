@@ -8,13 +8,18 @@ import drops from '../uniqueDrops.json';
 import catalogue from '../guides/cubeItems.json';
 import { loadHistory } from '../history';
 import { historicalFloors } from './historicalFloors.mjs';
-import { lootEstimate, unassignedWalletObservations } from './lootEstimate.mjs';
+import {
+  compactRiftMaterialRates,
+  lootEstimate,
+  unassignedWalletObservations,
+} from './lootEstimate.mjs';
 import { isPinnacleFragment, pinnacleFragmentName } from './pinnacleFragments.mjs';
 const props = defineProps({
   sessions: { type: Array, default: undefined },
   quotes: { type: Object, default: undefined },
   date: { type: String, default: undefined },
   compact: Boolean,
+  pinnedCoins: { type: Array, default: () => [] },
 });
 const tr = (en, ru) => (locale.value === 'ru' ? ru : en);
 const names = new Map(catalogue.uniques.map((i) => [i.id, i]));
@@ -26,6 +31,9 @@ const supported = (id) =>
   id === 'Core Sigil';
 const stats = computed(() =>
   lootEstimate(props.sessions, props.quotes, props.date, Date.now(), supported),
+);
+const materialRates = computed(() =>
+  props.compact ? compactRiftMaterialRates(stats.value.rows, props.pinnedCoins) : [],
 );
 const history = shallowRef({});
 const details = ref(null);
@@ -163,6 +171,19 @@ function columnValue(r, k) {
       >{{ stats.hour !== null && (stats.converted || (compact && stats.unknown)) ? '≈ ' : ''
       }}{{ fmt(stats.hour) }} <img :src="coinIcon('rivenstone')" alt="Rivenstone"
     /></strong>
+    <small
+      v-for="{ id, quantity } in materialRates"
+      :key="id"
+      class="hud-money-chip hud-material-rate"
+      :title="
+        coinName(id) +
+        ' · ' +
+        tr('Picked up in the last 60 minutes', 'Собрано за последние 60 минут')
+      "
+    >
+      <img :src="coinIcon(id)" :alt="coinName(id)" />
+      {{ fmt(quantity) }}{{ tr('/h', '/ч') }}
+    </small>
     <template v-if="!compact">
       <span v-if="chase.length">★ {{ chase.reduce((n, r) => n + r.hour, 0) }} Chase</span>
       <small v-if="quotes?.referenceLeague"

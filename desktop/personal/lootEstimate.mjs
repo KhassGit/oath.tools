@@ -75,6 +75,17 @@ export function lootEstimate(
   };
 }
 
+// These Rift materials can be awarded directly even when the exchange has no price.
+// Use the same verified last-hour quantities as the breakdown, never wallet deltas.
+export function compactRiftMaterialRates(rows, pinned = []) {
+  const materials = ['oathsteel', 'oathcinder'];
+  return materials.flatMap((id) => {
+    if (pinned.includes(id)) return [];
+    const row = rows.find((r) => r.kind === 'coin' && r.id === id);
+    return row?.hour > 0 ? [{ id, quantity: row.hour }] : [];
+  });
+}
+
 function historicalRate(kind, id, row, quotes, fresh, now) {
   if (isPinnacleFragment(id)) return null;
   if (kind === 'coins' && id === 'rivenstone') return 1;

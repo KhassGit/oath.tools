@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 process.env.TZ = 'UTC';
 import { recentIncome } from '../personal/income.mjs';
+import { compactRiftMaterialRates, lootEstimate } from '../personal/lootEstimate.mjs';
+import map from '../personal/mapFarm.cjs';
 test('HUD hourly rate uses a full hour and expires during idle time', () => {
   const sessions = [
     { minutes: { 100: { gold: 20 }, 101: { gold: 5 } } },
@@ -72,6 +74,49 @@ test('HUD does not double-count the same wall minute during the Lord Howe fall-b
     assert.equal(recentIncome([farm], {}, 'gold', now).perHour, 9);
     assert.equal(recentIncome([farm], { rivenstone: { goldAsk: 3 } }, null, now).perHour, 3);
     assert.equal(recentIncome([farm], {}, 'gold', (repeated + 60) * 60000).perHour, 0);
+  } finally {
+    process.env.TZ = 'UTC';
+  }
+});
+
+test('a paid Rift card shows raw rates in the compact HUD without pretending it is silver', () => {
+  process.env.TZ = 'Europe/Moscow';
+  try {
+    const now = Date.parse('2026-12-07T00:44:10Z');
+    const cardAt = Date.parse('2026-12-07T03:44:03Z');
+    const farm = map.newMap();
+    farm.coins.gloomsilver = { gain: 20, spent: 0 };
+    farm.minutes[Math.floor((cardAt - 61 * 60000) / 60000)] = { gloomsilver: 20 };
+    const game = (s) => '[2026.12.07-03.44.03:000][17]LogBrokenOath: Display: ' + s;
+    map.recordMap(farm, game('TelLevel72: zone_enter L_Zone_Rift'), () => cardAt);
+    map.recordMap(farm, game('QhikPick113: picked card 2 of 3'), () => cardAt);
+    map.recordMap(
+      farm,
+      game('QhikPick113: card 2 paid oath: oathsteel x5 + oathcinder'),
+      () => cardAt,
+    );
+    assert.equal(recentIncome([farm], {}, 'gloomsilver', now).perHour, 0);
+    const raw = lootEstimate([farm], {}, undefined, now);
+    assert.equal(raw.hour, null);
+    assert.deepEqual(compactRiftMaterialRates(raw.rows), [
+      { id: 'oathsteel', quantity: 5 },
+      { id: 'oathcinder', quantity: 1 },
+    ]);
+    assert.deepEqual(compactRiftMaterialRates(raw.rows, ['oathsteel']), [
+      { id: 'oathcinder', quantity: 1 },
+    ]);
+    const priced = lootEstimate(
+      [farm],
+      { manual: true, coins: { oathsteel: { rate: 2 } } },
+      undefined,
+      now,
+    );
+    assert.equal(priced.hour, 10);
+    assert.deepEqual(compactRiftMaterialRates(priced.rows), compactRiftMaterialRates(raw.rows));
+    assert.deepEqual(
+      compactRiftMaterialRates(lootEstimate([farm], {}, undefined, now + 3600000).rows),
+      [],
+    );
   } finally {
     process.env.TZ = 'UTC';
   }
