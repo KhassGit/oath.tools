@@ -27,25 +27,25 @@
   LangString OathSharingDescription 1033 "Technical information helps us find bugs faster and improve the app."
   LangString OathSharingPolicy 1033 "Privacy Policy"
   LangString OathSharingChoice 1033 "Send data to help improve the app"
-  LangString OathSharingInstallAndSend 1033 "Install and share data"
+  LangString OathSharingAgree 1033 "I agree"
 
   LangString OathSharingTitle 1049 "Помогите сделать oath.tools лучше"
   LangString OathSharingDescription 1049 "Техническая информация помогает быстрее находить ошибки и улучшать приложение."
   LangString OathSharingPolicy 1049 "Политика конфиденциальности"
   LangString OathSharingChoice 1049 "Отправлять данные, помогающие разработке приложения"
-  LangString OathSharingInstallAndSend 1049 "Установить и отправлять данные"
+  LangString OathSharingAgree 1049 "Согласен"
 
   LangString OathSharingTitle 2052 "帮助改进 oath.tools"
   LangString OathSharingDescription 2052 "技术信息有助于我们更快地发现问题并改进应用。"
   LangString OathSharingPolicy 2052 "隐私政策"
   LangString OathSharingChoice 2052 "发送有助于改进应用的数据"
-  LangString OathSharingInstallAndSend 2052 "安装并分享数据"
+  LangString OathSharingAgree 2052 "我同意"
 
   LangString OathSharingTitle 1042 "oath.tools 개선에 도움을 주세요"
   LangString OathSharingDescription 1042 "기술 정보는 문제를 더 빨리 찾고 앱을 개선하는 데 도움이 됩니다."
   LangString OathSharingPolicy 1042 "개인정보 처리방침"
   LangString OathSharingChoice 1042 "앱 개선에 도움이 되는 데이터 보내기"
-  LangString OathSharingInstallAndSend 1042 "설치 및 데이터 공유"
+  LangString OathSharingAgree 1042 "동의합니다"
 
   Var OathSharingCheckbox
   Var OathSharingDecision
@@ -162,7 +162,7 @@
     Function OathSharingUpdateButton
       ${NSD_GetState} $OathSharingCheckbox $0
       ${If} $0 == ${BST_CHECKED}
-        SendMessage $OathSharingNext ${WM_SETTEXT} 0 "STR:$(OathSharingInstallAndSend)"
+        SendMessage $OathSharingNext ${WM_SETTEXT} 0 "STR:$(OathSharingAgree)"
       ${Else}
         SendMessage $OathSharingNext ${WM_SETTEXT} 0 "STR:$(^InstallBtn)"
       ${EndIf}
