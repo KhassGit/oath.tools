@@ -6,7 +6,10 @@ import { githubClient } from './github.mjs';
 const now = Date.parse('2026-12-07T16:12:00Z');
 const previous = '2026-12-07T08:58:00Z';
 const latest = '2026-12-07T16:08:00Z';
-const sc = 'am2-sc-trade', hc = 'am2-hc-trade';
+const sc = 'am2-sc-trade', hc = 'am2-hc-trade', nextSc = 'am3-sc-trade', nextHc = 'am3-hc-trade';
+const utc = (ms) => new Date(ms).toISOString().replace('Z','+00:00');
+const activeLeague = (id) => ({id,trade:true,starts_at:utc(now-60_000_000),ends_at:utc(now+60_000_000)});
+const currentLeagues = [sc, hc].map(activeLeague);
 const old = { created_at: '2026-12-07T09:04:00Z', status: 'completed', conclusion: 'success' };
 function setup(overrides = {}) {
   let slot = null;
@@ -28,7 +31,13 @@ function setup(overrides = {}) {
     if (url.includes('/version.json')) return Response.json({
       ladder_updated_at: latest, leagues: [sc, hc], ...overrides.official,
     });
-    const league = url.includes(sc) ? sc : hc;
+    if (url.endsWith('leagues.json')) return Response.json({leagues:overrides.directory ?? currentLeagues});
+    const path = new URL(url).pathname.split('/');
+    const league = path.at(-1) === 'ladder.json' ? path.at(-2) : path.at(-1).replace(/\.json$/, '');
+    if (url.includes('api.playbrokenoath.com'))
+      return Response.json({ league, heroes: [], generated_at: overrides.bootstrapTime ?? latest });
+    if (overrides.missing?.includes(league)) return new Response(null,{status:404});
+    if (overrides.failStatus) return new Response(null,{status:overrides.failStatus});
     return Response.json({ league, heroes: [], time: overrides.times?.[league] ?? previous });
   };
   return {
@@ -79,7 +88,7 @@ test('unchanged official data is not an outage fixed by another run', async () =
   assert.equal(await x.run(), 'upstream-unchanged');
   assert.equal(x.result().tokens, 0);
 });
-test('configured leagues disappearing or replaced fails closed', async () => {
+test('official directory and version disagreeing fails closed', async () => {
   const x = setup({ official: { leagues: [hc] } });
   assert.equal(await x.run(), 'unknown-leagues');
   assert.equal(x.result().claims, 0);
@@ -122,4 +131,44 @@ test('no valid run receipt keeps the slot claimed and cannot lead to another dis
     assert.equal(await x.run(), 'already-claimed');
     assert.equal(count,1);
   }
+});
+
+test('overlap validates new trade ladders even with fresh old leagues', async () => {
+  const x = setup({
+    directory:[...currentLeagues,activeLeague(nextSc),activeLeague(nextHc),
+      {...activeLeague('am3-sc-ssf'),trade:false}],
+    official:{leagues:[sc,hc,nextSc,nextHc]},
+    times:{[sc]:latest,[hc]:latest,[nextHc]:latest},
+    missing:[nextSc],
+  });
+  assert.equal(await x.run('observe'),'would-dispatch');
+  assert(x.result().calls.some(u=>u===`https://api.playbrokenoath.com/v1/ladder/${nextSc}.json`));
+  assert(!x.result().calls.some(u=>u.includes('am3-sc-ssf')));
+});
+test('new league pair bootstraps after a complete rollover, including an empty official HC', async () => {
+  const x=setup({
+    directory:[...currentLeagues.map(r=>({...r,ends_at:utc(now)})),activeLeague(nextSc),activeLeague(nextHc)],
+    official:{leagues:[sc,hc,nextSc,nextHc]},
+    missing:[nextSc,nextHc],
+  });
+  assert.equal((await x.run()).status,'dispatched');
+  assert(x.result().calls.every(u=>!u.includes('/am2-')));
+  assert.equal(x.result().writes,1);
+});
+test('an unpublished standings generation is not ready for bootstrap', async () => {
+  const x=setup({missing:[hc],bootstrapTime:previous});
+  assert.equal(await x.run(),'bootstrap-upstream-unready');
+  assert.equal(x.result().tokens,0);
+});
+test('403 and other read failures do not look like bootstrap', async () => {
+  for (const failStatus of [403,429,503]) {
+    const x=setup({failStatus});
+    await assert.rejects(x.run(), new RegExp('ladder-source-'+failStatus));
+    assert.equal(x.result().tokens,0);
+  }
+});
+test('malformed active league identifiers are rejected before use in paths', async () => {
+  const x=setup({directory:[activeLeague('../bad-sc-trade')]});
+  assert.equal(await x.run(),'unknown-leagues');
+  assert(x.result().calls.every(u=>!u.includes('bad-sc-trade')));
 });
