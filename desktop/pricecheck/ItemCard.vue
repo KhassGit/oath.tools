@@ -11,7 +11,8 @@ const props = defineProps({
   saveLabel: { type: String, default: undefined },
   saved: Boolean,
   canReport: Boolean,
-  reportDisabled: Boolean,
+  reportState: { type: String, default: '' },
+  reportLabel: { type: String, default: '' },
 });
 defineEmits(['toggleFavorite', 'startTrade', 'togglePicker', 'toggleReport']);
 function openSource(source) {
@@ -120,13 +121,19 @@ const drop = computed(() => uniqueDrops[props.item?.uid]);
     </button>
     <button
       v-if="canReport"
-      class="pickerBtn"
-      :title="t('Ошибка распознавания?')"
-      :aria-label="t('Ошибка распознавания?')"
-      :disabled="reportDisabled"
+      type="button"
+      class="pickerBtn report-button"
+      :data-state="reportState"
+      :title="reportLabel || t('Ошибка распознавания?')"
+      :aria-label="reportLabel || t('Ошибка распознавания?')"
+      :disabled="['busy', 'sent'].includes(reportState)"
       @click="$emit('toggleReport')"
     >
+      <span v-if="reportState === 'busy'" aria-hidden="true">…</span>
+      <span v-else-if="reportState === 'sent'" aria-hidden="true">✓</span>
+      <span v-else-if="reportState" aria-hidden="true">!</span>
       <svg
+        v-else
         aria-hidden="true"
         viewBox="0 0 24 24"
         fill="none"
