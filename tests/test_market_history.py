@@ -343,6 +343,81 @@ class MarketHistory(unittest.TestCase):
         self.assertEqual(daily["2026-12-05"]["time"], NEW)
         self.sleep.assert_not_called()
 
+    def test_body_reset_preserves_quotes_and_persists_retry_floor(self):
+        class ResetBody(BytesIO):
+            def read(self, size=-1):
+                raise ConnectionResetError(104, "Connection reset by peer")
+
+        def response(data):
+            body = BytesIO(json.dumps(data).encode())
+            body.headers = {}
+            return body
+
+        started = dt.datetime.fromisoformat(NEW)
+        eligible = started + dt.timedelta(minutes=5)
+        self.fetch.side_effect = [index(OLD), page(OLD), index(OLD)]
+        history.record(self.folder, LEAGUE)
+        saved = {p: p.read_bytes() for p in self.folder.rglob("*") if p.is_file()}
+        self.fetch.side_effect = fetch_transport
+        with patch.object(
+            history, "urlopen", side_effect=[response(index()), ResetBody()]
+        ) as transport:
+            self.assertEqual(
+                history.collect_scheduled(self.folder, LEAGUE, started), 75
+            )
+            self.assertEqual(transport.call_count, 2)
+        state_path = self.folder / history.STATE_FILE
+        self.assertEqual(
+            {
+                p: p.read_bytes()
+                for p in self.folder.rglob("*")
+                if p.is_file() and p != state_path
+            },
+            saved,
+        )
+        self.assertEqual(
+            json.loads(state_path.read_bytes()),
+            {
+                "schema": 1,
+                "league": LEAGUE,
+                "status": "source-read-failed",
+                "attemptAt": started.isoformat(),
+                "notBefore": eligible.isoformat(),
+            },
+        )
+
+        self.fetch.reset_mock()
+        self.assertEqual(
+            history.collect_scheduled(
+                self.folder, LEAGUE, eligible - dt.timedelta(seconds=1), recovery=True
+            ),
+            0,
+        )
+        self.fetch.assert_not_called()
+        self.fetch.side_effect = [index(), page()]
+        self.assertEqual(
+            history.collect_scheduled(self.folder, LEAGUE, eligible, recovery=True), 0
+        )
+        self.assertEqual(self.fetch.call_count, 2)
+        self.assertEqual(json.loads(state_path.read_bytes())["status"], "published")
+        daily = json.loads((self.folder / "history.json").read_bytes())
+        self.assertEqual(daily["2026-12-05"]["time"], NEW)
+        self.sleep.assert_not_called()
+
+    def test_interactive_body_reset_restarts_at_the_index(self):
+        self.fetch.side_effect = [
+            index(),
+            ConnectionResetError(104, "reset"),
+            index(),
+            page(),
+            index(),
+        ]
+        history.record(self.folder, LEAGUE)
+        self.sleep.assert_called_once_with(2)
+        self.assertEqual(self.fetch.call_args_list[0], self.fetch.call_args_list[2])
+        daily = json.loads((self.folder / "history.json").read_bytes())
+        self.assertEqual(daily["2026-12-05"]["time"], NEW)
+
     def test_scheduled_rollover_records_failure_only_and_never_retries_in_the_slot(
         self,
     ):
