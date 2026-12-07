@@ -1,12 +1,23 @@
 import hashlib
+import io
+import json
 import sys
+import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock, patch
+from urllib.error import HTTPError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from ladder_sim import capture_provenance, is_builder_bundle, record_estimates
+from ladder_sim import (
+    capture_provenance,
+    is_builder_bundle,
+    read_sim_profile,
+    record_estimates,
+    simulate,
+)
 
 
 class LadderProvenance(unittest.TestCase):
@@ -104,3 +115,61 @@ class LadderProvenance(unittest.TestCase):
         )
         self.assertNotIn("sim_skill_damage", unknown)
         self.assertNotIn("sim_skill_damage", missing)
+
+
+class LadderProfileIsolation(unittest.TestCase):
+    def test_unavailable_middle_profile_does_not_clear_other_estimates(self):
+        league = "am2-sc-trade"
+        heroes = [
+            {"hero": uid, "has_build": True, "build": uid}
+            for uid in ("first", "unavailable", "last")
+        ]
+
+        def read(uid):
+            if uid == "unavailable":
+                raise HTTPError(uid, 503, "upstream unavailable", None, None)
+            return {"hero": uid, "league": league, "build": {"skills": []}}
+
+        def evaluate(expression, batch=None):
+            if batch is None:
+                return {"apiBuild": 105, "json": '{"apiBuild":105}'}
+            return [[hero["hero"], 500, "arc", 20, {}] for hero in batch]
+
+        playwright = SimpleNamespace(Error=RuntimeError, sync_playwright=MagicMock())
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch("ladder_sim.read", side_effect=read),
+            patch.dict(sys.modules, {"playwright.sync_api": playwright}),
+            redirect_stdout(io.StringIO()) as output,
+        ):
+            session = playwright.sync_playwright.return_value.__enter__.return_value
+            chromium = session.chromium
+            page = chromium.launch.return_value.new_page.return_value
+            page.evaluate.side_effect = evaluate
+            index = Path(folder) / "ladder.json"
+            index.write_text(json.dumps({"league": league, "heroes": heroes}))
+            simulate(folder)
+            result = json.loads(index.read_text())
+
+        self.assertEqual(
+            [hero["sim_dps"] for hero in result["heroes"]], [500, None, 500]
+        )
+        self.assertEqual(result["sim_provenance"]["game_data"]["apiBuild"], 105)
+        self.assertIn("Skipped 1/3 profiles (unavailable: 1)", output.getvalue())
+
+    def test_rejects_mismatched_response_identity_and_transient_errors(self):
+        hero = {"hero": "expected", "build": "profile.json"}
+        league = "am2-hc-trade"
+        for response, reason in (
+            ({"hero": "wrong", "league": league, "build": {}}, "unverified"),
+            ({"hero": "expected", "league": "other", "build": {}}, "unverified"),
+            ({"hero": "expected", "league": league, "build": []}, "unverified"),
+            (TimeoutError(), "unavailable"),
+            (HTTPError("profile", 404, "missing", None, None), "not found"),
+        ):
+            with self.subTest(response=response), patch("ladder_sim.read") as read:
+                if isinstance(response, Exception):
+                    read.side_effect = response
+                else:
+                    read.return_value = response
+                self.assertEqual(read_sim_profile(hero, league), (None, reason))
