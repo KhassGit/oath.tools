@@ -20,7 +20,12 @@ import { summarizeClasses, summarizeLadder } from './ladderSummary.mjs';
 import { classRank, compareClassRanks, publishedCharacterName } from './ladderIdentity.mjs';
 import LadderDamageMix from './LadderDamageMix.vue';
 import { ladderDamageMix } from './ladderDamageMix.mjs';
-import { simContextState, withSimSource } from './ladderSimSource.mjs';
+import {
+  liveBuildPath,
+  mergeLatestLadderRow,
+  simContextState,
+  withSimSource,
+} from './ladderSimSource.mjs';
 import { treeVersion } from './ladderTreeSource.mjs';
 import { isArchivedLeague, useArchivedLadder } from './ladderArchive.mjs';
 import {
@@ -373,12 +378,7 @@ async function readRankings(league, row) {
     return sharedIndex(snapshot);
   const byId = new Map((snapshot?.heroes || []).map((h) => [h.hero, h]));
   const heroes = live.heroes.map((h) =>
-    withSimSource(snapshot?.sim_provenance, byId.get(h.hero), {
-      ...h,
-      riven_tier: h.riven_tier,
-      class_rank: h.class_rank,
-      name: h.name,
-    }),
+    mergeLatestLadderRow(snapshot?.sim_provenance, byId.get(h.hero), h),
   );
   return {
     time: live.generated_at,
@@ -397,8 +397,11 @@ async function load() {
     const rankings = await readRankings(league, snapshot);
     if (version !== requestVersion) return;
     index.value = rankings;
-    if (!snapshot && !league.snapshot && hero.value)
-      hero.value = rankings.heroes.find((h) => h.hero === hero.value.hero) || hero.value;
+    if (!snapshot && !league.snapshot && hero.value) {
+      const row = rankings.heroes.find((h) => h.hero === hero.value.hero);
+      if (row && liveBuildPath(row) !== liveBuildPath(hero.value)) void open(row);
+      else if (row) hero.value = row;
+    }
   } catch {
     if (version === requestVersion) indexError.value = true;
   }
@@ -440,7 +443,7 @@ async function open(h) {
   profileUpdated.value = null;
   measured.value = null;
   buildError.value = false;
-  missingSnapshot.value = !h.build && !h.profile_archive;
+  missingSnapshot.value = viewingArchive.value ? !h.build && !h.profile_archive : !liveBuildPath(h);
   archiveProfileLoading.value = viewingArchive.value && !missingSnapshot.value;
   if (missingSnapshot.value) return;
   const league = ladderLeague.value;

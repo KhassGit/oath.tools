@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { mergeLatestLadderRow, simContextState, withSimSource } from '../ladderSimSource.mjs';
+import { summarizeLadder } from '../ladderSummary.mjs';
+import { buildFacets, matchesPicks } from '../pickRates.mjs';
+
+const provenance = {
+  script: { url: 'https://builder.lilshrimper.dev/app.js?v=725', sha256: 'a'.repeat(64) },
+  game_data: { apiBuild: 105, sha256: 'b'.repeat(64) },
+};
+const path = 'builds/am2-sc-trade/Ranger/abc123.json';
+const shared = Object.freeze({
+  hero: 'abc123',
+  rank: 6,
+  rupture_level: 200,
+  has_build: true,
+  build: path,
+  updated_at: '2026-12-07T08:58:00Z',
+  guardian_dps_median: 120,
+  main_skill: 'bolt',
+  main_supports: ['echo'],
+  worn: ['ring_unique'],
+  gear_keys: [['ring_base', 'ring_unique']],
+  gear_forge: ['normal'],
+  skill_links: { bolt: ['echo'] },
+  bases: ['ring_base'],
+  gems: ['bolt', 'echo'],
+  keys: ['still_blade'],
+  sim_dps: 200,
+  sim_skill: 'bolt',
+  sim_skill_damage: { bolt: 200 },
+  sim_stats: { Attack: [] },
+  ehp: 500,
+  sim_context: { profile_updated_at: '2026-12-07T08:58:00Z', rupture_level: 200 },
+  profile_archive: 'archived-checksum',
+  archive_state: 'saved',
+});
+const standings = {
+  hero: shared.hero,
+  rank: 4,
+  rupture_level: 200,
+  updated_at: '2026-12-07T14:18:00Z',
+};
+
+test('Latest does not reuse Guardian, simulated damage or gear without the same published path', () => {
+  for (const live of [
+    { ...standings, has_build: false, build: null },
+    { ...standings, has_build: true, build_pending: true },
+    { ...standings, has_build: true, build: 'builds/am2-sc-trade/Ranger/abc456.json' },
+  ]) {
+    const row = mergeLatestLadderRow(provenance, shared, live);
+    assert.equal(row.rank, 4);
+    assert.equal(buildFacets(row), null);
+    const summary = summarizeLadder([row]);
+    assert.deepEqual([summary.guardianDps, summary.simDps, summary.ehp], [null, null, null]);
+    for (const field of [
+      'profile_archive',
+      'worn',
+      'gear_forge',
+      'main_skill',
+      'main_supports',
+      'sim_stats',
+    ]) {
+      assert.equal(Object.hasOwn(row, field), false, field);
+    }
+    assert.equal(row.simSource, null);
+    assert.equal(row.sim_context, null);
+  }
+});
+
+test('same-path standings lag keeps dated enrichment but owns measurements and nullable fields', () => {
+  const live = { ...standings, has_build: true, build: path, main_skill: 'shuriken' };
+  const row = mergeLatestLadderRow(provenance, shared, live);
+  assert.equal(row.main_skill, 'shuriken');
+  assert.equal(row.main_supports, undefined);
+  assert.equal(row.guardian_dps_median, undefined);
+  assert.deepEqual(row.simSource, { revision: '725', patch: 105 });
+  assert.equal(row.sim_dps, 200);
+  assert.equal(row.ehp, 500);
+  assert.equal(simContextState(row), 'unknown');
+  assert.equal(simContextState(row, shared.updated_at), 'matches');
+  assert.equal(matchesPicks(buildFacets(row), [{ kind: 'unique', id: 'ring_unique' }]), true);
+  assert.equal(row.profile_archive, undefined);
+  assert.equal(
+    mergeLatestLadderRow(provenance, shared, { ...live, guardian_dps_median: 130 })
+      .guardian_dps_median,
+    130,
+  );
+});
+
+test('the immutable/archive-only row retains its own measurement, build and provenance', () => {
+  const row = withSimSource(provenance, shared);
+  assert.equal(row.guardian_dps_median, 120);
+  assert.equal(row.profile_archive, 'archived-checksum');
+  assert.equal(simContextState(row), 'matches');
+  assert.equal(matchesPicks(buildFacets(row), [{ kind: 'unique', id: 'ring_unique' }]), true);
+});

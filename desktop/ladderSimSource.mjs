@@ -1,3 +1,39 @@
+// These are the fields added by the equipment and simulation collectors.
+const buildEnrichment = [
+  'worn',
+  'bases',
+  'gems',
+  'keys',
+  'gear_keys',
+  'gear_forge',
+  'skill_links',
+  'sim_dps',
+  'sim_skill',
+  'sim_skill_damage',
+  'sim_stats',
+  'sim_context',
+  'ehp',
+];
+
+export function liveBuildPath(row) {
+  return row?.has_build === true && typeof row.build === 'string' && row.build ? row.build : null;
+}
+
+export function mergeLatestLadderRow(provenance, shared, live) {
+  const path = liveBuildPath(live);
+  // Official standings own their fields, including omitted measurements.
+  // Reuse only collector output tied to the same published profile path.
+  const enrichment =
+    path && path === liveBuildPath(shared)
+      ? Object.fromEntries(
+          buildEnrichment
+            .filter((key) => Object.hasOwn(shared, key))
+            .map((key) => [key, shared[key]]),
+        )
+      : undefined;
+  return withSimSource(provenance, enrichment, live);
+}
+
 export function withSimSource(provenance, shared, live) {
   const row = { ...shared, ...live };
   const script = provenance?.script;
