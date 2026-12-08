@@ -197,6 +197,45 @@ class ItemIdentity(unittest.TestCase):
         self.assertEqual(catalog.AFFIX_DEFS["fixture_life"]["Tiers"][0]["Max"], 44)
         self.assertIsNone(reload.poll(620))
 
+    def test_steam_playtest_requires_its_own_completed_manifest(self):
+        apps = self.home / "steamapps"
+        self.folder = apps / "common/Broken Oath Playtest/BrokenOath/Data/Items"
+        self.folder.mkdir(parents=True)
+        self.enterContext(patch.object(catalog, "item_dir", return_value=self.folder))
+        self.write_catalog("Playtest Coat", "Playtest Warden", high=44)
+        (apps / "appmanifest_5452900.acf").write_text(
+            '"appid" "5452900"\n"installdir" "Broken Oath"\n'
+            '"buildid" "90"\n"StateFlags" "4"\n',
+            encoding="utf-8",
+        )
+        catalog.load()
+        self.assertNotIn("fixture_life", catalog.AFFIX_DEFS)
+        self.assertFalse(catalog.catalog_is_current())
+
+        manifest = apps / "appmanifest_5461470.acf"
+
+        def report(app_id="5461470", name="Broken Oath Playtest", state=4):
+            manifest.write_text(
+                f'"appid" "{app_id}"\n"installdir" "{name}"\n'
+                f'"buildid" "91"\n"StateFlags" "{state}"\n',
+                encoding="utf-8",
+            )
+
+        for fields in ({"app_id": "5452900"}, {"name": "Broken Oath"}, {"state": 1026}):
+            with self.subTest(fields=fields):
+                report(**fields)
+                catalog.load()
+                self.assertFalse(catalog.catalog_is_current())
+                self.assertNotIn("fixture_life", catalog.AFFIX_DEFS)
+
+        report()
+        bases, _, _ = catalog.load()
+        self.assertEqual(bases["fixture_coat"], "Playtest Coat")
+        self.assertEqual(catalog.AFFIX_DEFS["fixture_life"]["Tiers"][0]["Max"], 44)
+        self.assertTrue(catalog.catalog_is_current())
+        report(state=1026)
+        self.assertFalse(catalog.catalog_is_current())
+
     def test_hot_reload_rejects_bad_tier_preserves_identity_and_retries_after_repair(
         self,
     ):
