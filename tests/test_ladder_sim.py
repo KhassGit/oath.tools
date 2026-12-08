@@ -17,6 +17,7 @@ from ladder_sim import (
     is_builder_bundle,
     read_sim_profile,
     record_estimates,
+    save_partial,
     simulate,
 )
 
@@ -209,6 +210,25 @@ class LadderProfileIsolation(unittest.TestCase):
                         fresh,
                     )
                     read.assert_called_once_with("profile.json")
+
+    def test_checkpoint_retains_only_current_estimates_and_provenance(self):
+        snapshot = {
+            "time": "latest",
+            "heroes": [{"hero": "done"}, {"hero": "pending", "sim_dps": 999}],
+        }
+        provenance = {"script": {"sha256": "a" * 64}, "game_data": {"apiBuild": 107}}
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "partial.json"
+            estimates = {"done": (456, "arc", None, {})}
+            save_partial(path, json.dumps(snapshot), estimates, {}, {}, {})
+            self.assertFalse(path.exists())
+            save_partial(path, json.dumps(snapshot), estimates, {}, provenance, {})
+            saved = json.loads(path.read_text())
+            self.assertEqual(saved["time"], "latest")
+            self.assertTrue(saved["sim_partial"])
+            self.assertEqual(saved["sim_provenance"], provenance)
+            self.assertEqual([row["sim_dps"] for row in saved["heroes"]], [456, None])
+            self.assertFalse(path.with_suffix(".tmp").exists())
 
     def test_simulation_reuses_exact_payload_and_saves_capture_even_if_builder_fails(
         self,
