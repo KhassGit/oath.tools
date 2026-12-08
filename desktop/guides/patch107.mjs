@@ -139,7 +139,8 @@ export const patch107 = {
     },
     {
       term: 'Hit-based procs|Эффекты от попадания|按命中触发的效果|명중 기반 발동 효과',
-      aspect: 'Share of the displayed damage|Доля указанного урона|实际与标示伤害的比例|표시 피해 대비 실제 비율',
+      aspect:
+        'Share of the displayed damage|Доля указанного урона|实际与标示伤害的比例|표시 피해 대비 실제 비율',
       before: '≈⅓',
       after: '100%',
       kind: 'fix',
