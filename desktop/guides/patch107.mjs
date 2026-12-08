@@ -80,8 +80,7 @@ export const patch107 = {
       before: '1×',
       after: '≈3×',
       kind: 'buff',
-      note:
-        'The supplied notes say gem-level-20 damage is unchanged.|По патчноуту урон на 20-м уровне камня не изменился.|说明称宝石 20 级的伤害不变。|노트에 따르면 젬 20레벨 피해는 그대로입니다.',
+      note: 'The supplied notes say gem-level-20 damage is unchanged.|По патчноуту урон на 20-м уровне камня не изменился.|说明称宝石 20 级的伤害不变。|노트에 따르면 젬 20레벨 피해는 그대로입니다.',
     },
     {
       term: 'Thousand Cuts',
@@ -89,8 +88,7 @@ export const patch107 = {
       before: '1×',
       after: '≈3×',
       kind: 'buff',
-      note:
-        'The supplied notes say gem-level-20 damage is unchanged.|По патчноуту урон на 20-м уровне камня не изменился.|说明称宝石 20 级的伤害不变。|노트에 따르면 젬 20레벨 피해는 그대로입니다.',
+      note: 'The supplied notes say gem-level-20 damage is unchanged.|По патчноуту урон на 20-м уровне камня не изменился.|说明称宝石 20 级的伤害不变。|노트에 따르면 젬 20레벨 피해는 그대로입니다.',
     },
     {
       term: 'Earthshatter',
@@ -98,8 +96,7 @@ export const patch107 = {
       before: '1×',
       after: '≈1.7×',
       kind: 'buff',
-      note:
-        'The supplied notes say gem-level-20 damage is unchanged.|По патчноуту урон на 20-м уровне камня не изменился.|说明称宝石 20 级的伤害不变。|노트에 따르면 젬 20레벨 피해는 그대로입니다.',
+      note: 'The supplied notes say gem-level-20 damage is unchanged.|По патчноуту урон на 20-м уровне камня не изменился.|说明称宝石 20 级的伤害不变。|노트에 따르면 젬 20레벨 피해는 그대로입니다.',
     },
     {
       term: 'Leap Slam',
@@ -107,8 +104,7 @@ export const patch107 = {
       before: '1×',
       after: '≈3×',
       kind: 'buff',
-      note:
-        'The supplied notes say gem-level-20 damage is unchanged.|По патчноуту урон на 20-м уровне камня не изменился.|说明称宝石 20 级的伤害不变。|노트에 따르면 젬 20레벨 피해는 그대로입니다.',
+      note: 'The supplied notes say gem-level-20 damage is unchanged.|По патчноуту урон на 20-м уровне камня не изменился.|说明称宝石 20 级的伤害不变。|노트에 따르면 젬 20레벨 피해는 그대로입니다.',
     },
     {
       term: 'Judgement',
@@ -116,8 +112,7 @@ export const patch107 = {
       before: '1×',
       after: '≈1.35×',
       kind: 'buff',
-      note:
-        'The supplied notes say gem-level-20 damage is unchanged.|По патчноуту урон на 20-м уровне камня не изменился.|说明称宝石 20 级的伤害不变。|노트에 따르면 젬 20레벨 피해는 그대로입니다.',
+      note: 'The supplied notes say gem-level-20 damage is unchanged.|По патчноуту урон на 20-м уровне камня не изменился.|说明称宝石 20 级的伤害不变。|노트에 따르면 젬 20레벨 피해는 그대로입니다.',
     },
     {
       term: 'Cleave',
@@ -125,8 +120,7 @@ export const patch107 = {
       before: '1×',
       after: '≈4×',
       kind: 'buff',
-      note:
-        'The supplied notes say gem-level-20 damage is unchanged.|По патчноуту урон на 20-м уровне камня не изменился.|说明称宝石 20 级的伤害不变。|노트에 따르면 젬 20레벨 피해는 그대로입니다.',
+      note: 'The supplied notes say gem-level-20 damage is unchanged.|По патчноуту урон на 20-м уровне камня не изменился.|说明称宝石 20 级的伤害不变。|노트에 따르면 젬 20레벨 피해는 그대로입니다.',
     },
     {
       term: 'Split Shot',
@@ -134,8 +128,7 @@ export const patch107 = {
       before: '1×',
       after: '≈2×',
       kind: 'buff',
-      note:
-        'The supplied notes say gem-level-20 damage is unchanged.|По патчноуту урон на 20-м уровне камня не изменился.|说明称宝石 20 级的伤害不变。|노트에 따르면 젬 20레벨 피해는 그대로입니다.',
+      note: 'The supplied notes say gem-level-20 damage is unchanged.|По патчноуту урон на 20-м уровне камня не изменился.|说明称宝石 20 级的伤害不变。|노트에 따르면 젬 20레벨 피해는 그대로입니다.',
     },
     {
       term: 'Hit-based procs|Эффекты от попадания|按命中触发的效果|명중 기반 발동 효과',
@@ -151,8 +144,7 @@ export const patch107 = {
       before: '✓',
       after: '✕',
       kind: 'fix',
-      note:
-        'Healing can resume after 3 seconds without taking damage.|Лечение может возобновиться после 3 секунд без урона.|3 秒未受伤后可恢复治疗。|3초 동안 피해를 받지 않으면 회복을 재개할 수 있습니다.',
+      note: 'Healing can resume after 3 seconds without taking damage.|Лечение может возобновиться после 3 секунд без урона.|3 秒未受伤后可恢复治疗。|3초 동안 피해를 받지 않으면 회복을 재개할 수 있습니다.',
     },
     {
       term: 'Bonus gem level gear|Экипировка с +уровнями камней|加宝石等级的装备|젬 레벨 증가 장비',
@@ -165,8 +157,7 @@ export const patch107 = {
   fileComparison: {
     from: 'Build 106',
     to: 'Build 107',
-    note:
-      'These are raw fields from the skills table, not a level-20 damage multiplier or a measured DPS change.|Это исходные поля таблицы умений, а не множители урона на 20-м уровне камня и не замер DPS.|这是技能表中的原始字段，不是宝石 20 级伤害倍率，也不是实测 DPS。下方的存档对比包含更多条目。|스킬 표의 원시 필드 값이며 20레벨 피해 배율이나 실측 DPS가 아닙니다.',
+    note: 'These are raw fields from the skills table, not a level-20 damage multiplier or a measured DPS change.|Это исходные поля таблицы умений, а не множители урона на 20-м уровне камня и не замер DPS.|这是技能表中的原始字段，不是宝石 20 级伤害倍率，也不是实测 DPS。下方的存档对比包含更多条目。|스킬 표의 원시 필드 값이며 20레벨 피해 배율이나 실측 DPS가 아닙니다.',
     rows: [
       {
         term: 'Blade Vortex',

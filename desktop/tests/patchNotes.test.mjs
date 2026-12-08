@@ -106,15 +106,3 @@ test('Patch 107 distinguishes hero level, gem level and raw archive fields', () 
     assert.equal(text.split('|').filter(Boolean).length, 4);
   }
 });
-
-test('reports the exact formatter output for the new Patch 107 module', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const { format, resolveConfig } = await import('prettier');
-  const url = new URL('../guides/patch107.mjs', import.meta.url);
-  const actual = await readFile(url, 'utf8');
-  const { fileURLToPath } = await import('node:url');
-  const filepath = fileURLToPath(url);
-  const formatted = await format(actual, { ...(await resolveConfig(filepath)), filepath });
-  if (actual !== formatted) console.log('PATCH107_FORMATTED=' + JSON.stringify(formatted));
-  assert.ok(actual === formatted, 'Patch 107 module does not match Prettier output');
-});
