@@ -22,11 +22,11 @@ test('patch history sorts numerically by patch and hotfix, independent of input 
     ['103', '102.10', '102.2', '102', '99.12'],
   );
   assert.equal(fixtures[0].id, '102.2');
-  assert.equal(latestPatchNoteId, 'patch-104');
+  assert.equal(latestPatchNoteId, 'patch-106');
 });
 
 test('patch notes are separate, versioned and searchable offline', () => {
-  const [newest, previous, hotfix, base] = patchNotes;
+  const [, newest, previous, hotfix, base] = patchNotes;
   assert.equal(translate(categories.patchNotes, 'en'), 'Patch Notes');
   assert.match(newest.title, /Patch 104/);
   assert.match(previous.title, /Patch 103/);
@@ -57,8 +57,22 @@ test('patch notes are separate, versioned and searchable offline', () => {
 });
 
 test('legacy Game patch bookmarks reach the base patch, not an installed ID dump', () => {
-  assert.equal(patchNoteFor({ category: 'codex', id: 'patch' }), patchNotes[3]);
-  assert.equal(patchNoteFor({ category: 'patchNotes', id: 'patch-102-hotfix-1' }), patchNotes[2]);
+  assert.equal(patchNoteFor({ category: 'codex', id: 'patch' }), patchNotes[4]);
+  assert.equal(patchNoteFor({ category: 'patchNotes', id: 'patch-102-hotfix-1' }), patchNotes[3]);
   assert.equal(patchNoteFor({ category: 'codex', id: 'patch-102-hotfix-1' }), undefined);
   assert.equal(patchNoteFor({ category: 'gems', id: 'patch' }), undefined);
+});
+
+test('Patch 106 is searchable offline and distinguishes notes from archive numbers', () => {
+  const note = patchNoteFor({ category: 'patchNotes', id: 'patch-106' });
+  assert.equal(findGuides(patchNotes, 'patchNotes', '', 'Orsa')[0], note);
+  assert.match(note.sourceLabel, /supplied Patch 106 notes/);
+  assert.equal(note.sections.length, 5);
+  assert.ok(note.comparisons.some((row) => row.term === 'Shock' && row.after === '25% each'));
+  assert.ok(
+    note.fileComparison.rows.some(
+      (row) => row.term === 'Unholy Void' && row.before === '0.7' && row.after === '1.0',
+    ),
+  );
+  assert.equal(note.fileComparison.to, 'Build 106');
 });
