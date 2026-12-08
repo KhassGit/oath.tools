@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/ladder.yml
       - scripts/ladder_history.py
+      - scripts/ladder_leagues.py
       - scripts/ladder_collect.py
       - scripts/ladder_index.py
       - scripts/ladder_profile_archive.py
@@ -35,7 +36,7 @@ jobs:
         run: |
           export LADDER_CHROMIUM="$(command -v google-chrome)"
           curl --fail --retry 3 -o "$RUNNER_TEMP/leagues.json" https://api.playbrokenoath.com/v1/leagues.json
-          leagues=$(jq -r '.leagues[] | select(.trade and (.starts_at <= (now | todateiso8601)) and (.ends_at > (now | todateiso8601))) | .id' "$RUNNER_TEMP/leagues.json")
+          leagues=$(python3 scripts/ladder_leagues.py "$RUNNER_TEMP/leagues.json")
           [[ -n "$leagues" ]] || { echo "::error::No active trade leagues"; exit 1; }
           for league in $leagues; do
             [[ "$league" =~ ^[a-z0-9-]+$ ]] || exit 1
