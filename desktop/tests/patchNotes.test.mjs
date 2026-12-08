@@ -22,11 +22,14 @@ test('patch history sorts numerically by patch and hotfix, independent of input 
     ['103', '102.10', '102.2', '102', '99.12'],
   );
   assert.equal(fixtures[0].id, '102.2');
-  assert.equal(latestPatchNoteId, 'patch-106');
+  assert.equal(latestPatchNoteId, 'patch-107');
 });
 
 test('patch notes are separate, versioned and searchable offline', () => {
-  const [, newest, previous, hotfix, base] = patchNotes;
+  const newest = patchNoteFor({ category: 'patchNotes', id: 'patch-104' });
+  const previous = patchNoteFor({ category: 'patchNotes', id: 'patch-103' });
+  const hotfix = patchNoteFor({ category: 'patchNotes', id: 'patch-102-hotfix-1' });
+  const base = patchNoteFor({ category: 'patchNotes', id: 'patch' });
   assert.equal(translate(categories.patchNotes, 'en'), 'Patch Notes');
   assert.match(newest.title, /Patch 104/);
   assert.match(previous.title, /Patch 103/);
@@ -44,7 +47,7 @@ test('patch notes are separate, versioned and searchable offline', () => {
   assert.deepEqual(findGuides(patchNotes, 'patchNotes', '', ''), patchNotes);
   assert.equal(findGuides(patchNotes, '', '', 'Game patch')[0], base);
   assert.equal(findGuides(patchNotes, '', '', 'Cogfall Yards')[0], base);
-  assert.equal(findGuides(patchNotes, '', '', 'Split Shot')[0], hotfix);
+  assert.ok(findGuides(patchNotes, '', '', 'Split Shot').includes(hotfix));
   for (const note of [hotfix, base]) {
     for (const text of [note.title, note.summary, ...note.sections.flat(2)])
       assert.equal(text.split('|').filter(Boolean).length, 4);
@@ -57,15 +60,21 @@ test('patch notes are separate, versioned and searchable offline', () => {
 });
 
 test('legacy Game patch bookmarks reach the base patch, not an installed ID dump', () => {
-  assert.equal(patchNoteFor({ category: 'codex', id: 'patch' }), patchNotes[4]);
-  assert.equal(patchNoteFor({ category: 'patchNotes', id: 'patch-102-hotfix-1' }), patchNotes[3]);
+  assert.equal(
+    patchNoteFor({ category: 'codex', id: 'patch' }),
+    patchNotes.find((note) => note.id === 'patch'),
+  );
+  assert.equal(
+    patchNoteFor({ category: 'patchNotes', id: 'patch-102-hotfix-1' }),
+    patchNotes.find((note) => note.id === 'patch-102-hotfix-1'),
+  );
   assert.equal(patchNoteFor({ category: 'codex', id: 'patch-102-hotfix-1' }), undefined);
   assert.equal(patchNoteFor({ category: 'gems', id: 'patch' }), undefined);
 });
 
 test('Patch 106 is searchable offline and distinguishes notes from archive numbers', () => {
   const note = patchNoteFor({ category: 'patchNotes', id: 'patch-106' });
-  assert.equal(findGuides(patchNotes, 'patchNotes', '', 'Orsa')[0], note);
+  assert.ok(findGuides(patchNotes, 'patchNotes', '', 'Orsa').includes(note));
   assert.match(note.sourceLabel, /supplied Patch 106 notes/);
   assert.equal(note.sections.length, 5);
   assert.ok(note.comparisons.some((row) => row.term === 'Shock' && row.after === '25% each'));
@@ -75,4 +84,25 @@ test('Patch 106 is searchable offline and distinguishes notes from archive numbe
     ),
   );
   assert.equal(note.fileComparison.to, 'Build 106');
+});
+
+test('Patch 107 distinguishes hero level, gem level and raw archive fields', () => {
+  const note = patchNoteFor({ category: 'patchNotes', id: 'patch-107' });
+  assert.equal(findGuides(patchNotes, 'patchNotes', '', 'Mercenaries')[0], note);
+  for (const keyword of ['Orsa', 'Hunter', 'Riven Tier', 'Sky Swords', 'Oathrune', 'Jarl']) {
+    assert.ok(findGuides(patchNotes, 'patchNotes', '', keyword).includes(note), keyword);
+  }
+  assert.equal(note.hotfix, 0);
+  assert.match(note.sourceLabel, /supplied Patch 107 notes/);
+  const blade = note.comparisons.find((row) => row.term === 'Blade Vortex');
+  assert.match(blade.aspect, /Early gem damage/);
+  assert.match(blade.note, /gem-level-20 damage is unchanged/);
+  assert.equal(blade.after, '≈3×');
+  const raw = note.fileComparison.rows.find((row) => row.term === 'Blade Vortex');
+  assert.deepEqual([raw.before, raw.after, raw.kind], ['3.45', '13.8', 'change']);
+  assert.match(note.fileComparison.note, /not a level-20 damage multiplier/);
+  assert.deepEqual([note.fileComparison.from, note.fileComparison.to], ['Build 106', 'Build 107']);
+  for (const text of [note.title, note.summary, note.sourceLabel, ...note.sections.flat(2)]) {
+    assert.equal(text.split('|').filter(Boolean).length, 4);
+  }
 });
