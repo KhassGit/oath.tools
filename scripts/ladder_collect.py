@@ -1,13 +1,23 @@
 """Collect primary rankings, and reuse optional simulator reads for the archive."""
 
-import sys
+import argparse
+import shutil
+from pathlib import Path
 
 from ladder_index import index
 from ladder_sim import simulate
 
 
-def collect(folder, league):
+def collect(folder, league, *, checkpoint=False):
+    print(f"Indexing {league}", flush=True)
     capture = index(folder, league)
+    if checkpoint:
+        folder = Path(folder)
+        primary = folder / "ladder-primary.json"
+        temp = primary.with_suffix(".tmp")
+        shutil.copyfile(folder / "ladder.json", temp)
+        temp.replace(primary)
+    print(f"Simulating {league}", flush=True)
     try:
         simulate(folder, archive_capture=capture)
     # Preserve the old process boundary: any optional simulation failure
@@ -19,4 +29,9 @@ def collect(folder, league):
 
 
 if __name__ == "__main__":
-    collect(*sys.argv[1:])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder")
+    parser.add_argument("league")
+    parser.add_argument("--checkpoint", action="store_true")
+    args = parser.parse_args()
+    collect(args.folder, args.league, checkpoint=args.checkpoint)
