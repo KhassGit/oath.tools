@@ -207,12 +207,30 @@ def supplement_archives(path, ladder, heroes, missing, capture):
             print(f"Archived {saved} additional exact profiles from simulation reads")
 
 
-def simulate(folder, *, archive_capture=None, profiles_by_path=None):
+def save_partial(path, baseline, estimates, build_versions, provenance, profile_times):
+    if not (provenance.get("script") and provenance.get("game_data")):
+        return
+    calculated = sum(result[0] is not None for result in estimates.values())
+    if not calculated:
+        return
+    # Anchor to the completed primary snapshot, not an earlier collection or
+    # mutable archive additions made while the simulator is still running.
+    ledger = json.loads(baseline)
+    record_estimates(ledger, estimates, build_versions, provenance, profile_times)
+    ledger["sim_partial"] = True
+    content = json.dumps(ledger, separators=(",", ":"), allow_nan=False)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(content, encoding="utf-8")
+    temporary.replace(path)
+
+
+def simulate(folder, *, archive_capture=None, profiles_by_path=None, partial_path=None):
     from playwright.sync_api import Error as PlaywrightError
     from playwright.sync_api import sync_playwright
 
     path = pathlib.Path(folder) / "ladder.json"
-    ladder = json.loads(path.read_text())
+    baseline = path.read_text()
+    ladder = json.loads(baseline)
     heroes = [h for h in ladder["heroes"] if h.get("has_build") and h.get("build")]
 
     if not heroes:
@@ -289,11 +307,31 @@ def simulate(folder, *, archive_capture=None, profiles_by_path=None):
 
         def evaluate_batch():
             nonlocal batches, builder_seconds
+            print(f"Evaluating batch {batches + 1} for {league}", flush=True)
             start = time.monotonic()
             for uid, *result in page.evaluate(SIMULATE, batch):
                 estimates[uid] = result
-            builder_seconds += time.monotonic() - start
+            elapsed = time.monotonic() - start
+            builder_seconds += elapsed
             batches += 1
+            print(
+                f"Evaluated batch {batches} for {league} in {elapsed:.1f}s", flush=True
+            )
+            if partial_path is not None and (batches == 1 or batches % 5 == 0):
+                try:
+                    save_partial(
+                        partial_path,
+                        baseline,
+                        estimates,
+                        build_versions,
+                        provenance,
+                        profile_times,
+                    )
+                except (OSError, ValueError):
+                    print(
+                        f"::warning::Could not save simulation progress for {league}",
+                        flush=True,
+                    )
             if batches % 5 == 0:
                 print(
                     f"Simulated {batches} batches for {league} "

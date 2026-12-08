@@ -40,7 +40,12 @@ def collect(folder, league, *, checkpoint=False):
         temp.replace(primary)
     print(f"Simulating {league}", flush=True)
     try:
-        simulate(folder, archive_capture=capture, profiles_by_path=profiles.by_path)
+        simulate(
+            folder,
+            archive_capture=capture,
+            profiles_by_path=profiles.by_path,
+            partial_path=folder / "ladder-sim-checkpoint.json" if checkpoint else None,
+        )
     # Preserve the old process boundary: any optional simulation failure
     # must leave the primary ranking and completed archive writes publishable.
     except Exception as error:  # noqa: BLE001

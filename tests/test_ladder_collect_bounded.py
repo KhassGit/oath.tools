@@ -34,6 +34,9 @@ class BoundedLadderTests(unittest.TestCase):
             (stage / "ladder-primary.json").write_text(
                 '{"time":"stale-checkpoint"}', encoding="utf-8"
             )
+            (stage / "ladder-sim-checkpoint.json").write_text(
+                '{"time":"stale-sim"}', encoding="utf-8"
+            )
             result = subprocess.run(
                 [
                     "bash",
@@ -68,6 +71,22 @@ def simulate(folder, **kwargs):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(ladder, {"time": "new", "league": "sc"})
         self.assertIn("Optional simulation exceeded", result.stdout)
+
+    def test_completed_batches_survive_next_batch_timeout(self):
+        sim = """
+import time
+from pathlib import Path
+def simulate(folder, partial_path, **kwargs):
+    temp = partial_path.with_suffix(".tmp")
+    temp.write_text('{"time":"new","sim_dps":456,"sim_partial":true}')
+    temp.replace(partial_path)
+    (Path(folder) / "ladder.json").write_text('{"incomplete":')
+    time.sleep(20)
+"""
+        result, ladder = self.exercise(self.primary, sim)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(ladder, {"time": "new", "sim_dps": 456, "sim_partial": True})
+        self.assertIn("publishing completed simulation batches only", result.stdout)
 
     def test_primary_timeout_does_not_publish_stale_data(self):
         primary = """
