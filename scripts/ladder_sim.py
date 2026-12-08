@@ -224,8 +224,68 @@ def save_partial(path, baseline, estimates, build_versions, provenance, profile_
     temporary.replace(path)
 
 
-def simulate(folder, *, archive_capture=None, profiles_by_path=None, partial_path=None):
+class BuilderBatchTimeout(RuntimeError):
+    """Chromium stopped a synchronous simulation at its execution deadline."""
+
+
+def bounded_browser_batch(session, batch, *, timeout_ms=30_000):
     from playwright.sync_api import Error as PlaywrightError
+
+    # JSON.parse, rather than a JS object literal, preserves the uploaded data
+    # as data even if a field name has a special JavaScript meaning.
+    payload = json.dumps(json.dumps(batch, separators=(",", ":"), allow_nan=False))
+    try:
+        response = session.send(
+            "Runtime.evaluate",
+            {
+                "expression": f"({SIMULATE})(JSON.parse({payload}))",
+                "timeout": timeout_ms,
+                "returnByValue": True,
+            },
+        )
+    except PlaywrightError as error:
+        if "Protocol error (Runtime.evaluate): Execution was terminated" in str(error):
+            raise BuilderBatchTimeout from error
+        raise
+    results = response.get("result", {}).get("value")
+    if response.get("exceptionDetails") or not isinstance(results, list):
+        raise RuntimeError("Builder did not return a simulation batch")
+    return results
+
+
+def open_simulator_page(browser):
+    from playwright.sync_api import Error as PlaywrightError
+
+    page = browser.new_page()
+    # Reuse the character defence calculator supplied to Builder's ladder.
+    page.add_init_script("""Object.defineProperty(window,'BOLadder',{
+      configurable:true,set(factory){
+        Object.defineProperty(window,'BOLadder',{configurable:true,writable:true,value:ctx=>{
+          window.ladderDefence=ctx.defence; return factory(ctx);
+        }});
+      }
+    });""")
+    bundles = []
+    page.on(
+        "response",
+        lambda response: (
+            bundles.append(response) if is_builder_bundle(response) else None
+        ),
+    )
+    page.goto(BUILDER_URL, wait_until="domcontentloaded")
+    page.wait_for_function(
+        "() => !!(window.GD?.deep && window.BOSim?.calcSkill && window.BOLadderChar)",
+        timeout=60000,
+    )
+    try:
+        provenance = capture_provenance(page, bundles)
+    except PlaywrightError as error:
+        print(f"Builder provenance unavailable: {error}")
+        provenance = {"script": None, "game_data": None}
+    return page, page.context.new_cdp_session(page), provenance
+
+
+def simulate(folder, *, archive_capture=None, profiles_by_path=None, partial_path=None):
     from playwright.sync_api import sync_playwright
 
     path = pathlib.Path(folder) / "ladder.json"
@@ -260,32 +320,7 @@ def simulate(folder, *, archive_capture=None, profiles_by_path=None, partial_pat
         browser = pw.chromium.launch(
             executable_path=os.environ.get("LADDER_CHROMIUM") or None
         )
-        page = browser.new_page()
-        # Reuse the character defence calculator supplied to Builder's ladder.
-        page.add_init_script("""Object.defineProperty(window,'BOLadder',{
-          configurable:true,set(factory){
-            Object.defineProperty(window,'BOLadder',{configurable:true,writable:true,value:ctx=>{
-              window.ladderDefence=ctx.defence; return factory(ctx);
-            }});
-          }
-        });""")
-        bundles = []
-        page.on(
-            "response",
-            lambda response: (
-                bundles.append(response) if is_builder_bundle(response) else None
-            ),
-        )
-        page.goto(BUILDER_URL, wait_until="domcontentloaded")
-        page.wait_for_function(
-            "() => !!(window.GD?.deep && window.BOSim?.calcSkill && window.BOLadderChar)",
-            timeout=60000,
-        )
-        try:
-            provenance = capture_provenance(page, bundles)
-        except PlaywrightError as error:
-            print(f"Builder provenance unavailable: {error}")
-            provenance = {"script": None, "game_data": None}
+        page, session, provenance = open_simulator_page(browser)
         by_path = profiles_by_path or {}
         print(
             f"Builder ready for {league}: {len(heroes)} profiles, "
@@ -304,19 +339,44 @@ def simulate(folder, *, archive_capture=None, profiles_by_path=None, partial_pat
         batch = []
         batches = 0
         builder_seconds = 0.0
+        timed_out_batches = 0
 
         def evaluate_batch():
-            nonlocal batches, builder_seconds
+            nonlocal batches, builder_seconds, timed_out_batches, page, session
             print(f"Evaluating batch {batches + 1} for {league}", flush=True)
             start = time.monotonic()
-            for uid, *result in page.evaluate(SIMULATE, batch):
+            timed_out = False
+            try:
+                results = bounded_browser_batch(session, batch)
+            except BuilderBatchTimeout:
+                timed_out = True
+                timed_out_batches += 1
+                rejected["Builder execution timed out"] += len(batch)
+                print(
+                    f"::warning::Builder batch {batches + 1} timed out for {league}; skipping it",
+                    flush=True,
+                )
+                if (
+                    timed_out_batches > 3
+                    or not provenance.get("script")
+                    or not provenance.get("game_data")
+                ):
+                    raise RuntimeError("Cannot safely restart Builder")
+                page.close()
+                page, session, restarted = open_simulator_page(browser)
+                if restarted != provenance:
+                    raise RuntimeError("Builder source changed after timeout")
+                results = []
+            for uid, *result in results:
                 estimates[uid] = result
             elapsed = time.monotonic() - start
             builder_seconds += elapsed
             batches += 1
-            print(
-                f"Evaluated batch {batches} for {league} in {elapsed:.1f}s", flush=True
-            )
+            if not timed_out:
+                print(
+                    f"Evaluated batch {batches} for {league} in {elapsed:.1f}s",
+                    flush=True,
+                )
             if partial_path is not None and (batches == 1 or batches % 5 == 0):
                 try:
                     save_partial(
@@ -361,6 +421,8 @@ def simulate(folder, *, archive_capture=None, profiles_by_path=None, partial_pat
     if not any(result[0] for result in estimates.values()):
         raise RuntimeError("Builder returned no valid DPS estimates")
     record_estimates(ladder, estimates, build_versions, provenance, profile_times)
+    if timed_out_batches:
+        ladder["sim_partial"] = True
     path.write_text(json.dumps(ladder, separators=(",", ":")))
     print(
         f"Sim DPS available for {sum(result[0] is not None for result in estimates.values())}/{len(heroes)} heroes"
