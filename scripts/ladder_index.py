@@ -121,7 +121,7 @@ def ordinary_equipment(build, keystones):
     }
 
 
-def index(folder, league="bt1-sc-trade"):
+def index(folder, league="bt1-sc-trade", *, remember_profile=None):
     file = pathlib.Path(folder) / "ladder.json"
     ladder = read(f"ladder/{league}.json")
     previous = json.loads(file.read_text()) if file.exists() else {}
@@ -208,6 +208,8 @@ def index(folder, league="bt1-sc-trade"):
             or not exact_profile_time(profile.get("updated_at"), hero.get("updated_at"))
         ):
             return dict(previous_summary(), **state, archive_state="unverified")
+        if remember_profile is not None:
+            remember_profile(hero["build"], profile)
         try:
             summary = dict(hero, **ordinary_equipment(build, keystones))
         except (ValueError, KeyError, TypeError):

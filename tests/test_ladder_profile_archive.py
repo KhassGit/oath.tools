@@ -229,8 +229,12 @@ class ProfileCaptureTests(unittest.TestCase):
             raise OSError("Unpublished")
 
         with tempfile.TemporaryDirectory() as root:
+            remembered = {}
             with patch.object(ladder_index, "read", side_effect=read):
-                ladder_index.index(root, self.league)
+                ladder_index.index(
+                    root, self.league, remember_profile=remembered.__setitem__
+                )
+            self.assertEqual(remembered, {"source-one": read("source-one")})
             document = json.loads((pathlib.Path(root) / "ladder.json").read_text())
             self.assertEqual(
                 [hero["rank"] for hero in document["heroes"]], [1, 2, 3, 4]

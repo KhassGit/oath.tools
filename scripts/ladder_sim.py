@@ -6,12 +6,13 @@ import json
 import os
 import pathlib
 import sys
+import time
 from collections import Counter
 from contextlib import contextmanager
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 
-from ladder_index import read
+from ladder_index import exact_profile_time, read
 
 SIMULATE = """heroes => heroes.map(hero => {
   const ch = window.BOLadderChar(hero), gd = window.GD, rl = hero.rupture_level;
@@ -137,19 +138,28 @@ def record_estimates(ladder, estimates, build_versions, provenance, profile_time
             hero.pop("sim_profile_saved_on_build", None)
 
 
-def read_sim_profile(hero, league, *, keep_payload=False):
-    try:
-        data = read(hero["build"])
-    except HTTPError as error:
-        return None, "not found" if error.code == 404 else "unavailable"
-    except (OSError, ValueError):
-        return None, "unavailable"
-    if (
-        not isinstance(data, dict)
-        or not isinstance(data.get("build"), dict)
-        or data.get("hero") != hero["hero"]
-        or data.get("league") != league
+def sim_profile_matches(data, hero, league):
+    return (
+        isinstance(data, dict)
+        and isinstance(data.get("build"), dict)
+        and data.get("hero") == hero["hero"]
+        and data.get("league") == league
+    )
+
+
+def read_sim_profile(hero, league, *, keep_payload=False, cached=None):
+    if sim_profile_matches(cached, hero, league) and exact_profile_time(
+        cached.get("updated_at"), hero.get("updated_at")
     ):
+        data = cached
+    else:
+        try:
+            data = read(hero["build"])
+        except HTTPError as error:
+            return None, "not found" if error.code == 404 else "unavailable"
+        except (OSError, ValueError):
+            return None, "unavailable"
+    if not sim_profile_matches(data, hero, league):
         return None, "unverified"
     return (
         dict(
@@ -197,7 +207,7 @@ def supplement_archives(path, ladder, heroes, missing, capture):
             print(f"Archived {saved} additional exact profiles from simulation reads")
 
 
-def simulate(folder, *, archive_capture=None):
+def simulate(folder, *, archive_capture=None, profiles_by_path=None):
     from playwright.sync_api import Error as PlaywrightError
     from playwright.sync_api import sync_playwright
 
@@ -258,13 +268,40 @@ def simulate(folder, *, archive_capture=None):
         except PlaywrightError as error:
             print(f"Builder provenance unavailable: {error}")
             provenance = {"script": None, "game_data": None}
+        by_path = profiles_by_path or {}
+        print(
+            f"Builder ready for {league}: {len(heroes)} profiles, "
+            f"{len(by_path)} exact envelopes retained from indexing",
+            flush=True,
+        )
         profiles = pool.map(
             lambda hero: read_sim_profile(
-                hero, league, keep_payload=hero["hero"] in missing
+                hero,
+                league,
+                keep_payload=hero["hero"] in missing,
+                cached=by_path.get(hero["build"]),
             ),
             heroes,
         )
         batch = []
+        batches = 0
+        builder_seconds = 0.0
+
+        def evaluate_batch():
+            nonlocal batches, builder_seconds
+            start = time.monotonic()
+            for uid, *result in page.evaluate(SIMULATE, batch):
+                estimates[uid] = result
+            builder_seconds += time.monotonic() - start
+            batches += 1
+            if batches % 5 == 0:
+                print(
+                    f"Simulated {batches} batches for {league} "
+                    f"(browser {builder_seconds:.1f}s)",
+                    flush=True,
+                )
+            batch.clear()
+
         for hero, reason in profiles:
             if hero is None:
                 rejected[reason] += 1
@@ -275,12 +312,9 @@ def simulate(folder, *, archive_capture=None):
             profile_times[hero["hero"]] = hero.pop("profile_updated_at")
             batch.append(hero)
             if len(batch) == 20:
-                for uid, *result in page.evaluate(SIMULATE, batch):
-                    estimates[uid] = result
-                batch.clear()
+                evaluate_batch()
         if batch:
-            for uid, *result in page.evaluate(SIMULATE, batch):
-                estimates[uid] = result
+            evaluate_batch()
     if rejected:
         counts = ", ".join(
             f"{reason}: {count}" for reason, count in sorted(rejected.items())

@@ -52,7 +52,7 @@ class BoundedLadderTests(unittest.TestCase):
 
     primary = """
 from pathlib import Path
-def index(folder, league):
+def index(folder, league, **kwargs):
     (Path(folder) / "ladder.json").write_text('{"time":"new","league":"sc"}')
 """
 
@@ -72,7 +72,7 @@ def simulate(folder, **kwargs):
     def test_primary_timeout_does_not_publish_stale_data(self):
         primary = """
 import time
-def index(folder, league):
+def index(folder, league, **kwargs):
     time.sleep(20)
 """
         result, ladder = self.exercise(primary, "def simulate(*args, **kwargs): pass")
@@ -93,7 +93,7 @@ def simulate(folder, **kwargs):
 
     def test_primary_failure_keeps_failing(self):
         primary = """
-def index(folder, league):
+def index(folder, league, **kwargs):
     raise ValueError("invalid core")
 """
         result, ladder = self.exercise(primary, "def simulate(*args, **kwargs): pass")
