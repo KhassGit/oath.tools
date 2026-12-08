@@ -175,6 +175,41 @@ class LadderProfileIsolation(unittest.TestCase):
                     read.return_value = response
                 self.assertEqual(read_sim_profile(hero, league), (None, reason))
 
+    def test_only_exact_cached_profile_avoids_a_second_source_read(self):
+        league = "am2-sc-trade"
+        hero = {
+            "hero": "fixture",
+            "build": "profile.json",
+            "updated_at": "2026-12-07T18:43:00.1234567Z",
+        }
+        profile = {
+            "hero": hero["hero"],
+            "league": league,
+            "updated_at": "2026-12-07T19:43:00.1234567+01:00",
+            "build": {"skills": [], "items": []},
+        }
+        with patch("ladder_sim.read", return_value=profile) as read:
+            fresh = read_sim_profile(hero, league, keep_payload=True)
+            read.reset_mock()
+            cached = read_sim_profile(hero, league, keep_payload=True, cached=profile)
+            self.assertEqual(cached, fresh)
+            read.assert_not_called()
+            for mismatch in (
+                {"updated_at": "2026-12-07T18:43:00.1234568Z"},
+                {"updated_at": None},
+                {"league": "am2-hc-trade"},
+                {"hero": "different"},
+            ):
+                with self.subTest(mismatch=mismatch):
+                    read.reset_mock()
+                    self.assertEqual(
+                        read_sim_profile(
+                            hero, league, keep_payload=True, cached=profile | mismatch
+                        ),
+                        fresh,
+                    )
+                    read.assert_called_once_with("profile.json")
+
     def test_simulation_reuses_exact_payload_and_saves_capture_even_if_builder_fails(
         self,
     ):
