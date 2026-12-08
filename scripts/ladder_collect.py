@@ -39,16 +39,19 @@ def collect(folder, league, *, checkpoint=False):
         shutil.copyfile(folder / "ladder.json", temp)
         temp.replace(primary)
     print(f"Simulating {league}", flush=True)
+    partial = folder / "ladder-sim-checkpoint.json" if checkpoint else None
     try:
         simulate(
             folder,
             archive_capture=capture,
             profiles_by_path=profiles.by_path,
-            partial_path=folder / "ladder-sim-checkpoint.json" if checkpoint else None,
+            partial_path=partial,
         )
     # Preserve the old process boundary: any optional simulation failure
     # must leave the primary ranking and completed archive writes publishable.
     except Exception as error:  # noqa: BLE001
+        if partial is not None and partial.is_file():
+            partial.replace(folder / "ladder.json")
         print(
             f"::warning::Could not refresh simulated rankings for {league}: {type(error).__name__}"
         )

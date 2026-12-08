@@ -13,6 +13,9 @@ from urllib.error import HTTPError
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from ladder_index import index as index_ladder
 from ladder_sim import (
+    SIMULATE,
+    BuilderBatchTimeout,
+    bounded_browser_batch,
     capture_provenance,
     is_builder_bundle,
     read_sim_profile,
@@ -142,6 +145,10 @@ class LadderProfileIsolation(unittest.TestCase):
             tempfile.TemporaryDirectory() as folder,
             patch("ladder_sim.read", side_effect=read),
             patch.dict(sys.modules, {"playwright.sync_api": playwright}),
+            patch(
+                "ladder_sim.bounded_browser_batch",
+                side_effect=lambda _, b: evaluate(SIMULATE, b),
+            ),
             redirect_stdout(io.StringIO()) as output,
         ):
             session = playwright.sync_playwright.return_value.__enter__.return_value
@@ -175,6 +182,87 @@ class LadderProfileIsolation(unittest.TestCase):
                 else:
                     read.return_value = response
                 self.assertEqual(read_sim_profile(hero, league), (None, reason))
+
+    def test_renderer_deadline_only_catches_execution_termination(self):
+        session = Mock()
+        playwright = SimpleNamespace(Error=RuntimeError)
+        with patch.dict(sys.modules, {"playwright.sync_api": playwright}):
+            session.send.return_value = {"result": {"value": [["h", 123, "arc"]]}}
+            self.assertEqual(
+                bounded_browser_batch(session, [{"hero": "h"}], timeout_ms=123),
+                [["h", 123, "arc"]],
+            )
+            self.assertEqual(session.send.call_args.args[0], "Runtime.evaluate")
+            self.assertEqual(session.send.call_args.args[1]["timeout"], 123)
+            session.send.side_effect = RuntimeError(
+                "Protocol error (Runtime.evaluate): Execution was terminated"
+            )
+            with self.assertRaises(BuilderBatchTimeout):
+                bounded_browser_batch(session, [{"hero": "h"}])
+            session.send.side_effect = RuntimeError("Browser closed")
+            with self.assertRaisesRegex(RuntimeError, "Browser closed"):
+                bounded_browser_batch(session, [{"hero": "h"}])
+
+    def test_timeout_recovers_later_batches_only_on_identical_builder_source(self):
+        league = "am2-sc-trade"
+        heroes = [
+            {"hero": str(i), "build": str(i), "has_build": True} for i in range(45)
+        ]
+        old_source = {"script": {"sha256": "a" * 64}, "game_data": {"apiBuild": 107}}
+        for same_source in (True, False):
+            with self.subTest(same_source=same_source):
+                second_source = (
+                    old_source
+                    if same_source
+                    else old_source | {"game_data": {"apiBuild": 108}}
+                )
+                first_page = Mock()
+                browser = SimpleNamespace(sync_playwright=MagicMock())
+                sessions = [
+                    (first_page, "first", old_source),
+                    (Mock(), "second", second_source),
+                ]
+                calls = []
+
+                def evaluate(session, batch, seen=calls):
+                    seen.append(session)
+                    if len(seen) == 2:
+                        raise BuilderBatchTimeout
+                    return [[h["hero"], 321, "arc", None, {}, {}] for h in batch]
+
+                with (
+                    tempfile.TemporaryDirectory() as folder,
+                    patch.dict(sys.modules, {"playwright.sync_api": browser}),
+                    patch("ladder_sim.open_simulator_page", side_effect=sessions),
+                    patch("ladder_sim.bounded_browser_batch", side_effect=evaluate),
+                    patch(
+                        "ladder_sim.read",
+                        side_effect=lambda i: {
+                            "hero": i,
+                            "league": league,
+                            "build": {},
+                        },
+                    ),
+                ):
+                    path = Path(folder) / "ladder.json"
+                    checkpoint = Path(folder) / "partial.json"
+                    path.write_text(json.dumps({"league": league, "heroes": heroes}))
+                    if same_source:
+                        simulate(folder, partial_path=checkpoint)
+                        self.assertEqual(calls, ["first", "first", "second"])
+                        output = json.loads(path.read_text())
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, "source changed"):
+                            simulate(folder, partial_path=checkpoint)
+                        self.assertEqual(calls, ["first", "first"])
+                        output = json.loads(checkpoint.read_text())
+                    first_page.close.assert_called_once()
+                    self.assertTrue(output["sim_partial"])
+                    self.assertEqual(output["sim_provenance"], old_source)
+                    by_hero = {h["hero"]: h["sim_dps"] for h in output["heroes"]}
+                    self.assertEqual(by_hero["0"], 321)
+                    self.assertIsNone(by_hero["20"])
+                    self.assertEqual(by_hero["44"], 321 if same_source else None)
 
     def test_only_exact_cached_profile_avoids_a_second_source_read(self):
         league = "am2-sc-trade"
@@ -278,6 +366,10 @@ class LadderProfileIsolation(unittest.TestCase):
                 ),
             ) as sim_reads,
             patch.dict(sys.modules, {"playwright.sync_api": playwright}),
+            patch(
+                "ladder_sim.bounded_browser_batch",
+                side_effect=lambda _, b: evaluate(SIMULATE, b),
+            ),
             redirect_stdout(io.StringIO()),
         ):
             capture = index_ladder(folder, league)
