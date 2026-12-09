@@ -1,6 +1,18 @@
 // Reviewed search shorthand and article relationships, separate from patch notes.
 // Search-only phrases must not create accidental inline links in other articles.
 const discovery = {
+  // The official b109/b110 archives keep the same IDs for these labels.
+  // Search both spellings while the loaded catalog determines the card title.
+  blade_vortex: { search: ['Blade Vortex', 'Circling Blades'] },
+  earthshatter: { search: ['Earthshatter', 'Fissure Slam'] },
+  winter_orb: { search: ['Winter Orb', 'Rime Orb'] },
+  spell_echo: { search: ['Spell Echo', 'Twofold Cast'] },
+  volatile_dead: { search: ['Volatile Dead', 'Ember Dead'] },
+  vicious_projectiles: { search: ['Vicious Projectiles', 'Barbed Shots'] },
+  controlled_destruction: { search: ['Controlled Destruction', 'Measured Ruin'] },
+  elemental_focus: { search: ['Elemental Focus', 'Pure Elements'] },
+  concentrated: { search: ['Concentrated Effect', 'Dense Force'] },
+  'unique-facebreaker': { search: ['Facebreaker', 'Bare Oath'] },
   'codex-dot': {
     search: ['DoT', 'D.O.T.', 'damage overtime', 'дот', 'урон с течением времени'],
     links: ['ailment-bleed', 'ailment-ignite', 'ailment-poison', 'damage-types-overview'],
