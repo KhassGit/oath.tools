@@ -80,9 +80,29 @@ def snapshot_time(value):
     raise SnapshotChanged("Invalid market snapshot timestamp")
 
 
-def load_snapshot(league, newer_than=None, *, confirm_index=True):
+def load_snapshot(
+    league, newer_than=None, *, confirm_index=True, report_fetch_failure=False
+):
     def market(path):
-        return fetch(f"market/{league}/{path}")
+        started = time.monotonic() if report_fetch_failure else None
+        try:
+            return fetch(f"market/{league}/{path}")
+        except (
+            URLError,
+            ConnectionError,
+            TimeoutError,
+            http.client.IncompleteRead,
+            EOFError,
+        ) as exc:
+            if started is not None:
+                # The only callers are the fixed index and validated page names.
+                print(
+                    f"{league}: market fetch failed "
+                    f"(stage={path.removesuffix('.json')}, "
+                    f"elapsed={time.monotonic() - started:.2f}s, error={type(exc).__name__})",
+                    file=sys.stderr,
+                )
+            raise
 
     index = market("index.json")
     stamp = snapshot_time(index.get("generated_at"))
@@ -319,7 +339,12 @@ def collect_scheduled(folder, league, started=None, *, clock=None, recovery=Fals
             # Every returned page must attest the index generation and account
             # for the indexed total. Keep a coherent observation even if the
             # upstream advances immediately after it; never poll the index twice.
-            return load_snapshot(requested_league, newer_than, confirm_index=False)
+            return load_snapshot(
+                requested_league,
+                newer_than,
+                confirm_index=False,
+                report_fetch_failure=True,
+            )
         except HTTPError as exc:
             if exc.code not in {404, 408, 429, 500, 502, 503, 504}:
                 raise
