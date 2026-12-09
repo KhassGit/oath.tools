@@ -2046,5 +2046,213 @@
     ],
     "totalChanges": 15,
     "truncated": false
+  },
+  {
+    "schema": "patch-data-v1",
+    "source": "official-game-archive",
+    "from": {
+      "build": 108,
+      "url": "https://api.playbrokenoath.com/v1/static/b108/game_data/",
+      "hotfix": null
+    },
+    "to": {
+      "build": 109,
+      "url": "https://api.playbrokenoath.com/v1/static/b109/game_data/",
+      "hotfix": null
+    },
+    "granularity": "archive-endpoints",
+    "changes": [
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "lightning_arrow",
+        "field": "EffectivenessLate",
+        "before": 12.8,
+        "after": 18.0,
+        "name": "Lightning Arrow"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "summon_venom_golem",
+        "field": "Description",
+        "before": "Raise a venom golem that takes hits. Near it, foes take up to 7.5% more damage and hits on them gain up to +20% Poison chance. One Golem at a time (more with Legion of One or items); two of one kind lend one blessing.",
+        "after": "Raise a venom golem that takes hits. Near it, foes take up to 2% more damage and hits on them gain up to +20% Poison chance. One Golem at a time (more with Legion of One or items); two of one kind lend one blessing.",
+        "name": "Venom Golem"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "wheeling_axe",
+        "field": "EffectivenessLate",
+        "before": 12.663,
+        "after": 27.1,
+        "name": "Wheeling Axe"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "arrow_totem",
+        "field": "Description",
+        "before": "Firing places a totem (8 s; up to 2 Ballistas and Arrow Totems, +1 per other totem skill you have out, plus your +maximum Totem lines) that shoots the bow skill at the nearest enemy every 0.8 s, faster with attack speed, instead of you. 50% less damage. Arrow-firing bow skills only; works with Multiple Totems.",
+        "after": "Firing places a totem (8 s) that shoots the bow skill at the nearest enemy every 0.8 s instead of you, faster with attack speed. Up to 2 Ballistas and Arrow Totems, +1 per other totem skill out, plus your +maximum Totem lines. 50% less damage. Arrow-firing bow skills only; works with Multiple Totems.",
+        "name": "Arrow Totem"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "bloodlust_support",
+        "field": "Description",
+        "before": "Melee skills only. Each kill grants 1 Bloodlust stack (up to 50): 0.5% more melee damage, 0.2% increased melee attack speed and 0.1% increased movement speed. Stacks last 5 s. Minion kills grant it half the time. Its more damage adds together with your other engines into one more.",
+        "after": "Melee skills only. Each kill grants a Bloodlust stack for 5 s (up to 50): 0.5% more melee damage, 0.2% increased melee attack speed and 0.1% increased movement speed. Minion kills grant it half the time. Its more damage adds with your other engines into one more.",
+        "name": "Bloodlust"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "cast_on_crit",
+        "field": "Description",
+        "before": "Link a spell: it casts when this skill crits. Link nothing: a spell casts itself when another skill crits (once per 0.3 s). An attack with nothing linked strikes again by itself (once per 0.75 s) for 44% less damage; spells pay no such cut. Your own hits fire this at most once per 0.15 s; a triggered spell's crits fire its own Cast on Crit, so one hit can chain several skills, each once. Triggered skills must be on your bar, pay full mana and never spend your last 20%. On a Totem or Ballista: the linked spell only, once per second.",
+        "after": "Linked spell: casts when this skill crits. Nothing linked: a spell casts itself when another skill crits (once per 0.3 s), and an attack strikes again (once per 0.75 s) for 44% less damage; your hits fire it at most once per 0.15 s. A triggered spell's crits fire its own Cast on Crit, so one hit can chain several skills, each once. Triggered skills must be on your bar, pay full mana and never spend your last 20%. On a Totem or Ballista: the linked spell only, once per second.",
+        "name": "Cast on Crit"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "flame_support",
+        "field": "Description",
+        "before": "Converts 60% of Physical, Cold and Lightning damage to Fire (Poison 30%). Hits ignite. Converted damage still uses your Physical bonuses. Bleeding comes only from the Physical damage left. Brutality stops the conversion.",
+        "after": "Converts 60% of Physical, Cold and Lightning damage to Fire (Poison 30%). Hits ignite. Converted damage still uses your Physical bonuses; only the Physical left can Bleed. Brutality stops the conversion.",
+        "name": "Flame"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "fork",
+        "field": "Description",
+        "before": "Projectiles fork in two on hitting an enemy, each dealing 70% of the hit. A piercing projectile forks once its pierce runs out. Shuriken Fan, melee waves and Ballista bolts fork at their first enemy. A Slam's shockwave forks there into two fault lines.",
+        "after": "Projectiles fork in two on hitting an enemy, each dealing 70% of the hit; piercing ones fork when their pierce runs out. Shuriken Fan, melee waves and Ballista bolts fork at their first enemy, a Slam's shockwave into two fault lines.",
+        "name": "Fork"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "ice_support",
+        "field": "Description",
+        "before": "Converts 60% of Physical, Fire and Lightning damage to Cold (Poison 30%). Hits chill; chilled enemies you kill shatter. Converted damage still uses your Physical bonuses. Bleeding comes only from the Physical damage left. Brutality stops the conversion.",
+        "after": "Converts 60% of Physical, Fire and Lightning damage to Cold (Poison 30%). Hits chill; chilled enemies you kill shatter. Converted damage still uses your Physical bonuses; only the Physical left can Bleed. Brutality stops the conversion.",
+        "name": "Ice"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "kindled_remains",
+        "field": "Description",
+        "before": "Each pulse or hit bursts up to 3 fresh corpses within 2.5 m (4 a second at most). Each burst hits within 2 m as the skill's damage type for a share of the corpse's life (12.6% below Rupture Level 50, 25.2% at 50-99, 28.8% from 100). Scaled by the skill's increased and more damage. Cannot crit. With Pyre Burst on your bar, the last corpse in reach is left for it.",
+        "after": "Each pulse or hit bursts up to 3 fresh corpses within 2.5 m (4 a second at most). Each burst hits within 2 m as the skill's damage type for a share of the corpse's life: 12.6% below Rupture Level 50, 25.2% at 50-99, 28.8% from 100. Uses the skill's increased and more damage. Cannot crit. With Pyre Burst on your bar, the last corpse in reach is left for it.",
+        "name": "Kindled Remains"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "orbit",
+        "field": "Description",
+        "before": "Projectiles circle you for 1.5 s, then each flies at the nearest enemy. Spells gain +1 projectile. 40% less damage. Up to 24 circle at once. Repeat hits on one enemy from the same cast deal 95% less damage (attacks 97% less). Not for Orbiting Hammers or Winter Orb.",
+        "after": "Projectiles circle you for 1.5 s, then each flies at the nearest enemy. Spells gain +1 projectile. 40% less damage. Up to 24 circle at once. Repeat hits on one enemy from one cast deal 95% less damage (attacks 97% less). Not for Orbiting Hammers or Winter Orb.",
+        "name": "Orbit"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "skyfall",
+        "field": "Description",
+        "before": "Drops the skill onto its target from above, hitting each enemy once per use; extra projectiles merge into one bigger strike. Uses Skyfall damage bonuses, not Projectile ones. 10% less damage. For Projectile, Chain, Spark and Nova spells, projectile attacks, Earthshatter and Ballista volleys.",
+        "after": "Drops the skill on its target from above, hitting each enemy once per use; extra projectiles merge into one bigger strike. Uses Skyfall bonuses, not Projectile ones. 10% less damage. For Projectile, Chain, Spark and Nova spells, projectile attacks, Earthshatter and Ballista volleys.",
+        "name": "Skyfall"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "spreading_pyre",
+        "field": "Description",
+        "before": "The corpse burst leaps to the nearest fresh corpse up to 3 times, each at 70% of the last. Pyre Burst at gem level 20: 20%, 14%, 9.8%, 6.9% of the slain enemy's life, counted at Rupture Level 200 at most, Unique and Guardian enemies in full. Its kills leave corpses to leap to.",
+        "after": "The corpse burst leaps to the nearest fresh corpse up to 3 times, each at 70% of the last. Pyre Burst at gem level 20: 24%, 16.8%, 11.8%, 8.2% of the slain enemy's life, counted at Rupture Level 200 at most, Unique and Guardian enemies in full. Its kills leave corpses to leap to.",
+        "name": "Spreading Pyre"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "totem_support",
+        "field": "Description",
+        "before": "Casting places a totem (8 s; up to 4 spell totems, +1 per other totem skill you have out, plus your +maximum Totem lines) that casts the spell at the nearest enemy every 0.8 s, faster with cast speed. 35% less damage. Only for Projectile, Chain, Nova and Skyfall spells; not Sparks, Orbiting Hammers, Living Orb or Winter Orb. Spell Echo echoes its casts at 20% less damage each. A Totem's Judgement strikes for 60% of your own cast.",
+        "after": "Casting places a totem (8 s) that casts the spell at the nearest enemy every 0.8 s, faster with cast speed. Up to 4 spell totems, +1 per other totem skill out, plus your +maximum Totem lines. 35% less damage. Only for Projectile, Chain, Nova and Skyfall spells; not Sparks, Orbiting Hammers, Living Orb or Winter Orb. Spell Echo echoes its casts at 20% less damage each. A Totem's Judgement strikes for 60% of your own cast.",
+        "name": "Spell Totem"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "trap_support",
+        "field": "Description",
+        "before": "Throws the skill as a trap (max 3, 16 s each) that goes off when an enemy comes within 4 m and re-arms after about 1 s; a Projectile trap shoots from where it lies at enemies within 8 m. 12% more Trap damage, 25% increased damage. Each strike is its own hit at 35% less damage, the first at 40% more. A Ballista springs up where its trap goes off for 8 s. With a Totem gem: no trap, only the 25% increased. Not for Storm Spark, Crescent Slash, Orbiting Hammers, Living Orb or Winter Orb.",
+        "after": "Throws the skill as a trap (max 3, 16 s each) that goes off when an enemy comes within 4 m and re-arms after about 1 s. Projectile traps shoot at enemies within 8 m. 12% more Trap damage, 25% increased damage. Each strike is its own hit at 35% less damage, the first at 40% more. Ballistas spring up where their trap goes off, for 8 s. With a Totem gem: no trap, only the 25% increased. Not for Storm Spark, Crescent Slash, Orbiting Hammers, Living Orb or Winter Orb.",
+        "name": "Trap"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "venom_support",
+        "field": "Description",
+        "before": "30% of Physical, Fire, Cold and Lightning damage is converted to Poison. +25% chance to Poison. Poison hits ignore 15% of Poison resistance. Converted damage still uses your Physical bonuses. Bleeding comes only from the Physical damage left. Brutality stops the conversion.",
+        "after": "30% of Physical, Fire, Cold and Lightning damage is converted to Poison. +25% chance to Poison. Poison hits ignore 15% of Poison resistance. Converted damage still uses your Physical bonuses; only the Physical left can Bleed. Brutality stops the conversion.",
+        "name": "Venom"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "woebringer",
+        "field": "Description",
+        "before": "The linked Woe becomes an aura: it reserves 24% of your mana and lays the Woe on every enemy within 4.5 m, more with area size. Each linked Woe is its own aura, up to the Woes an enemy can carry (2 + extra Woes).",
+        "after": "The linked Woe becomes an aura that reserves 24% of your mana and lays it on every enemy within 4.5 m (more with area). Each linked Woe is its own aura, up to the Woes an enemy can carry (2 + extra Woes).",
+        "name": "Woebringer"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "zap_support",
+        "field": "Description",
+        "before": "Converts 60% of Physical, Fire and Cold damage to Lightning (Poison 30%). 30% increased effect of Shock. Spinning attacks call lightning down on what they cut. Converted damage still uses your Physical bonuses. Bleeding comes only from the Physical damage left.",
+        "after": "Converts 60% of Physical, Fire and Cold damage to Lightning (Poison 30%). 30% increased effect of Shock. Spinning attacks call lightning down on what they cut. Converted damage still uses your Physical bonuses; only the Physical left can Bleed.",
+        "name": "Lightning"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "r113_persona_warr_momentum",
+        "field": "Text",
+        "before": "Channelling on the move with a Staff, Greatsword or Scythe gives 1 Momentum per metre: 3% increased damage each, up to 10. Stop moving or channelling and you lose them all.",
+        "after": "Channelling on the move with a two-handed melee weapon or Staff gives 1 Momentum per metre: 3% increased damage each, up to 10. Stop moving or channelling and you lose them all.",
+        "name": "Iron Momentum"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "r140_ailkeep_necr",
+        "field": "Text",
+        "before": "Poisons from your Duration skill crits keep 25% of the crit's extra damage.",
+        "after": "Crits from your Duration skills make their Poisons keep 25% of the crit's extra damage. In exchange, your Ailments end sooner.",
+        "name": "Hasty Rot"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "r97_dexstack_k0",
+        "field": "Mods[DexEvasionGrantLess,Flat].Value",
+        "before": 50,
+        "after": 25.0,
+        "name": "Thousand Feathers"
+      }
+    ],
+    "totalChanges": 21,
+    "truncated": false
   }
 ]
