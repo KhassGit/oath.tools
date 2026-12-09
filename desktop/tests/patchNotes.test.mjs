@@ -22,7 +22,7 @@ test('patch history sorts numerically by patch and hotfix, independent of input 
     ['103', '102.10', '102.2', '102', '99.12'],
   );
   assert.equal(fixtures[0].id, '102.2');
-  assert.equal(latestPatchNoteId, 'patch-107');
+  assert.equal(latestPatchNoteId, 'patch-108');
 });
 
 test('patch notes are separate, versioned and searchable offline', () => {
@@ -34,7 +34,7 @@ test('patch notes are separate, versioned and searchable offline', () => {
   assert.match(newest.title, /Patch 104/);
   assert.match(previous.title, /Patch 103/);
   assert.match(newest.sourceLabel, /developer announcement/);
-  assert.equal(findGuides(patchNotes, 'patchNotes', '', 'Cast on Crit')[0], newest);
+  assert.ok(findGuides(patchNotes, 'patchNotes', '', 'Cast on Crit').includes(newest));
   assert.match(translate(newest.sections[0][1][0], 'ru'), /72%/);
   assert.equal(findGuides(patchNotes, 'patchNotes', '', 'Inscribed Quartz')[0], newest);
   assert.match(newest.sourceLabel, /27176346/);
@@ -88,7 +88,7 @@ test('Patch 106 is searchable offline and distinguishes notes from archive numbe
 
 test('Patch 107 distinguishes hero level, gem level and raw archive fields', () => {
   const note = patchNoteFor({ category: 'patchNotes', id: 'patch-107' });
-  assert.equal(findGuides(patchNotes, 'patchNotes', '', 'Mercenaries')[0], note);
+  assert.ok(findGuides(patchNotes, 'patchNotes', '', 'Mercenaries').includes(note));
   for (const keyword of ['Orsa', 'Hunter', 'Riven Tier', 'Sky Swords', 'Oathrune', 'Jarl']) {
     assert.ok(findGuides(patchNotes, 'patchNotes', '', keyword).includes(note), keyword);
   }
@@ -105,4 +105,29 @@ test('Patch 107 distinguishes hero level, gem level and raw archive fields', () 
   for (const text of [note.title, note.summary, note.sourceLabel, ...note.sections.flat(2)]) {
     assert.equal(text.split('|').filter(Boolean).length, 4);
   }
+});
+
+test('Patch 108 is localized and separates in-game notes from raw archive coefficients', () => {
+  const note = patchNoteFor({ category: 'patchNotes', id: 'patch-108' });
+  assert.equal(note.hotfix, 0);
+  assert.match(note.sourceLabel, /in-game Patch 108 notes.*27246684/);
+  for (const keyword of [
+    'Venom Spark',
+    'Unholy Void',
+    'Hunter',
+    'Riven Tier',
+    'Mercenaries',
+    'Red Turning',
+    'Cast on Crit',
+  ]) {
+    assert.ok(findGuides(patchNotes, 'patchNotes', '', keyword).includes(note), keyword);
+  }
+  for (const text of [note.title, note.summary, note.sourceLabel, ...note.sections.flat(2)]) {
+    assert.equal(text.split('|').filter(Boolean).length, 4);
+  }
+  assert.deepEqual([note.fileComparison.from, note.fileComparison.to], ['Build 107', 'Build 108']);
+  assert.match(note.fileComparison.note, /not a DPS measurement/);
+  assert.equal(note.comparisons.find((row) => row.term === 'Venom Spark').after, '1.65×');
+  const raw = note.fileComparison.rows.find((row) => row.term === 'Venom Spark');
+  assert.deepEqual([raw.before, raw.after], ['6.798', '11.217']);
 });
