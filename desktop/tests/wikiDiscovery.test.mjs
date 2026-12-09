@@ -271,3 +271,18 @@ test('Rot is a contextual Herald burst keyword, not a global alias', () => {
   assert.equal(contextualKeywordId('rot', 'herald_of_rot'), 'codex-c30_herald_bursts');
   assert.equal(contextualKeywordId('rot', 'sentence_of_rot'), undefined);
 });
+
+test('Shock glossary distinguishes the stack limit from each additional Shock’s effect', () => {
+  const support = byId.get('ailment-shock').paragraphs[1];
+  const [english, russian] = support.split('|');
+  assert.match(english, /up to three Shocks/);
+  assert.match(
+    english,
+    /strongest counts in full; each additional Shock contributes 25% of its own effect/,
+  );
+  assert.match(russian, /до трёх шоков/);
+  assert.match(
+    russian,
+    /Сильнейший учитывается полностью, каждый следующий даёт 25% своего эффекта/,
+  );
+});
