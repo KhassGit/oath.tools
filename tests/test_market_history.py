@@ -6,8 +6,9 @@ import json
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from email.utils import format_datetime
-from io import BytesIO
+from io import BytesIO, StringIO
 from pathlib import Path
 from unittest.mock import call, patch
 from urllib.error import HTTPError
@@ -342,6 +343,59 @@ class MarketHistory(unittest.TestCase):
         daily = json.loads((self.folder / "history.json").read_bytes())
         self.assertEqual(daily["2026-12-05"]["time"], NEW)
         self.sleep.assert_not_called()
+
+    def test_scheduled_timeout_logs_only_fixed_fetch_stage(self):
+        started = dt.datetime.fromisoformat(NEW)
+        eligible = started + dt.timedelta(minutes=5)
+        for stage, replies, filenames in (
+            ("index", [], ["index.json"]),
+            ("page-1", [index()], ["index.json", "page-1.json"]),
+        ):
+            with self.subTest(stage=stage):
+                root = self.folder / stage
+                self.fetch.side_effect = [index(OLD), page(OLD), index(OLD)]
+                history.record(root, LEAGUE)
+                saved = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+                self.fetch.reset_mock()
+                self.fetch.side_effect = [
+                    *replies,
+                    TimeoutError("private response detail"),
+                ]
+                log = StringIO()
+                with redirect_stderr(log):
+                    self.assertEqual(
+                        history.collect_scheduled(root, LEAGUE, started),
+                        history.SOURCE_TEMP_FAILURE,
+                    )
+                self.assertRegex(
+                    log.getvalue(),
+                    rf"stage={stage}, elapsed=\d+\.\d{{2}}s, error=TimeoutError",
+                )
+                self.assertNotIn("private response detail", log.getvalue())
+                self.assertEqual(
+                    self.fetch.call_args_list,
+                    [call(f"market/{LEAGUE}/{name}") for name in filenames],
+                )
+                state_file = root / history.STATE_FILE
+                self.assertEqual(
+                    {
+                        p: p.read_bytes()
+                        for p in root.rglob("*")
+                        if p.is_file() and p != state_file
+                    },
+                    saved,
+                )
+                state = json.loads(state_file.read_bytes())
+                self.assertEqual(state["status"], "source-read-failed")
+                self.assertEqual(state["notBefore"], eligible.isoformat())
+                self.fetch.reset_mock()
+                self.assertEqual(
+                    history.collect_scheduled(
+                        root, LEAGUE, eligible - dt.timedelta(seconds=1)
+                    ),
+                    0,
+                )
+                self.fetch.assert_not_called()
 
     def test_body_reset_preserves_quotes_and_persists_retry_floor(self):
         class ResetBody(BytesIO):
