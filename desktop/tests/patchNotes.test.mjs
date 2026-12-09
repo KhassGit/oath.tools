@@ -22,7 +22,7 @@ test('patch history sorts numerically by patch and hotfix, independent of input 
     ['103', '102.10', '102.2', '102', '99.12'],
   );
   assert.equal(fixtures[0].id, '102.2');
-  assert.equal(latestPatchNoteId, 'patch-108');
+  assert.equal(latestPatchNoteId, 'patch-109');
 });
 
 test('patch notes are separate, versioned and searchable offline', () => {
@@ -130,4 +130,25 @@ test('Patch 108 is localized and separates in-game notes from raw archive coeffi
   assert.equal(note.comparisons.find((row) => row.term === 'Venom Spark').after, '1.65×');
   const raw = note.fileComparison.rows.find((row) => row.term === 'Venom Spark');
   assert.deepEqual([raw.before, raw.after], ['6.798', '11.217']);
+});
+
+test('Patch 109 is localized, searchable and distinguishes notes from raw game data', () => {
+  const note = patchNoteFor({ category: 'patchNotes', id: 'patch-109' });
+  assert.match(note.sourceLabel, /supplied Patch 109 notes/);
+  assert.match(note.keys, /public curse record still describes Poison hits/);
+  for (const keyword of ['Lightning Arrow', 'Woe of Withering', 'Dark Wager', 'Venom Golem']) {
+    assert.ok(findGuides(patchNotes, 'patchNotes', '', keyword).includes(note), keyword);
+  }
+  for (const text of [note.title, note.summary, note.sourceLabel, ...note.sections.flat(2)]) {
+    assert.equal(text.split('|').filter(Boolean).length, 4);
+  }
+  assert.deepEqual([note.fileComparison.from, note.fileComparison.to], ['Build 108', 'Build 109']);
+  const rows = note.comparisons.filter((row) => row.term === 'Venom Golem');
+  assert.deepEqual(
+    rows.map(({ kind, after }) => [kind, after]),
+    [
+      ['buff', '1.39×'],
+      ['nerf', '2%'],
+    ],
+  );
 });

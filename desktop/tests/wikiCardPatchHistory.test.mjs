@@ -125,7 +125,7 @@ test('bundled skill history keeps earlier and latest rows without a network feed
   ).map(parsePatchArchive);
   assert.deepEqual(
     bundled.map((doc) => doc.to.build),
-    [104, 105, 106, 107, 108],
+    [104, 105, 106, 107, 108, 109],
   );
   const history = wikiCardPatchHistory({ ...listed, id: 'unholy_void' }, bundled);
   assert.deepEqual(
