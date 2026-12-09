@@ -13,6 +13,12 @@ on:
       - 'scripts/publish_wiki_patch_data.py'
       - 'tests/test_publish_wiki_patch_data.py'
       - 'tests/test_build_wiki_patch_data.py'
+  # Revalidate the official archive when reviewed history or its publisher changes.
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/wiki-patch-data.yml'
+      - 'desktop/guides/patch-archive-card-history.json'
   schedule:
     - cron: '16,46 * * * *'
   workflow_dispatch:
@@ -87,7 +93,8 @@ jobs:
       github.repository == 'KhassGit/oath.tools' &&
       github.ref == 'refs/heads/main' &&
       needs.verify.outputs.after != '' &&
-      (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+      (github.event_name == 'schedule' || github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' && inputs.publish))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
