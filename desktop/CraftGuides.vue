@@ -78,6 +78,7 @@ import {
   parsePatchArchive,
 } from './guides/patchArchiveFeed.mjs';
 import bundledArchiveJson from './guides/patch-archive-102-103.json';
+import bundledCardArchiveJson from './guides/patch-archive-card-history.json';
 import { patchDataWithoutNotes } from './guides/patchDataStatus.mjs';
 import { createOfficialPatchStatus } from './guides/officialPatchClient.mjs';
 import PatchNote from './guides/PatchNote.vue';
@@ -296,6 +297,8 @@ const patchFeed = createPatchFeed({
 });
 feedSnapshot.value = patchFeed.snapshot();
 const bundledArchive = parsePatchArchive(bundledArchiveJson);
+const bundledCardArchives = bundledCardArchiveJson.map(parsePatchArchive);
+const newestBundledCardArchive = bundledCardArchives.at(-1) || bundledArchive;
 const archivedFeedSnapshot = shallowRef(null);
 const archiveComparison = computed(() => {
   const snapshot = archivedFeedSnapshot.value;
@@ -493,19 +496,20 @@ const cardHistory = computed(() =>
   wikiCardPatchHistory(article.value, [
     archiveComparison.value,
     ...previousCardArchives.value,
+    ...bundledCardArchives,
     bundledArchive,
   ]),
 );
 watch([() => Boolean(cardPatchTarget.value), archiveComparison], ([show, newest], _, onCleanup) => {
-  if (!show || newest.from.build <= bundledArchive.to.build) return;
+  if (!show || newest.from.build <= newestBundledCardArchive.to.build) return;
   if (previousCardArchives.value[0]?.to.build === newest.from.build) return;
   const controller = new AbortController();
   onCleanup(() => controller.abort());
-  void fetchPreviousPatchArchives(newest, bundledArchive, { signal: controller.signal }).then(
-    (snapshots) => {
-      if (!controller.signal.aborted && snapshots.length) previousCardArchives.value = snapshots;
-    },
-  );
+  void fetchPreviousPatchArchives(newest, newestBundledCardArchive, {
+    signal: controller.signal,
+  }).then((snapshots) => {
+    if (!controller.signal.aborted && snapshots.length) previousCardArchives.value = snapshots;
+  });
 });
 let wikiActive = false;
 function syncPatchFeed() {

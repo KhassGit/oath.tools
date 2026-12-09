@@ -109,6 +109,13 @@ const version = ({ build, hotfix }) =>
           : ''
       }}
     </p>
+    <p class="patch-source">
+      {{
+        msg(
+          'Compares selected fields in five game data files. New and removed entries are not shown.|Сравниваем отдельные поля пяти файлов данных игры. Добавленные и удалённые записи не показаны.|仅比较五个游戏数据文件中的部分字段，不显示新增或删除的条目。|게임 데이터 파일 5개의 일부 필드만 비교합니다. 추가되거나 삭제된 항목은 표시하지 않습니다.',
+        )
+      }}
+    </p>
     <p v-if="notesPending || noSeparateHotfix" class="patch-source">
       {{
         notesPending
