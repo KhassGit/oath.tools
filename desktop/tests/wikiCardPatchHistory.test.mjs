@@ -73,7 +73,7 @@ test('passive history matches the physical node, not a similarly named or groupe
   );
 });
 
-test('loading older patches only accepts matching immutable pairs and stops on a gap', async () => {
+test('loading older patches stops on an archive with a mismatched pair', async () => {
   const bundled = archive(103, []);
   const newest = archive(106, []);
   const urls = [];
@@ -90,6 +90,28 @@ test('loading older patches only accepts matching immutable pairs and stops on a
   assert.deepEqual(
     urls.map((url) => new URL(url).pathname.split('/').pop()),
     ['104-105.json', '103-104.json'],
+  );
+});
+
+test('a missing exact pair does not hide a verified older skill change', async () => {
+  const bundled = archive(102, []);
+  const newest = archive(107, []);
+  const pairs = [];
+  const fetchImpl = async (url) => {
+    const pair = new URL(url).pathname.split('/').pop();
+    pairs.push(pair);
+    if (pair === '105-106.json') return new Response(null, { status: 404 });
+    if (pair === '104-105.json') return Response.json(archive(105, [row]));
+    return new Response(null, { status: 503 });
+  };
+  const snapshots = await fetchPreviousPatchArchives(newest, bundled, { fetchImpl });
+  assert.deepEqual(pairs, ['105-106.json', '104-105.json', '103-104.json']);
+  assert.deepEqual(
+    wikiCardPatchHistory(listed, [newest, ...snapshots, bundled]).map(({ from, to }) => [
+      from.build,
+      to.build,
+    ]),
+    [[104, 105]],
   );
 });
 
