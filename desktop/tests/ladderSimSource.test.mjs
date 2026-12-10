@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { simContextState, withSimSource } from '../ladderSimSource.mjs';
+import { simContextState, simDpsScale, withSimSource } from '../ladderSimSource.mjs';
 
 const provenance = {
   script: { url: 'https://builder.lilshrimper.dev/app.js?v=692', sha256: 'a'.repeat(64) },
@@ -66,4 +66,47 @@ test('a late standings update cannot silently present an older estimate as the c
     simContextState(withSimSource(provenance, { ...historical, sim_dps: null }), 'invalid'),
     'unknown',
   );
+});
+
+test('archived estimates label the Patch 110 boundary without converting stored values', () => {
+  const estimate = (patch, revision, sim_dps) =>
+    withSimSource(
+      {
+        script: {
+          ...provenance.script,
+          url: 'https://builder.lilshrimper.dev/app.js?v=' + revision,
+        },
+        game_data: { ...provenance.game_data, apiBuild: patch },
+      },
+      Object.freeze({ rank: 5, sim_dps, ehp: 32778, guardian_dps_median: 120 }),
+    );
+  // Matched public profile from two archived snapshots, 107/r745 and 110/r761.
+  const before = estimate(107, 745, 4871702);
+  const after = estimate(110, 761, 243585124);
+  Object.freeze(before);
+  Object.freeze(after);
+  assert.equal(simDpsScale(before), 'before-110');
+  assert.equal(simDpsScale(after), 'from-110');
+  assert.equal(simDpsScale(estimate(109, 745, 1)), 'before-110');
+  assert.equal(simDpsScale(estimate(111, 761, 1)), 'from-110');
+  assert.equal(before.sim_dps, 4871702);
+  assert.equal(after.sim_dps, 243585124);
+  for (const row of [before, after]) {
+    assert.equal(row.rank, 5);
+    assert.equal(row.ehp, 32778);
+    assert.equal(row.guardian_dps_median, 120);
+  }
+});
+
+test('missing simulation provenance is never inferred from dates or other metrics', () => {
+  const otherMetrics = {
+    saved_on_build: 110,
+    updated_at: '2026-12-10T00:00:00Z',
+    guardian_dps_median: 100,
+    ehp: 200,
+  };
+  assert.equal(simDpsScale(otherMetrics), null);
+  assert.equal(simDpsScale({ ...otherMetrics, sim_dps: 10 }), null);
+  assert.equal(simDpsScale({ ...otherMetrics, sim_dps: 10, simSource: { patch: '110' } }), null);
+  assert.equal(simDpsScale({ ...otherMetrics, sim_dps: 0, simSource: { patch: 110 } }), null);
 });
