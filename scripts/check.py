@@ -22,6 +22,10 @@ with tempfile.TemporaryDirectory(prefix="oath-check-") as directory:
         (DESKTOP, [NPM, "run", "lint"]),
         (DESKTOP, [NPM, "test"]),
         (
+            ROOT,
+            [shutil.which("node") or "node", "--test", "ops/private-report-reader/worker.test.mjs"],
+        ),
+        (
             DESKTOP,
             [NPM, "run", "build", "--", "--outDir", str(Path(directory) / "dist")],
         ),
