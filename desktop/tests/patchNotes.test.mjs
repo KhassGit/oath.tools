@@ -22,7 +22,7 @@ test('patch history sorts numerically by patch and hotfix, independent of input 
     ['103', '102.10', '102.2', '102', '99.12'],
   );
   assert.equal(fixtures[0].id, '102.2');
-  assert.equal(latestPatchNoteId, 'patch-109');
+  assert.equal(latestPatchNoteId, 'patch-110');
 });
 
 test('patch notes are separate, versioned and searchable offline', () => {
@@ -151,4 +151,29 @@ test('Patch 109 is localized, searchable and distinguishes notes from raw game d
       ['nerf', '2%'],
     ],
   );
+});
+
+test('Patch 110 launch summary is localized and the number scale is not a buff', () => {
+  const note = patchNoteFor({ category: 'patchNotes', id: 'patch-110' });
+  assert.match(note.sourceLabel, /not the full notes/);
+  for (const word of ['Mettle', 'Forge Potential', 'Rime Orb', 'Facebreaker', 'Dwarven Mending']) {
+    assert.ok(findGuides(patchNotes, 'patchNotes', '', word).includes(note), word);
+  }
+  for (const text of [note.title, note.summary, note.sourceLabel, ...note.sections.flat(2)]) {
+    assert.equal(text.split('|').filter(Boolean).length, 4);
+  }
+  assert.deepEqual(
+    note.sections.map(([heading]) => patchKind(heading)),
+    ['change', 'change', 'fix'],
+  );
+  assert.deepEqual(
+    note.comparisons.map(({ before, after, kind }) => [before, after, kind]),
+    [
+      ['1×', '≈50×', 'change'],
+      ['Forge Potential', 'Mettle', 'change'],
+      ['Winter Orb', 'Rime Orb', 'change'],
+      ['Facebreaker', 'Bare Oath', 'change'],
+    ],
+  );
+  assert.equal(note.fileComparison, undefined);
 });
