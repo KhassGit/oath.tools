@@ -14,6 +14,7 @@ import time
 import zlib
 from email.utils import parsedate_to_datetime
 from io import BytesIO
+from threading import Lock
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -33,6 +34,7 @@ THROTTLED_INTERVAL = dt.timedelta(minutes=15)
 RECOVERY_GRACE = dt.timedelta(minutes=15)
 STATE_FILE = "collector-state.json"
 SOURCE_TEMP_FAILURE = 75
+TEMPORARY_HTTP_CODES = frozenset({404, 408, 429, 500, 502, 503, 504})
 
 
 class SnapshotChanged(ValueError):
@@ -81,7 +83,12 @@ def snapshot_time(value):
 
 
 def load_snapshot(
-    league, newer_than=None, *, confirm_index=True, report_fetch_failure=False
+    league,
+    newer_than=None,
+    *,
+    confirm_index=True,
+    report_fetch_failure=False,
+    on_http_error=None,
 ):
     def market(path):
         started = time.monotonic() if report_fetch_failure else None
@@ -94,6 +101,8 @@ def load_snapshot(
             http.client.IncompleteRead,
             EOFError,
         ) as exc:
+            if on_http_error is not None and isinstance(exc, HTTPError):
+                on_http_error(exc)
             if started is not None:
                 # The only callers are the fixed index and validated page names.
                 print(
@@ -335,6 +344,17 @@ def collect_scheduled(folder, league, started=None, *, clock=None, recovery=Fals
             return 0
 
     def read_once(requested_league, newer_than):
+        retry_at = started + POLL_INTERVAL
+        retry_lock = Lock()
+
+        def remember_http_error(exc):
+            if exc.code not in TEMPORARY_HTTP_CODES:
+                return
+            nonlocal retry_at
+            until = retry_not_before(exc, started, now())
+            with retry_lock:
+                retry_at = max(retry_at, until)
+
         try:
             # Every returned page must attest the index generation and account
             # for the indexed total. Keep a coherent observation even if the
@@ -344,13 +364,12 @@ def collect_scheduled(folder, league, started=None, *, clock=None, recovery=Fals
                 newer_than,
                 confirm_index=False,
                 report_fetch_failure=True,
+                on_http_error=remember_http_error,
             )
         except HTTPError as exc:
-            if exc.code not in {404, 408, 429, 500, 502, 503, 504}:
+            if exc.code not in TEMPORARY_HTTP_CODES:
                 raise
-            raise ScheduledReadFailed(
-                f"source-http-{exc.code}", retry_not_before(exc, started, now())
-            ) from exc
+            raise ScheduledReadFailed(f"source-http-{exc.code}", retry_at) from exc
         except (
             SnapshotChanged,
             UnicodeDecodeError,
@@ -368,9 +387,10 @@ def collect_scheduled(folder, league, started=None, *, clock=None, recovery=Fals
                 f"{requested_league}: market read rejected ({type(exc).__name__})",
                 file=sys.stderr,
             )
-            raise ScheduledReadFailed(
-                "source-read-failed", started + POLL_INTERVAL
-            ) from exc
+            # Ordered page processing can surface a timeout before a later
+            # page that already received an HTTP cooldown. Running reads have
+            # finished by the time the executor propagates the first failure.
+            raise ScheduledReadFailed("source-read-failed", retry_at) from exc
 
     code = 0
     until = started + POLL_INTERVAL

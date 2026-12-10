@@ -10,6 +10,7 @@ from contextlib import redirect_stderr
 from email.utils import format_datetime
 from io import BytesIO, StringIO
 from pathlib import Path
+from threading import Event
 from unittest.mock import call, patch
 from urllib.error import HTTPError
 
@@ -300,6 +301,67 @@ class MarketHistory(unittest.TestCase):
             ],
             NEW,
         )
+
+    def test_later_page_retry_after_survives_an_earlier_page_timeout(self):
+        started = dt.datetime.fromisoformat(NEW)
+        received = started + dt.timedelta(seconds=25)
+        retry_at = received + dt.timedelta(seconds=1200)
+        hc_league = "am2-hc-trade"
+        sc, hc = self.folder / "sc", self.folder / "hc"
+        initial = index(OLD, files=[])
+        ancient = dt.datetime.fromisoformat(OLD)
+        self.fetch.side_effect = [initial, dict(initial, league=hc_league)]
+        self.assertEqual(history.collect_scheduled(sc, LEAGUE, ancient), 0)
+        self.assertEqual(history.collect_scheduled(hc, hc_league, ancient), 0)
+        before = {
+            p: p.read_bytes()
+            for p in self.folder.rglob("*")
+            if p.is_file() and p != sc / history.STATE_FILE
+        }
+
+        later_page_failed = Event()
+
+        def fetch(path):
+            if path.endswith("/index.json"):
+                return index(files=["page-1.json", "page-2.json"])
+            if path.endswith("/page-2.json"):
+                later_page_failed.set()
+                raise HTTPError(
+                    "https://example.test/market",
+                    429,
+                    "rate limit",
+                    {"Retry-After": "1200"},
+                    None,
+                )
+            if path.endswith("/page-1.json"):
+                self.assertTrue(later_page_failed.wait(timeout=3))
+                raise TimeoutError("page 1")
+            raise AssertionError(path)
+
+        self.fetch.reset_mock()
+        self.fetch.side_effect = fetch
+        self.assertEqual(
+            history.collect_scheduled(sc, LEAGUE, started, clock=lambda: received),
+            history.SOURCE_TEMP_FAILURE,
+        )
+        self.assertEqual(self.fetch.call_count, 3)
+        self.assertEqual({p: p.read_bytes() for p in before}, before)
+        state = json.loads((sc / history.STATE_FILE).read_bytes())
+        self.assertEqual(state["notBefore"], retry_at.isoformat())
+        self.fetch.reset_mock()
+        for recovery in (False, True):
+            with self.subTest(recovery=recovery):
+                self.assertEqual(
+                    history.collect_scheduled(
+                        sc,
+                        LEAGUE,
+                        retry_at - dt.timedelta(seconds=1),
+                        recovery=recovery,
+                    ),
+                    0,
+                )
+                self.fetch.assert_not_called()
+        self.sleep.assert_not_called()
 
     def test_recovery_retries_failed_read_after_the_five_minute_floor(self):
         started = dt.datetime.fromisoformat(NEW)
