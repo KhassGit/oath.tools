@@ -147,7 +147,7 @@ test('bundled skill history keeps earlier and latest rows without a network feed
   ).map(parsePatchArchive);
   assert.deepEqual(
     bundled.map((doc) => doc.to.build),
-    [104, 105, 106, 107, 108, 109, 110],
+    [104, 105, 106, 107, 108, 109, 110, 111],
   );
   const gatheringStorm = wikiCardPatchHistory(
     { category: 'gems', group: 'support', id: 'living_storm' },
@@ -160,6 +160,7 @@ test('bundled skill history keeps earlier and latest rows without a network feed
   assert.deepEqual(
     history.map(({ to, changes: [row] }) => [to.build, row.field, row.after]),
     [
+      [111, 'EffectivenessLate', 184.7],
       [108, 'EffectivenessLate', 102.617],
       [106, 'EffectivenessLate', 71.76],
       [105, 'EffectivenessLate', 62.4],
