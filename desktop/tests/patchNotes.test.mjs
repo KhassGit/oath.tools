@@ -153,10 +153,23 @@ test('Patch 109 is localized, searchable and distinguishes notes from raw game d
   );
 });
 
-test('Patch 110 launch summary is localized and the number scale is not a buff', () => {
+test('Patch 110 expanded summary is localized and separate from the table comparison', () => {
   const note = patchNoteFor({ category: 'patchNotes', id: 'patch-110' });
-  assert.match(note.sourceLabel, /not the full notes/);
-  for (const word of ['Mettle', 'Forge Potential', 'Rime Orb', 'Facebreaker', 'Dwarven Mending']) {
+  assert.match(note.sourceLabel, /Broken Muffin.*game-table comparison is separate/);
+  const vowbinding = note.sections.flat(2).find((text) => text.startsWith('Vowbinding'));
+  assert.ok(vowbinding);
+  assert.match(vowbinding.split('|')[0], /Marked red.*same slot.*spent the rare without adding/);
+  assert.doesNotMatch(note.keys, /no longer consumes a Core Touched rare/);
+  for (const word of [
+    'Mettle',
+    'Forge Potential',
+    'Rime Orb',
+    'Facebreaker',
+    'Dwarven Mending',
+    'Vowbinding',
+    'Mirror Oath',
+    'Training Post',
+  ]) {
     assert.ok(findGuides(patchNotes, 'patchNotes', '', word).includes(note), word);
   }
   for (const text of [note.title, note.summary, note.sourceLabel, ...note.sections.flat(2)]) {
@@ -164,7 +177,7 @@ test('Patch 110 launch summary is localized and the number scale is not a buff',
   }
   assert.deepEqual(
     note.sections.map(([heading]) => patchKind(heading)),
-    ['change', 'change', 'fix'],
+    ['change', 'change', 'fix', 'change'],
   );
   assert.deepEqual(
     note.comparisons.map(({ before, after, kind }) => [before, after, kind]),

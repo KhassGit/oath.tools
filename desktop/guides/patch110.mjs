@@ -10,10 +10,10 @@ export const patch110 = {
     '피해량, DPS, 생명력 표시 수치가 이전의 약 50배가 됩니다. 표기 단위 변경으로 캐릭터가 강해지거나 난이도가 달라지는 것은 아닙니다. 일반 명중에 방어도가 적용되지 않던 문제도 수정되었습니다.',
   ),
   source: localized(
-    'Summary of the supplied Patch 110 launch announcement, not the full notes. Public game tables are compared separately; combat was not measured.',
-    'Пересказ присланного анонса Patch 110, не полный патчноут. Таблицы игры сравниваются отдельно; урон в бою не замерялся.',
-    '根据提供的补丁 110 上线公告整理，并非完整更新说明。公开游戏数据单独比较，未实测战斗伤害。',
-    '전달받은 패치 110 출시 공지를 요약했습니다. 전체 패치 노트는 아니며, 공개 게임 데이터는 별도로 비교했고 전투 피해는 실측하지 않았습니다.',
+    'Summary of the launch announcement and the build 110 in-game notes reproduced by Broken Muffin. The public game-table comparison is separate; combat was not measured.',
+    'Пересказ анонса и игровых заметок сборки 110, опубликованных Broken Muffin. Открытые таблицы игры сравниваются отдельно; урон в бою не замерялся.',
+    '根据上线公告及 Broken Muffin 转录的 110 版游戏内更新说明整理。公开游戏数据单独比较，未实测战斗伤害。',
+    '출시 공지와 Broken Muffin이 옮긴 빌드 110의 게임 내 패치 노트를 요약했습니다. 공개 게임 데이터 비교는 별도이며 전투 피해는 실측하지 않았습니다.',
   ),
   sections: [
     [
@@ -54,16 +54,45 @@ export const patch110 = {
           '튜토리얼을 마치기 전에 친구 게임에 참가한 새 캐릭터도 이제 무기를 장착한 상태로 들어옵니다.',
         ),
         localized(
-          'Armour reduces damage from normal hits again. The announcement describes this as a bug fix, not a balance change.',
-          'Броня снова снижает урон от обычных попаданий. В анонсе это исправление ошибки, а не правка баланса.',
-          '护甲恢复对普通命中的减伤。公告将其列为问题修复，而非平衡调整。',
-          '방어도가 다시 일반 명중 피해를 줄입니다. 공지에서는 밸런스 조정이 아닌 버그 수정으로 설명합니다.',
+          'Armour protects against normal hits again. A rule for warned boss attacks had also been applied to large ordinary hits.',
+          'Броня снова защищает от обычных попаданий. Правило для атак боссов с предупреждением ошибочно применялось и к сильным обычным ударам.',
+          '护甲恢复对普通命中的减伤。此前仅针对首领预警攻击的规则也被错误地用于伤害较高的普通命中。',
+          '방어도가 다시 일반 명중 피해를 줄입니다. 예고가 있는 보스 공격에만 적용할 규칙이 강한 일반 공격에도 적용되던 문제를 수정했습니다.',
         ),
         localized(
-          'The Cube no longer consumes a Core Touched rare when binding a Vow. Item comparison checks whether the selected skill can use the weapon. Your auras and footsteps are visible on Low effects.',
-          'Куб больше не расходует редкий предмет Core Touched при привязке клятвы. Сравнение предметов учитывает, может ли выбранное умение использовать оружие. Свои ауры и следы видны даже на низких настройках эффектов.',
-          '绑定誓言时，方块不再消耗 Core Touched 稀有物品。装备对比会检查技能能否使用该武器。低特效设置下也能看到自己的光环和脚步效果。',
-          '맹세를 결속할 때 큐브가 Core Touched 희귀 아이템을 소모하지 않습니다. 아이템 비교가 스킬의 무기 사용 가능 여부를 확인합니다. 낮은 효과 품질에서도 자신의 오라와 발자국이 보입니다.',
+          'Vowbinding in the Cube now adds a Vow to a Marked red using a Core Touched rare from the same slot. Previously this combination spent the rare without adding the Vow.',
+          'Куб теперь добавляет клятву красному уникальному предмету с Меткой (Marked), если донор — редкий предмет Core Touched из того же слота. Раньше в этой комбинации редкий предмет расходовался, а клятва не добавлялась.',
+          '方块现在能将同部位 Core Touched 稀有物品的词条作为誓言绑定到带印记（Marked）的红装上。此前这个组合会消耗稀有物品，却不添加誓言。',
+          '큐브에서 같은 슬롯의 Core Touched 희귀 아이템을 써서 표식(Marked)이 있는 붉은 아이템에 맹세를 추가할 수 있습니다. 이전에는 이 조합에서 희귀 아이템만 소모되고 맹세는 추가되지 않았습니다.',
+        ),
+        localized(
+          'Item comparison checks whether the selected skill can use the weapon. Your auras and footsteps are visible on Low effects.',
+          'Сравнение предметов учитывает, может ли выбранное умение использовать оружие. Свои ауры и следы видны даже на низких настройках эффектов.',
+          '装备对比会检查技能能否使用该武器。低特效设置下也能看到自己的光环和脚步效果。',
+          '아이템 비교가 스킬의 무기 사용 가능 여부를 확인합니다. 낮은 효과 품질에서도 자신의 오라와 발자국이 보입니다.',
+        ),
+        localized(
+          'The death screen identifies the hit that killed you and shows the combined damage when hits land together.',
+          'На экране смерти теперь видно, какой удар добил героя, и суммарный урон от одновременных попаданий.',
+          '死亡界面现在会指出致命一击，并显示同时命中的合计伤害。',
+          '사망 화면이 실제로 캐릭터를 쓰러뜨린 공격을 알려 줍니다. 여러 공격이 동시에 들어오면 합산 피해를 표시합니다.',
+        ),
+      ],
+    ],
+    [
+      'Tooltips and damage attribution|Подсказки и учёт урона|提示与伤害归属|툴팁과 피해 집계',
+      [
+        localized(
+          'The Mirror Oath tooltip clarifies that it copies the other ring’s modifiers at half strength, including Vows, but excludes skill levels and bonuses such as extra projectiles or totems.',
+          'Подсказка Mirror Oath уточняет: свойства второго кольца, включая клятвы, копируются с половинной силой. Уровни умений и бонусы вроде дополнительных снарядов или тотемов не копируются.',
+          'Mirror Oath 的提示说明：以一半数值复制另一枚戒指的词条，包括誓言；不复制技能等级以及额外投射物、图腾等加成。',
+          'Mirror Oath 툴팁에 다른 반지의 속성을 절반의 효과로 복사한다고 명시됩니다. 맹세는 포함되지만 스킬 레벨이나 추가 투사체, 토템 같은 보너스는 제외됩니다.',
+        ),
+        localized(
+          'The Training Post now includes minion and totem ailment ticks in the minion share. The skill tooltip DPS also includes applicable skill-specific item modifiers and item modifiers against shocked, burning, or chilled enemies.',
+          'На тренировочном манекене тики состояний от приспешников и тотемов теперь входят в долю приспешников. DPS в подсказке умения учитывает подходящие свойства предметов для этого умения и бонусы против врагов под шоком, горением или охлаждением.',
+          '训练桩现在把召唤物和图腾造成的异常状态持续伤害计入召唤物占比。技能提示的 DPS 也会计入适用的技能专属装备词条，以及针对感电、燃烧或冰缓敌人的装备词条。',
+          '훈련장에서 소환수와 토템의 상태 이상 틱 피해를 소환수의 피해 비중에 포함합니다. 스킬 툴팁 DPS는 해당 스킬에 적용되는 아이템 속성과 감전, 연소, 냉각 중인 적에게 적용되는 아이템 속성도 반영합니다.',
         ),
       ],
     ],
