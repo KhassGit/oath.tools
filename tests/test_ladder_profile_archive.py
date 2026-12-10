@@ -259,7 +259,7 @@ class ProfileCaptureTests(unittest.TestCase):
             self.assertEqual(document["heroes"][2]["archive_state"], "unavailable")
             self.assertNotIn("profile_archive", document["heroes"][3])
 
-    def run_index(self, rows, profiles, previous=None):
+    def run_index(self, rows, profiles, previous=None, *, meta=None):
         """Use an in-memory staging file and stub all public reads."""
         from unittest.mock import patch
 
@@ -270,24 +270,57 @@ class ProfileCaptureTests(unittest.TestCase):
             if path.startswith("ladder/"):
                 return {"generated_at": stamp, "heroes": rows}
             if path.startswith("meta/"):
-                return {"keystones": []}
+                if isinstance(meta, Exception):
+                    raise meta
+                return meta if meta is not None else {"keystones": []}
             if path in profiles:
                 return profiles[path]
             raise OSError("Temporary public profile outage")
 
-        with (
-            patch.object(ladder_index, "read", side_effect=read),
-            patch.object(pathlib.Path, "exists", return_value=previous is not None),
-            patch.object(pathlib.Path, "read_text", return_value=json.dumps(previous)),
-            patch.object(pathlib.Path, "write_text") as write,
+        with tempfile.TemporaryDirectory() as root:
+            file = pathlib.Path(root) / "ladder.json"
+            if previous is not None:
+                file.write_text(json.dumps(previous))
+            with patch.object(ladder_index, "read", side_effect=read):
+                try:
+                    ladder_index.index(root, self.league)
+                except ValueError:
+                    if previous is None:
+                        self.assertFalse(file.exists())
+                    else:
+                        self.assertEqual(json.loads(file.read_text()), previous)
+                    raise
+            return json.loads(file.read_text())
+
+    def test_late_or_malformed_season_meta_does_not_block_ranks(self):
+        row = self.row | {"rank": 1, "build": "source-one", "has_build": True}
+        profiles = {"source-one": self.profile}
+        for meta in (
+            OSError("season meta not published"),
+            {},
+            {"keystones": [{"id": 7}]},
         ):
-            try:
-                ladder_index.index("test-no-write", self.league)
-            except ValueError:
-                write.assert_not_called()
-                raise
-            write.assert_called_once()
-            return json.loads(write.call_args.args[0])
+            with self.subTest(meta=meta):
+                first = self.run_index([row], profiles, meta=meta)
+                [hero] = first["heroes"]
+                self.assertEqual(hero["rank"], 1)
+                self.assertEqual(hero["skill_links"], {"arc": ["bolt"]})
+                self.assertNotIn("keys", hero)
+                self.assertIn("profile_archive", hero)
+                self.assertFalse(first["keystone_catalog_available"])
+
+        catalog = {"keystones": [{"id": "foo"}]}
+        stalled = self.run_index([row], {}, first, meta=catalog)
+        self.assertEqual(
+            stalled["heroes"][0]["profile_archive"], hero["profile_archive"]
+        )
+        self.assertNotIn("keys", stalled["heroes"][0])
+        recovered = self.run_index([row], profiles, stalled, meta=catalog)
+        self.assertEqual(recovered["heroes"][0]["keys"], ["foo"])
+        self.assertTrue(recovered["keystone_catalog_available"])
+        interrupted = self.run_index([row], {}, recovered, meta=OSError("temporary"))
+        self.assertEqual(interrupted["heroes"][0]["keys"], ["foo"])
+        self.assertFalse(interrupted["keystone_catalog_available"])
 
     def test_incomplete_archival_schema_still_refreshes_exact_ordinary_summary(self):
         row = self.row | {"rank": 1, "build": "source-one", "has_build": True}
