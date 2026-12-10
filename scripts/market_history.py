@@ -144,7 +144,15 @@ def load_snapshot(
             or page.get("count") != len(rows)
         ):
             raise SnapshotChanged("Market page did not match its index")
-        if snapshot_time(page.get("generated_at")) != stamp:
+        page_stamp = snapshot_time(page.get("generated_at"))
+        if page_stamp != stamp:
+            if report_fetch_failure:
+                print(
+                    f"{league}: market generation mismatch "
+                    f"(page={file}, index_at={stamp.isoformat()}, "
+                    f"page_at={page_stamp.isoformat()})",
+                    file=sys.stderr,
+                )
             raise SnapshotRollover("Market page belongs to a different generation")
         return rows
 
