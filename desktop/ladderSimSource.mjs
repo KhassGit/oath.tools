@@ -64,6 +64,15 @@ export function withSimSource(provenance, shared, live) {
   };
 }
 
+// Use the simulator's recorded game-data patch, not the snapshot date or a
+// measured Guardian result. This labels the boundary; it never converts DPS.
+export function simDpsScale(row) {
+  if (!Number.isFinite(row?.sim_dps) || row.sim_dps <= 0) return null;
+  const patch = row.simSource?.patch;
+  if (!Number.isSafeInteger(patch) || patch <= 0) return null;
+  return patch < 110 ? 'before-110' : 'from-110';
+}
+
 // The simulator receives a separate profile payload. A standings timestamp or
 // the presence of a Builder revision never proves which equipment was used.
 export function simContextState(row, displayedProfileTime) {

@@ -44,6 +44,9 @@ for (const line of `
 Максимальный EHP|Highest estimated EHP|最高预估有效生命|최고 추정 유효 체력
 Игровая медиана|In-game median|游戏内中位数|게임 내 중앙값
 Оценка Builder, не замер в бою|Builder estimate, not measured in combat|Builder 估算，非实战测量|Builder 추정치, 전투 실측 아님
+Шкала Sim DPS до патча 110|Pre-Patch 110 Sim DPS scale|补丁 110 之前的模拟 DPS 数值尺度|패치 110 이전 시뮬레이션 DPS 척도
+Шкала Sim DPS с патча 110|Patch 110+ Sim DPS scale|补丁 110 起的模拟 DPS 数值尺度|패치 110 이후 시뮬레이션 DPS 척도
+В патче 110 изменилась шкала Sim DPS. Скачок между шкалами не означает усиление билда.|Patch 110 changed the Sim DPS scale. A jump across that boundary does not mean the build got stronger.|补丁 110 更改了模拟 DPS 的数值尺度。跨版本的数值跳升并不表示配装变强。|패치 110에서 시뮬레이션 DPS 척도가 바뀌었습니다. 전후 수치가 크게 달라도 빌드가 강해졌다는 뜻은 아닙니다.
 Оценка Builder|Builder estimate|Builder 估算|Builder 추정치
 В этом снимке нет данных о модификаторах предметов.|This snapshot does not contain item modifiers.|此快照未记录物品词缀。|이 스냅샷에는 아이템 속성이 기록되지 않았습니다.
 В снимке нет данных о модификаторах|No modifier data in this snapshot|此快照没有词缀数据|이 스냅샷에는 속성 데이터가 없습니다

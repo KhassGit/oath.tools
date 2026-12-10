@@ -24,6 +24,7 @@ import {
   liveBuildPath,
   mergeLatestLadderRow,
   simContextState,
+  simDpsScale,
   withSimSource,
 } from './ladderSimSource.mjs';
 import { treeVersion } from './ladderTreeSource.mjs';
@@ -1016,6 +1017,12 @@ function simContextLabel(row, displayedProfileTime) {
   if (state === 'unknown') return t('Версия билда для расчёта неизвестна');
   return '';
 }
+function simDpsScaleLabel(row) {
+  const scale = simDpsScale(row);
+  if (scale === 'before-110') return t('Шкала Sim DPS до патча 110');
+  if (scale === 'from-110') return t('Шкала Sim DPS с патча 110');
+  return '';
+}
 function simNote(row, displayedProfileTime) {
   const warning = t('Оценка Builder, не замер в бою');
   const source = row.simSource;
@@ -1190,6 +1197,16 @@ function shortStamp(value) {
       <p v-else-if="selectedSnapshot" class="snapshot-note">
         {{
           locale === 'ru' ? 'Нет текущих цен для этой лиги' : 'No current prices for this league'
+        }}
+      </p>
+      <p
+        v-if="index && (snapshotDates.length || viewingArchive) && leagueSummary.simDps"
+        class="snapshot-note"
+      >
+        {{
+          t(
+            'В патче 110 изменилась шкала Sim DPS. Скачок между шкалами не означает усиление билда.',
+          )
         }}
       </p>
       <dl v-if="index" class="lad-league-summary">
@@ -1380,7 +1397,13 @@ function shortStamp(value) {
                 <td>{{ h.guardian_dps_median != null ? fmt(h.guardian_dps_median) : '—' }}</td>
                 <td
                   class="sim-cell"
-                  :title="h.sim_dps != null ? fmt(h.sim_dps) + ' · ' + simNote(h) : ''"
+                  :title="
+                    h.sim_dps != null
+                      ? [fmt(h.sim_dps), simNote(h), simDpsScaleLabel(h)]
+                          .filter(Boolean)
+                          .join(' · ')
+                      : ''
+                  "
                 >
                   {{ h.sim_dps != null ? shortDps(h.sim_dps) : '—'
                   }}<small v-if="h.sim_skill && h.sim_skill !== h.main_skill">{{
@@ -1563,6 +1586,7 @@ function shortStamp(value) {
           <span v-if="hero.simSource">Builder {{ hero.simSource.revision }}</span>
           <span v-if="hero.simSource">Patch {{ hero.simSource.patch }}</span>
           <span v-else>{{ t('Версия расчёта неизвестна') }}</span>
+          <span v-if="simDpsScaleLabel(hero)">{{ simDpsScaleLabel(hero) }}</span>
           <span
             v-if="
               hero.sim_context?.rupture_level &&
