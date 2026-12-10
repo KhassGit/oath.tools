@@ -22,7 +22,7 @@ test('patch history sorts numerically by patch and hotfix, independent of input 
     ['103', '102.10', '102.2', '102', '99.12'],
   );
   assert.equal(fixtures[0].id, '102.2');
-  assert.equal(latestPatchNoteId, 'patch-110');
+  assert.equal(latestPatchNoteId, 'patch-111');
 });
 
 test('patch notes are separate, versioned and searchable offline', () => {
@@ -189,4 +189,26 @@ test('Patch 110 expanded summary is localized and separate from the table compar
     ],
   );
   assert.equal(note.fileComparison, undefined);
+});
+
+test('Patch 111 is the latest offline article and keeps developer notes separate from game tables', () => {
+  const note = patchNoteFor({ category: 'patchNotes', id: 'patch-111' });
+  assert.equal(patchNotes[0], note);
+  assert.match(note.sourceLabel, /developer notes.*110 → 111.*separate/);
+  assert.equal(note.fileComparison, undefined);
+  for (const term of ['TORMENT', 'Oathfire', 'Skyhunter', 'Last to Fall', 'Grukk']) {
+    assert.ok(findGuides(patchNotes, 'patchNotes', '', term).includes(note), term);
+  }
+  for (const text of [note.title, note.summary, note.sourceLabel, ...note.sections.flat(2)]) {
+    assert.equal(text.split('|').filter(Boolean).length, 4);
+  }
+  for (const locale of ['en', 'ru', 'zh', 'ko']) {
+    const lines = note.sections.flatMap(([, rows]) => rows.map((row) => translate(row, locale)));
+    for (const term of ['Torment XX', 'TORMENT', 'Unholy Void', '18%', 'Orbiting Hammers']) {
+      assert.ok(
+        lines.some((line) => line.includes(term)),
+        `${locale}: ${term}`,
+      );
+    }
+  }
 });
