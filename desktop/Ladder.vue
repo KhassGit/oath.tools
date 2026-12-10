@@ -28,7 +28,12 @@ import {
   withSimSource,
 } from './ladderSimSource.mjs';
 import { treeVersion } from './ladderTreeSource.mjs';
-import { isArchivedLeague, useArchivedLadder } from './ladderArchive.mjs';
+import {
+  isArchivedLeague,
+  ladderLeagueChoices,
+  ladderSnapshotChoice,
+  useArchivedLadder,
+} from './ladderArchive.mjs';
 import {
   closedLadderDates,
   exactArchivedTree,
@@ -63,22 +68,24 @@ const props = defineProps({
   link: { type: Object, default: undefined },
 });
 const emit = defineEmits(['clear', 'wiki', 'market', 'sharedOpened']);
-const leagueOptions = window.oath.leagueState().options.filter((league) => !league.private);
+const leagueState = window.oath.leagueState();
+const leagueOptions = ladderLeagueChoices(leagueState.options);
 const archive = {
   id: 'bt1-sc-trade',
   name: 'The Bleeding Trial · SC Trade',
   snapshot:
     'https://raw.githubusercontent.com/KhassGit/oath.tools/093db30f0c0ea8923ca8273e3a9325b9c66c4965/ladder.json',
 };
+const initialLeague = selectedLeague.private
+  ? leagueState.marketLeague || leagueOptions.find((league) => !league.latestArchive)
+  : selectedLeague;
 const ladderLeague = ref(
-  selectedLeague.private
-    ? window.oath.leagueState().marketLeague || leagueOptions[0]
-    : selectedLeague,
+  leagueOptions.find((league) => league.id === initialLeague?.id) || initialLeague,
 );
 const snapshotDates = ref([]);
 const snapshotRevision = ref('');
 const selectedSnapshot = computed(() =>
-  snapshotDates.value.find((entry) => entry.revision === snapshotRevision.value),
+  ladderSnapshotChoice(ladderLeague.value, snapshotDates.value, snapshotRevision.value),
 );
 const viewingArchive = computed(() =>
   Boolean(ladderLeague.value?.snapshot || selectedSnapshot.value),
@@ -89,10 +96,12 @@ async function loadSnapshotDates() {
   const version = ++historyRequestVersion;
   try {
     const payload = await leagueFile(ladderHistoryUrl(league.id), 300000);
-    const entries = closedLadderDates(parseLadderHistory(payload, league.id));
+    const entries = closedLadderDates(parseLadderHistory(payload, league.id)).filter(
+      (entry) => entry.day !== league.latestArchive?.day,
+    );
     if (version === historyRequestVersion) {
       // Keep browsing an already open date even if today's pointer advances.
-      const current = selectedSnapshot.value;
+      const current = snapshotRevision.value ? selectedSnapshot.value : null;
       snapshotDates.value =
         current && !entries.some((entry) => entry.day === current.day)
           ? [current, ...entries].sort((a, b) => b.day.localeCompare(a.day))
@@ -119,7 +128,7 @@ async function selectProfileSnapshot(event) {
   const league = ladderLeague.value;
   const heroId = hero.value?.hero;
   if (!heroId || revision === snapshotRevision.value) return;
-  const next = revision ? snapshotDates.value.find((entry) => entry.revision === revision) : null;
+  const next = ladderSnapshotChoice(league, snapshotDates.value, revision);
   if (revision && !next) return;
   clearProfileSnapshotSwitch();
   profileSnapshotPending.value = revision;
@@ -139,7 +148,7 @@ async function selectProfileSnapshot(event) {
     requestVersion++;
     gearHover.value?.close();
     gearTip.value?.close();
-    if (next && !snapshotDates.value.some((entry) => entry.revision === revision)) {
+    if (revision && next && !snapshotDates.value.some((entry) => entry.revision === revision)) {
       snapshotDates.value = [
         next,
         ...snapshotDates.value.filter((entry) => entry.day !== next.day),
@@ -537,7 +546,7 @@ watch(
   [() => props.link, index],
   ([link, rankings]) => {
     if (!link?.hero || !rankings) return;
-    if (selectedSnapshot.value) {
+    if (snapshotRevision.value) {
       selectSnapshot({ target: { value: '' } });
       return;
     }
@@ -1099,10 +1108,21 @@ function shortStamp(value) {
             :aria-label="t('Лига')"
             @change="switchLadder"
           >
-            <option v-for="league in leagueOptions" :key="league.id" :value="league.id">
+            <option
+              v-for="league in leagueOptions.filter((entry) => !entry.latestArchive)"
+              :key="league.id"
+              :value="league.id"
+            >
               {{ league.displayName || league.name }}
             </option>
             <optgroup :label="t('Архив')">
+              <option
+                v-for="league in leagueOptions.filter((entry) => entry.latestArchive)"
+                :key="league.id"
+                :value="league.id"
+              >
+                {{ league.name }}
+              </option>
               <option value="archive">{{ archive.name }}</option>
             </optgroup>
           </select>
@@ -1113,7 +1133,15 @@ function shortStamp(value) {
               aria-label="Ladder history (UTC)"
               @change="selectSnapshot"
             >
-              <option value="">{{ locale === 'ru' ? 'Последний' : 'Latest' }}</option>
+              <option value="">
+                {{
+                  ladderLeague?.latestArchive
+                    ? formatLadderSnapshotTime(ladderLeague.latestArchive.time)
+                    : locale === 'ru'
+                      ? 'Последний'
+                      : 'Latest'
+                }}
+              </option>
               <option v-for="entry in snapshotDates" :key="entry.revision" :value="entry.revision">
                 {{ formatLadderSnapshotTime(entry.time) }}
               </option>
@@ -1611,7 +1639,15 @@ function shortStamp(value) {
                 :aria-label="t('Срез профиля') + ' (UTC)'"
                 @change="selectProfileSnapshot"
               >
-                <option value="">{{ locale === 'ru' ? 'Последний' : 'Latest' }}</option>
+                <option value="">
+                  {{
+                    ladderLeague?.latestArchive
+                      ? formatLadderSnapshotTime(ladderLeague.latestArchive.time)
+                      : locale === 'ru'
+                        ? 'Последний'
+                        : 'Latest'
+                  }}
+                </option>
                 <option
                   v-for="entry in snapshotDates"
                   :key="entry.revision"

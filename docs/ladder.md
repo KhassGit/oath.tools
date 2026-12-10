@@ -38,6 +38,8 @@ Click **Gear value** for the most expensive builds across every page of the filt
 
 ## Wayback
 
+Use the **Archive** group in the league picker for completed Alpha Online v1 and v2 Trade seasons. Each opens on its last saved capture even if the game no longer lists that league.
+
 1. In Ladder, choose a UTC capture under **Wayback**. Your search, class, build filters, and sort stay in place when you switch the capture. Use **Latest** to return to the current rankings.
 2. Open a character. If this league has saved dates, use **Profile snapshot** to pick another capture without leaving the same character. If the character wasn't in that capture, the profile stays open and tells you why it couldn't switch.
 3. Compare what the capture actually saved. Older captures may show rank, item bases, and skills without exact rolls or a passive tree. Missing information is not filled from the live build. When same-league quotes are available, **Current value from comparables** separately shows an asking-price estimate and the quote timestamp. It is not the price at the time of the capture. Use **Latest** to open the current build in Builder.
