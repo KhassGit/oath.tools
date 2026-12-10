@@ -29,6 +29,7 @@ for (const line of `
 Нет предложений в снимке|No offers in snapshot|快照中没有挂单|스냅샷에 매물 없음
 Лига|League|联赛|리그
 Разлом|Rupture|裂隙|균열
+Мучение|Torment|苦痛|고행
 Героев в рейтинге|Heroes ranked|上榜角色|순위에 오른 영웅
 С закрытым разломом|With a Rupture completed|已完成裂隙|균열 완료
 Самый глубокий разлом|Deepest Rupture|最深裂隙|가장 깊은 균열
