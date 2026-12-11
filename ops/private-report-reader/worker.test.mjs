@@ -156,6 +156,50 @@ test("only safe projected fields leave D1, including for corrupted or unexpected
   assert.equal(reports[1].rarity, null);
 });
 
+test("reports distinguish uniques of the same base without guessing variants", async () => {
+  const { add, env } = setup();
+  const base = "leather_gloves_4";
+  const evidence = (unique, variant) =>
+    JSON.stringify({
+      base,
+      rarity: "Unique",
+      unique,
+      variant,
+      title: "private title",
+    });
+  add(1, floor, { evidence: evidence("adders_kiss") });
+  add(2, floor, { evidence: evidence("facebreaker", "emberforged") });
+  add(3, floor, { evidence: evidence("private name", "emberforged") });
+  add(4, floor, { evidence: evidence("facebreaker", "normal") });
+  add(5, floor, { evidence: evidence({ value: "private" }, "emberforged") });
+  const result = await run(env);
+  assert.equal(result.status, 200);
+  const raw = await result.text();
+  assert.doesNotMatch(raw, /private|clipboard text|evidence|title/);
+  const { reports } = JSON.parse(raw);
+  assert.deepEqual(Object.keys(reports[0]).sort(), [
+    "at",
+    "item_base",
+    "item_unique",
+    "item_variant",
+    "rarity",
+    "reason",
+    "source",
+    "stage",
+    "version",
+  ]);
+  assert.deepEqual(
+    reports.map((row) => [row.item_base, row.item_unique, row.item_variant]),
+    [
+      [base, "adders_kiss", null],
+      [base, "facebreaker", "emberforged"],
+      [base, null, null],
+      [base, "facebreaker", null],
+      [base, null, null],
+    ],
+  );
+});
+
 test("database errors give no details", async () => {
   const { env } = setup();
   const r = await run({

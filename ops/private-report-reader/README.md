@@ -1,6 +1,6 @@
 # Private report reader
 
-Use this dedicated Worker to check for new Price Check reports without a Cloudflare Dashboard session. It does not replace the admin or receive new reports. It only returns the seven selected fields of recent scan reports, in batches of 25, after authenticating the exact service identity. It takes no SQL, uses no cache, and does not return account or installation IDs, the raw evidence, clipboard text, or player names.
+Use this dedicated Worker to check for new Price Check reports without a Cloudflare Dashboard session. It does not replace the admin or receive new reports. It only returns the timestamp, app version, failure stage/reason, capture source, and limited catalog identity of recent scan reports, in batches of 25, after authenticating the exact service identity. It takes no SQL, uses no cache, and does not return account or installation IDs, the raw evidence, clipboard text, or player names. The item identity contains base, rarity, the canonical unique ID when known, and the Emberforged marker when present. Missing or unknown values are null; a missing variant is not assumed to be normal.
 
 ## Verify locally
 

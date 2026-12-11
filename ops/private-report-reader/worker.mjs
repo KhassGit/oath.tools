@@ -2,7 +2,9 @@ const PAGE = 25;
 const READ = `
   SELECT rowid AS seq, at, version, stage, reason, source,
          CASE WHEN json_valid(evidence) THEN json_extract(evidence, '$.base') END AS item_base,
-         CASE WHEN json_valid(evidence) THEN json_extract(evidence, '$.rarity') END AS rarity
+         CASE WHEN json_valid(evidence) THEN json_extract(evidence, '$.rarity') END AS rarity,
+         CASE WHEN json_valid(evidence) THEN json_extract(evidence, '$.unique') END AS item_unique,
+         CASE WHEN json_valid(evidence) THEN json_extract(evidence, '$.variant') END AS item_variant
   FROM scan_reports
   WHERE at >= ?1 AND (at > ?2 OR (at = ?2 AND rowid > ?3))
   ORDER BY at, rowid
@@ -38,6 +40,7 @@ function allowed(value, pattern) {
 }
 
 function project(row) {
+  const unique = allowed(row.item_unique, /^[a-z][a-z0-9_]{0,79}$/);
   return {
     at: row.at,
     version: allowed(row.version, /^\d{1,4}\.\d{1,4}\.\d{1,4}$/),
@@ -45,6 +48,9 @@ function project(row) {
     reason: reasons.has(row.reason) ? row.reason : null,
     source: allowed(row.source, /^(clipboard|ocr)$/),
     item_base: allowed(row.item_base, /^[a-z][a-z0-9_]{0,79}$/),
+    item_unique: unique,
+    item_variant:
+      unique && row.item_variant === "emberforged" ? "emberforged" : null,
     rarity: allowed(row.rarity, /^(normal|magic|rare|unique)$/i),
   };
 }
