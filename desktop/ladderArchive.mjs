@@ -1,3 +1,5 @@
+import { requireMatchingLadderArchiveLeague, validateLadderSnapshot } from './ladderWayback.mjs';
+
 export function isArchivedLeague(league, now = Date.now()) {
   return Boolean(league.archived || Date.parse(league.end) <= now);
 }
@@ -40,4 +42,23 @@ export function ladderLeagueChoices(options) {
 
 export function ladderSnapshotChoice(league, history, revision) {
   return revision ? history.find((entry) => entry.revision === revision) : league?.latestArchive;
+}
+
+export async function resolveSharedLadder(options, link, readRankings) {
+  const league = options.find((entry) => entry.id === link.league);
+  if (!league || (!link.snapshot && (league.latestArchive || isArchivedLeague(league))))
+    throw Error('League unavailable');
+  const capture = link.snapshot
+    ? { revision: link.snapshot, time: link.time, day: link.time.slice(0, 10) }
+    : null;
+  const rankings = await readRankings(league, capture);
+  if (capture) validateLadderSnapshot(rankings, capture);
+  const found = rankings.heroes.find((row) => row.hero === link.hero);
+  if (!found) throw Error('Hero unavailable');
+  if (capture) {
+    requireMatchingLadderArchiveLeague(rankings, found, league.id);
+    if (!/^[a-f0-9]{64}$/.test(found.profile_archive ?? ''))
+      throw Error('Exact profile unavailable');
+  }
+  return { league, capture, rankings, found };
 }

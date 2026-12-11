@@ -6,6 +6,7 @@ import {
   ladderSnapshotUrl,
   parseLadderHistory,
   readExactLadderProfile,
+  requireMatchingLadderArchiveLeague,
   validateLadderSnapshot,
 } from '../ladderWayback.mjs';
 
@@ -291,4 +292,13 @@ test('the profile switches to the exact hero row, never a look-alike when absent
       throw Error('offline');
     }),
   );
+});
+
+test('shared captures can prove older indexes by the public build path', () => {
+  const hero = { build: 'builds/am2-sc-trade/Warrior/c7c8bf945771b2bb.json' };
+  assert.doesNotThrow(() => requireMatchingLadderArchiveLeague({}, hero, league));
+  assert.doesNotThrow(() => requireMatchingLadderArchiveLeague({ league }, hero, league));
+  assert.throws(() => requireMatchingLadderArchiveLeague({ league: 'am2-hc-trade' }, hero, league));
+  assert.throws(() => requireMatchingLadderArchiveLeague({}, hero, 'am2-hc-trade'));
+  assert.throws(() => requireMatchingLadderArchiveLeague({}, {}, league));
 });
