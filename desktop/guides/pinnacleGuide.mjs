@@ -1,3 +1,5 @@
+import { patch111PinnacleLife } from './patch111.mjs';
+
 export const PINNACLE_ID = 'codex-c30_Steps_16_Text';
 
 export function pinnacleGuide(locations) {
@@ -53,6 +55,7 @@ export function pinnacleGuide(locations) {
       'Atlas passives|Пассивки Атласа',
       'Sigils|Сигилы',
       'Catacombs · Patch 104 note|Катакомбы · примечание к патчу 104',
+      'Encounter life · Patch 111|Здоровье в бою · патч 111|遭遇战生命 · 补丁 111|전투 생명력 · 패치 111',
     ],
     paragraphs: [
       dropsEn.filter(Boolean).join(' ') + '|' + dropsRu.filter(Boolean).join(' '),
@@ -68,6 +71,7 @@ export function pinnacleGuide(locations) {
       'The Lords nodes listed below improve loot from the Pinnacle fight, not fragment farming.|Ниже приведены узлы The Lords для добычи с самого Pinnacle. Бонуса к фрагментам не подтверждено.',
       'No direct fragment bonus is verified for Hoard or Fortune. Twin Guardians adds a second Guardian, but a separate fragment roll is unconfirmed. For fragments per hour, prioritize fast Guardian clears.|Прямой бонус к фрагментам от Hoard или Fortune не подтверждён. Twin Guardians добавляет второго стража, но отдельный бросок на фрагмент не подтверждён. Для фарма в час важнее быстро убивать стражей.',
       'Patch 104 added drops from Catacomb Guardians at RL 160+. It is a separate rule: the Riven odds and first-clear guarantee are not confirmed for Catacombs.|Патч 104 добавил дроп со Стражей Катакомб с RL 160. Это отдельное правило: шанс и гарантия первого прохождения для Стражей Ривен не подтверждены для Катакомб.',
+      patch111PinnacleLife,
     ],
     damageTables: [
       {
@@ -87,7 +91,7 @@ export function pinnacleGuide(locations) {
           ]
         : []),
     ],
-    related: ['summit-eighth-sigil-slot', 'rupture-sigils'],
+    related: ['summit-eighth-sigil-slot', 'rupture-sigils', 'patch-111'],
   };
 }
 

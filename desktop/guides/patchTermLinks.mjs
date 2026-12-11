@@ -12,6 +12,15 @@ export const patchTermTargets = [
     '开裂的 Oathstone',
     '금이 간 Oathstone',
   ],
+  [
+    'bosses',
+    'codex-c30_Steps_16_Text',
+    'Pinnacle bosses',
+    'Pinnacle-боссов',
+    'Pinnacle 首领',
+    'Pinnacle 보스의',
+  ],
+  ['bosses', 'gate-bosses', 'Gate cards', 'Карточка Врат', '关门卡', 'Gate 카드에서'],
   ['mechanics', 'riven-atlas', 'Riven Atlas', 'Атлас', 'Атласа', '裂隙地图集'],
   [
     'mechanics',
