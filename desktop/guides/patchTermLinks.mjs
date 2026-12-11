@@ -2,6 +2,16 @@
 export const patchTermTargets = [
   ['mechanics', 'cogfall-yards', 'The Cogfall Yards', 'Cogfall Yards'],
   ['mechanics', 'gnomes', 'The Gnome Realms', 'Gnome Realms', '侏儒王国'],
+  [
+    'mechanics',
+    'tormented-oathbreak',
+    'Tormented Oathbreak',
+    'Tormented Oathbreak Core',
+    'Cracked Oathstone',
+    'треснувший Oathstone',
+    '开裂的 Oathstone',
+    '금이 간 Oathstone',
+  ],
   ['mechanics', 'riven-atlas', 'Riven Atlas', 'Атлас', 'Атласа', '裂隙地图集'],
   [
     'mechanics',
