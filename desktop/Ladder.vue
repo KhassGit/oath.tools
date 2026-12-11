@@ -15,7 +15,12 @@ import { leagueFile, leagueIndex, selectedLeague } from './leagueData';
 import { gameEntries } from './guides/gameIndex';
 import LadderTooltip from './LadderTooltip.vue';
 import { fossilCells, placeIdols } from './ladderIdols.mjs';
-import { compareRuptureProgress, formatRuptureProgress } from './ladderProgress.mjs';
+import {
+  compareRuptureProgress,
+  compareTormentProgress,
+  formatRuptureProgress,
+  tormentLevel,
+} from './ladderProgress.mjs';
 import { summarizeClasses, summarizeLadder } from './ladderSummary.mjs';
 import { classRank, compareClassRanks, publishedCharacterName } from './ladderIdentity.mjs';
 import LadderDamageMix from './LadderDamageMix.vue';
@@ -608,6 +613,7 @@ const cls = ref(''),
 const measured = ref(null);
 const profileUpdated = ref(null);
 const heroes = computed(() => index.value?.heroes || []);
+const showTorment = computed(() => heroes.value.some((hero) => tormentLevel(hero) !== null));
 const namesUnavailable = computed(
   () => heroes.value.length > 0 && !heroes.value.some(publishedCharacterName),
 );
@@ -641,6 +647,7 @@ const columns = computed(() => [
   ['hero', t('Персонаж')],
   ['level', t('Уровень')],
   ['rupture_level', 'RL'],
+  ...(showTorment.value ? [['best_torment', t('Мучение')]] : []),
   ['main_skill', t('Основной навык')],
   ['guardian_dps_median', locale.value === 'ru' ? 'DPS по Стражу' : 'Guardian DPS'],
   ['sim_dps', locale.value === 'ru' ? 'Расчётный DPS' : 'Simulated DPS'],
@@ -660,6 +667,7 @@ function compareHeroes(a, b) {
   if (field === 'class_rank') return compareClassRanks(a, b, ascending.value);
   if (field === 'gear_value') return compareGearValues(a, b, gearValues.value, ascending.value);
   if (field === 'rupture_level') return compareRuptureProgress(a, b, ascending.value);
+  if (field === 'best_torment') return compareTormentProgress(a, b, ascending.value);
   if (a[field] == null || b[field] == null)
     return Number(a[field] == null) - Number(b[field] == null) || a.rank - b.rank;
   const display = (h) =>
@@ -851,6 +859,9 @@ const gearValues = useLadderValues(
   loadBuild,
 );
 watch([cls, query, order, activeMinimums], () => (page.value = 0));
+watch([index, showTorment], ([rankings, present]) => {
+  if (rankings && !present && order.value === 'best_torment') sortBy('rank', false);
+});
 function icon(kind, id) {
   const sheet = art[kind],
     i = kind === 'class' ? sheet.order.indexOf(id) : sheet.idx[id];
@@ -1417,6 +1428,7 @@ function shortStamp(value) {
                 </td>
                 <td>{{ h.level ?? '—' }}</td>
                 <td>{{ formatRuptureProgress(h) }}</td>
+                <td v-if="showTorment">{{ tormentLevel(h) ?? '—' }}</td>
                 <td>
                   <i
                     v-if="icon('gem', h.main_skill)"

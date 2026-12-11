@@ -13,3 +13,16 @@ export function compareRuptureProgress(a, b, ascending) {
   const diff = a.rupture_level - b.rupture_level || rivenTier(a) - rivenTier(b);
   return (ascending ? diff : -diff) || a.rank - b.rank;
 }
+
+export function tormentLevel({ best_torment: level }) {
+  return Number.isInteger(level) && level >= 1 && level <= 20 ? level : null;
+}
+
+export function compareTormentProgress(a, b, ascending) {
+  const first = tormentLevel(a);
+  const second = tormentLevel(b);
+  if (first === null || second === null)
+    return Number(first === null) - Number(second === null) || a.rank - b.rank;
+
+  return (ascending ? first - second : second - first) || a.rank - b.rank;
+}
