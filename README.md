@@ -26,6 +26,7 @@ Use **Settings → Shortcuts** to change the key. Use **Check for updates** in S
 - **Recover from a brief focus switch.** Price Check waits for the game after hiding the overlay and shows how to retry if focus does not return.
 - **Keep item modifiers separate from comparisons.** Price Check ignores recognized `IF EQUIPPED` comparison text after a rare item's modifiers. Recognized local Armour, Evasion, and Energy Shield rolls stay with the item's modifiers. Unfamiliar layouts still withhold automatic modifier filters rather than guessing.
 - **Read detailed unique exports.** Price Check keeps item level and modifier rolls when a unique has a separate requirements section.
+- **Read recently missing listings.** Market and Price Check show when a listing was posted, when that time is known, separately from the first snapshot it was missing from. A missing listing is not a confirmed sale.
 - **Search inside the game.** [Send supported filters to the in-game market](docs/item-search.md#adding-a-modifier). Review anything the overlay couldn't transfer before submitting.
 
 Prices are **asking prices**, not completed sales. A capped snapshot is a sample, not the entire market. [Price check guide](docs/item-search.md) · [Market and currencies](docs/market.md) · [Price check screenshot](docs/market-style-price-check.png)
@@ -42,6 +43,7 @@ Prices are **asking prices**, not completed sales. A capped snapshot is a sample
 
 - **Look up the game.** Search item bases and their implicits, unique rolls and drop sources, gems, passives, keystones, runes and encounters. Follow a unique to Market or a skill to Ladder builds. The **How to obtain** section separates eligibility, verified odds, and the applicable kill or reward roll. Pool weight and location multipliers are not drop chances.
 - **Compare Core reward modes.** The Core calculator keeps special rewards in their named modes and labels where its estimate differs from the public game tables.
+- **Look up boss changes.** The Pinnacle and Gate guides link to Patch 111 for the Pinnacle life ratio, boss-add life caps and the conditional Last Stand hint on Gate cards.
 - **See what changed in Broken Oath.** In-app **Patch Notes** links to affected skills, locations, and mechanics, including Aftershock, Shock, Spark skills, warcries, and banners. Patch 111 covers the online reset, the new Tormented Oathbreak endgame after Riven Tier 100, lighter high-tier packs, and the balance changes. Findings from game data are shown separately from the editorial notes. Patch 110 explains the new number scale (about 50× on screen, not a buff), the Armour and Vowbinding fixes, and what the Training Post now counts. Skill pages group available before-and-after values by patch, and renamed gems and items remain searchable by either name.
 - **Plan a craft.** Browse Forge and Cube recipes or try supported operations without spending materials. Look up flask modifier pools, test a base or inspect a recipe's output. Reference-only recipes are not simulated.
 
