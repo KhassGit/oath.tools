@@ -224,6 +224,7 @@ for (const line of `
 Полные архивные билды|Full archived builds|完整归档配装|전체 보관 빌드
 Замер DPS по Стражу|Measured Guardian DPS|实测守护者 DPS|수호자 실측 DPS
 Расчётный DPS|Estimated DPS|预估 DPS|추정 DPS
+Первое поддерживаемое умение по недавнему урону, не максимум|First supported skill by recent damage, not the highest simulated DPS|按近期伤害排序的首个可模拟技能，并非模拟 DPS 最高的技能|최근 피해량 순으로 첫 번째 계산 가능 스킬이며, 최고 모의 DPS가 아닙니다
 Минимальный EHP|Minimum EHP|最低 EHP|최소 EHP
 Фильтры билдов|Build filters|构筑筛选|빌드 필터
 Рейтинг|Rankings|排名|순위
