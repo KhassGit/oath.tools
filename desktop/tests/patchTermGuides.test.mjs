@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { findGuides } from '../guides/catalog.mjs';
 import { patchNotes } from '../guides/patchNotes.mjs';
+import { gateBossGuide } from '../guides/bossGuides.mjs';
+import { PINNACLE_ID, pinnacleGuide } from '../guides/pinnacleGuide.mjs';
+import { patch111GateLastStand, patch111PinnacleLife } from '../guides/patch111.mjs';
 import { patchFileComparisons } from '../guides/patchChangeExplorer.mjs';
 import { patchTermGuides } from '../guides/patchTermGuides.mjs';
 import { patchTermSegments, patchTermTargets } from '../guides/patchTermLinks.mjs';
@@ -196,4 +199,31 @@ test('Tormented Oathbreak is searchable and linked from the Atlas and Patch 111'
   assert.ok(guide.headings.every((heading) => heading.split('|').length === 4));
   assert.ok(guide.paragraphs.every((paragraph) => paragraph.split('|').length === 4));
   assert.ok(patchTermSegments(note.summary, patchTermGuides).some((part) => part.entry === guide));
+});
+
+test('Patch 111 encounter rules link to the permanent Bosses guides in four languages', () => {
+  const note = patchNotes.find(({ id }) => id === 'patch-111');
+  const locations = { TestBoss: { fragment: 'Fragment', alias: 'test_boss', fragmentLevel: 100 } };
+  const pinnacle = { ...pinnacleGuide(locations), id: PINNACLE_ID, category: 'bosses' };
+  const gate = gateBossGuide([]);
+  for (const [guide, callout] of [
+    [pinnacle, patch111PinnacleLife],
+    [gate, patch111GateLastStand],
+  ]) {
+    const position = guide.paragraphs.indexOf(callout);
+    assert.ok(position >= 0);
+    assert.equal(guide.headings[position].split('|').length, 4);
+    assert.match(guide.headings[position], /111/);
+    assert.ok(guide.related.includes(note.id));
+    assert.ok(note.sections.flat(2).includes(callout));
+    assert.equal(callout.split('|').length, 4);
+    for (const localized of callout.split('|')) {
+      assert.ok(
+        patchTermSegments(localized, [pinnacle, gate]).some(({ entry }) => entry === guide),
+      );
+    }
+  }
+  assert.match(patch111PinnacleLife, /1\.5.*3%.*5%/);
+  assert.match(patch111GateLastStand, /where it cannot happen/);
+  assert.ok(gate.damageTables.every(({ title }) => title.includes('104')));
 });

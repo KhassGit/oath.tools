@@ -1,3 +1,5 @@
+import { patch111GateLastStand } from './patch111.mjs';
+
 export const GATE_BOSSES_ID = 'gate-bosses';
 export const RIVEN_LORDS_ID = 'codex-c30_hints_oath_goal168_Steps_0_Sub';
 
@@ -48,14 +50,17 @@ export function gateBossGuide(combatEntries) {
     imageSrc: './mechanics/boss.webp',
     headings: [
       'Unlock harder Ruptures|Открытие новых уровней Разлома|解锁更高难度裂隙|더 어려운 균열 열기',
+      'Last Stand on Gate cards · Patch 111|Last Stand на карточках Врат · патч 111|关门卡上的 Last Stand · 补丁 111|관문 카드의 Last Stand · 패치 111',
     ],
     paragraphs: [
       'Defeat a Gate boss to open harder Ruptures. Gate fights use Guardian variants; the list below shows the confirmed Gate variants, not an order of encounters or a loot pool.|Победите босса Врат, чтобы открыть более сложные Разломы. Во Вратах встречаются версии Стражей. Ниже подтверждённые варианты, а не порядок боёв или список добычи.|击败关门首领可解锁更高难度的裂隙。下表只列出已确认的守卫变体，并非遭遇顺序或掉落池。|관문 보스를 처치하면 더 어려운 균열이 열립니다. 아래는 확인된 수호자 변형 목록이며 전투 순서나 드롭 목록이 아닙니다.',
+      patch111GateLastStand,
     ],
     damageTables: [
       {
         group: 'bestiary',
-        title: 'Confirmed Gate variants|Известные боссы Врат|已确认的关门首领|확인된 관문 보스',
+        title:
+          'Confirmed Gate variants · Patch 104|Известные боссы Врат · патч 104|已确认的关门首领 · 补丁 104|확인된 관문 보스 · 패치 104',
         headers: ['Guardian|Страж|守卫|수호자'],
         rows: [...targets.keys()],
         targets,
@@ -72,7 +77,7 @@ export function gateBossGuide(combatEntries) {
         rows: gateMilestones,
       },
     ],
-    related: [RIVEN_LORDS_ID, 'boss-drops', 'codex-c30_dragonling_passives', 'core'],
+    related: [RIVEN_LORDS_ID, 'boss-drops', 'codex-c30_dragonling_passives', 'core', 'patch-111'],
   };
 }
 
