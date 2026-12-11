@@ -531,6 +531,27 @@ class MarketSnapshots(unittest.TestCase):
         rows = emit.call_args.kwargs["rows"]
         self.assertEqual([row[14] for row in rows], [listed, None])
 
+    def test_previous_market_offers_keep_posted_and_first_missing_times_separate(self):
+        listed = "2026-12-05T04:30:22.702356+00:00"
+        fresh = p.compact({**listing("with-time"), "listed_at": listed})
+        legacy = p.compact(listing("old-cache"))[:14]
+        with (
+            patch.object(service, "market", [NEW, [], False, LEAGUE, STARTED]),
+            patch.object(
+                service.recent_market_lots,
+                "visible",
+                return_value=[(fresh, NEW), (legacy, NEW)],
+            ),
+            patch.object(service, "emit") as emit,
+        ):
+            service.listing_details(
+                {"base": "prismatic_ring", "uid": "", "rarity": "Magic"}
+            )
+        previous = emit.call_args.kwargs["previous"]
+        self.assertEqual([offer["listedAt"] for offer in previous], [listed, None])
+        self.assertEqual([offer["missingAt"] for offer in previous], [NEW, NEW])
+        self.assertEqual(emit.call_args.kwargs["listings"], [])
+
     def test_base_without_rarity_gets_offers_across_rarities_and_currencies(self):
         magic = p.compact(listing("magic"))
         rare_item = {

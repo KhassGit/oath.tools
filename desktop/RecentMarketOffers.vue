@@ -34,9 +34,20 @@ const recent = computed(() => recentMarketOffers(props.offers, clock.value));
             <span v-else>{{ coinName(coin) }}</span>
           </template>
         </s>
-        <time :datetime="offer.missingAt" :title="localTime(offer.missingAt, locale)">
-          {{ listingAge(offer.missingAt, clock, locale) }}
-        </time>
+        <span class="offer-times">
+          <span v-if="offer.listedAt">
+            {{ t('Выставлен') }}:
+            <time :datetime="offer.listedAt" :title="localTime(offer.listedAt, locale)">
+              {{ listingAge(offer.listedAt, clock, locale) }}
+            </time>
+          </span>
+          <span>
+            {{ t('Впервые не в снимке') }}:
+            <time :datetime="offer.missingAt" :title="localTime(offer.missingAt, locale)">
+              {{ listingAge(offer.missingAt, clock, locale) }}
+            </time>
+          </span>
+        </span>
       </li>
     </ul>
     <button v-if="recent.length > limit" type="button" @click="limit += 10">
@@ -85,7 +96,9 @@ li {
   width: 13px;
   height: 13px;
 }
-time {
+.offer-times {
+  display: grid;
+  gap: 2px;
   font-size: 0.83em;
 }
 </style>
