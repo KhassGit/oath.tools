@@ -1,0 +1,46 @@
+{
+  "simSource": {
+    "revision": "775",
+    "patch": 111
+  },
+  "simContext": {
+    "profile_updated_at": "2026-12-11T03:37:45.468213+00:00",
+    "rupture_level": 200
+  },
+  "profileUpdated": "2026-12-11T03:37:45.468213+00:00",
+  "profileSkills": [
+    "summon_bone_golem",
+    "summon_flame_golem",
+    "summon_ice_golem",
+    "summon_skeletons",
+    "summon_storm_golem",
+    "summon_venom_golem"
+  ],
+  "sim_skill_damage": {
+    "summon_bone_golem": {
+      "dps": 1349704631.518876,
+      "by_type": null
+    },
+    "summon_venom_golem": {
+      "dps": 2296351050.6458464,
+      "by_type": null
+    },
+    "summon_ice_golem": {
+      "dps": 1132261240.541067,
+      "by_type": null
+    },
+    "summon_flame_golem": {
+      "dps": 1206782317.273986,
+      "by_type": null
+    },
+    "summon_skeletons": {
+      "dps": 1025385513.3104289,
+      "by_type": null
+    },
+    "summon_storm_golem": {
+      "dps": 1035416427.0645597,
+      "by_type": null
+    }
+  },
+  "rupture_level": 200
+}

@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fetchPreviousPatchArchives, parsePatchArchive } from '../guides/patchArchiveFeed.mjs';
-import { earlierCardValue, wikiCardPatchHistory } from '../guides/wikiCardPatchHistory.mjs';
+import {
+  earlierCardValue,
+  wikiCardPatchHistory,
+  wikiPatchFieldLabel,
+} from '../guides/wikiCardPatchHistory.mjs';
 
 const version = (build) => ({
   build,
@@ -68,7 +73,7 @@ test('passive history matches the physical node, not a similarly named or groupe
   );
 });
 
-test('loading older patches only accepts matching immutable pairs and stops on a gap', async () => {
+test('loading older patches stops on an archive with a mismatched pair', async () => {
   const bundled = archive(103, []);
   const newest = archive(106, []);
   const urls = [];
@@ -85,5 +90,80 @@ test('loading older patches only accepts matching immutable pairs and stops on a
   assert.deepEqual(
     urls.map((url) => new URL(url).pathname.split('/').pop()),
     ['104-105.json', '103-104.json'],
+  );
+});
+
+test('a missing exact pair does not hide a verified older skill change', async () => {
+  const bundled = archive(102, []);
+  const newest = archive(107, []);
+  const pairs = [];
+  const fetchImpl = async (url) => {
+    const pair = new URL(url).pathname.split('/').pop();
+    pairs.push(pair);
+    if (pair === '105-106.json') return new Response(null, { status: 404 });
+    if (pair === '104-105.json') return Response.json(archive(105, [row]));
+    return new Response(null, { status: 503 });
+  };
+  const snapshots = await fetchPreviousPatchArchives(newest, bundled, { fetchImpl });
+  assert.deepEqual(pairs, ['105-106.json', '104-105.json', '103-104.json']);
+  assert.deepEqual(
+    wikiCardPatchHistory(listed, [newest, ...snapshots, bundled]).map(({ from, to }) => [
+      from.build,
+      to.build,
+    ]),
+    [[104, 105]],
+  );
+});
+
+test('skill timeline preserves every recorded change in its version group', () => {
+  const skillRows = [
+    { ...row, before: 3.45, after: 13.8 },
+    { ...row, field: 'EffectivenessEarly', before: 1.5, after: 1 },
+    { ...row, field: 'EffectivenessEarlyHold', before: 12, after: 5 },
+    { ...row, field: 'EffectivenessEarlyFull', before: 14, after: 20 },
+  ];
+  const older = archive(104, [row]);
+  const unchanged = archive(106, [{ ...row, id: 'another_skill' }]);
+  const latest = archive(107, skillRows);
+  const history = wikiCardPatchHistory(listed, [latest, unchanged, older, latest]);
+
+  assert.deepEqual(
+    history.map(({ to }) => to.build),
+    [107, 104],
+  );
+  assert.deepEqual(history[0].changes, skillRows);
+  assert.deepEqual(history[1].changes, [row]);
+  for (const change of skillRows) {
+    const label = wikiPatchFieldLabel(change);
+    assert.equal(label.split('|').filter(Boolean).length, 4);
+    assert.doesNotMatch(label, /Effectiveness/);
+  }
+  assert.equal(wikiPatchFieldLabel({ ...row, field: 'FutureField' }), 'Future Field');
+});
+
+test('bundled skill history keeps earlier and latest rows without a network feed', () => {
+  const bundled = JSON.parse(
+    readFileSync(new URL('../guides/patch-archive-card-history.json', import.meta.url), 'utf8'),
+  ).map(parsePatchArchive);
+  assert.deepEqual(
+    bundled.map((doc) => doc.to.build),
+    [104, 105, 106, 107, 108, 109, 110, 111],
+  );
+  const gatheringStorm = wikiCardPatchHistory(
+    { category: 'gems', group: 'support', id: 'living_storm' },
+    bundled,
+  )[0];
+  assert.equal(gatheringStorm.to.build, 110);
+  assert.equal(gatheringStorm.changes[0].field, 'Description');
+  assert.match(gatheringStorm.changes[0].after, /each other adds 25%/);
+  const history = wikiCardPatchHistory({ ...listed, id: 'unholy_void' }, bundled);
+  assert.deepEqual(
+    history.map(({ to, changes: [row] }) => [to.build, row.field, row.after]),
+    [
+      [111, 'EffectivenessLate', 184.7],
+      [108, 'EffectivenessLate', 102.617],
+      [106, 'EffectivenessLate', 71.76],
+      [105, 'EffectivenessLate', 62.4],
+    ],
   );
 });

@@ -167,6 +167,7 @@ def listing_details(selection):
             "seller": row[5],
             "prices": row[4],
             "count": row[7],
+            "listedAt": row[14] if len(row) > 14 else None,
             "missingAt": missing_at,
         }
         for row, missing_at in recent_market_lots.visible()

@@ -89,5 +89,42 @@ def publish(folder, league):
         )
 
 
+def commit_captures_and_history(folder):
+    root = pathlib.Path(folder)
+
+    def commit_index(message):
+        cmd = ["git", "-C", str(root)]
+        changed = subprocess.run([*cmd, "diff", "--cached", "--quiet"], check=False)
+        if changed.returncode == 1:
+            subprocess.run([*cmd, "commit", "-m", message], check=True)
+        else:
+            changed.check_returncode()
+
+    # Build immutable snapshot objects first. The caller pushes both commits
+    # together, so no remote head can contain a capture without its catalog.
+    commit_index("Refresh public ladder equipment index")
+    folders = root / "ladders"
+    leagues = {"bt1-sc-trade"}
+    if folders.is_dir():
+        leagues.update(
+            entry.name
+            for entry in folders.iterdir()
+            if entry.is_dir() and not entry.is_symlink()
+        )
+    for league in sorted(leagues):
+        publish(root, league)
+        path = (
+            pathlib.Path()
+            if league == "bt1-sc-trade"
+            else pathlib.Path("ladders", league)
+        ) / "ladder-history-v1.json"
+        if (root / path).is_file():
+            subprocess.run(["git", "-C", str(root), "add", "--", str(path)], check=True)
+    commit_index("Index public Ladder captures by UTC date")
+
+
 if __name__ == "__main__":
-    publish(*sys.argv[1:])
+    if len(sys.argv) == 3 and sys.argv[1] == "--publish-staged":
+        commit_captures_and_history(sys.argv[2])
+    else:
+        publish(*sys.argv[1:])

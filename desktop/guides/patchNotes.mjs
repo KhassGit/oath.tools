@@ -1,6 +1,12 @@
 import { patchFileComparisons } from './patchChangeExplorer.mjs';
 import { patch103 } from './patch103.mjs';
 import { patch104 } from './patch104.mjs';
+import { patch106 } from './patch106.mjs';
+import { patch107 } from './patch107.mjs';
+import { patch108 } from './patch108.mjs';
+import { patch109 } from './patch109.mjs';
+import { patch110 } from './patch110.mjs';
+import { patch111 } from './patch111.mjs';
 
 // Editorial summary of the in-game Guide (Broken Oath, UI/patch_notes_en.txt).
 // These are versioned historical notes, not a live game-version detector.
@@ -25,6 +31,57 @@ const release = (id, patch, hotfix, title, summary, sections, aliases = []) => (
 });
 
 export const patchNotes = [
+  {
+    ...release('patch-111', 111, 0, patch111.title, patch111.summary, patch111.sections, [
+      'Patch 111 notes',
+      'Патчноут 111',
+    ]),
+    sourceLabel: patch111.source,
+  },
+  {
+    ...release('patch-110', 110, 0, patch110.title, patch110.summary, patch110.sections, [
+      'Patch 110 notes',
+      'Патчноут 110',
+    ]),
+    sourceLabel: patch110.source,
+    comparisons: patch110.comparisons,
+  },
+  {
+    ...release('patch-109', 109, 0, patch109.title, patch109.summary, patch109.sections, [
+      'Patch 109 notes',
+      'Патчноут 109',
+    ]),
+    sourceLabel: patch109.source,
+    comparisons: patch109.comparisons,
+    fileComparison: patch109.fileComparison,
+  },
+  {
+    ...release('patch-108', 108, 0, patch108.title, patch108.summary, patch108.sections, [
+      'Patch 108 notes',
+      'Патчноут 108',
+    ]),
+    sourceLabel: patch108.source,
+    comparisons: patch108.comparisons,
+    fileComparison: patch108.fileComparison,
+  },
+  {
+    ...release('patch-107', 107, 0, patch107.title, patch107.summary, patch107.sections, [
+      'Patch 107 notes',
+      'Патчноут 107',
+    ]),
+    sourceLabel: patch107.source,
+    comparisons: patch107.comparisons,
+    fileComparison: patch107.fileComparison,
+  },
+  {
+    ...release('patch-106', 106, 0, patch106.title, patch106.summary, patch106.sections, [
+      'Patch 106 notes',
+      'Патчноут 106',
+    ]),
+    sourceLabel: patch106.source,
+    comparisons: patch106.comparisons,
+    fileComparison: patch106.fileComparison,
+  },
   {
     ...release('patch-104', 104, 0, patch104.title, patch104.summary, patch104.sections, [
       'Patch 104 notes',

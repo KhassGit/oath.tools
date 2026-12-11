@@ -10,6 +10,7 @@ import time
 from urllib.request import urlopen
 
 from ladder_profile_archive import (
+    MISSING_PER_LEAGUE,
     carry_capture,
     equal_time,
     matching_tree,
@@ -46,6 +47,20 @@ def exact_profile_time(profile_time, row_time):
     return equal_time(profile_time, row_time) and fraction(profile_time) == fraction(
         row_time
     )
+
+
+def read_keystone_catalog(league):
+    try:
+        rows = read(f"meta/{league}.json")["keystones"]
+        if not isinstance(rows, list) or not all(
+            isinstance(row, dict) and isinstance(row.get("id"), str) and row["id"]
+            for row in rows
+        ):
+            raise ValueError("Invalid keystone catalog")
+    except (OSError, KeyError, TypeError, ValueError):
+        print(f"::warning::Keystone catalog unavailable for {league}; publishing ranks")
+        return None
+    return {row["id"] for row in rows}
 
 
 def ordinary_equipment(build, keystones):
@@ -113,15 +128,21 @@ def ordinary_equipment(build, keystones):
         "gear_forge": gear_forge,
         "gems": sorted(set(skill_links) | set().union(*skill_links.values())),
         "bases": sorted({item["base"] for item in items}),
-        "keys": sorted(
-            {node for node in array("passive_nodes") if isinstance(node, str)}
-            & keystones
+        **(
+            {
+                "keys": sorted(
+                    {node for node in array("passive_nodes") if isinstance(node, str)}
+                    & keystones
+                )
+            }
+            if keystones is not None
+            else {}
         ),
         "worn": sorted({unique for _, unique, _ in gear_keys if unique}),
     }
 
 
-def index(folder, league="bt1-sc-trade"):
+def index(folder, league="bt1-sc-trade", *, remember_profile=None):
     file = pathlib.Path(folder) / "ladder.json"
     ladder = read(f"ladder/{league}.json")
     previous = json.loads(file.read_text()) if file.exists() else {}
@@ -129,18 +150,32 @@ def index(folder, league="bt1-sc-trade"):
 
     retry = retry_set(ladder["heroes"], cached)
 
-    keystones = {k["id"] for k in read(f"meta/{league}.json")["keystones"]}
+    keystones = read_keystone_catalog(league)
+    if keystones is not None:
+        pending = [
+            row["hero"]
+            for row in ladder["heroes"]
+            if row.get("has_build")
+            and row.get("build")
+            and (old := cached.get(row["hero"], {})).get("build") == row.get("build")
+            and old.get("updated_at") == row.get("updated_at")
+            and "skill_links" in old
+            and "keys" not in old
+            and row["hero"] not in retry
+        ]
+        pending.sort(key=lambda hero: (cached[hero].get("archive_attempt", ""), hero))
+        retry.update(pending[: MISSING_PER_LEAGUE - len(retry)])
 
     tree_cache = {}
     tree_lock = threading.Lock()
 
-    def save_tree(snapshot):
+    def save_tree(snapshot, *, cached_only=False):
         version = snapshot.get("saved_on_build")
         if type(version) is not int or not 1 <= version <= 1000000:
             return None
         with tree_lock:
             if version not in tree_cache:
-                if len(tree_cache) >= 8:
+                if cached_only or len(tree_cache) >= 8:
                     return None
                 try:
                     data = tree_data(
@@ -153,6 +188,13 @@ def index(folder, league="bt1-sc-trade"):
         if data and matching_tree(data, snapshot):
             return checksum
         return None
+
+    def capture_profile(profile, hero, *, cached_only=False):
+        if not exact_profile_time(profile.get("updated_at"), hero.get("updated_at")):
+            raise ValueError("Profile moved since the ladder snapshot")
+        snapshot = project(profile, hero, league)
+        snapshot["tree_archive"] = save_tree(snapshot, cached_only=cached_only)
+        return write_object(folder, snapshot)
 
     def equipment(hero):
         if not hero.get("has_build") or not hero.get("build"):
@@ -193,6 +235,8 @@ def index(folder, league="bt1-sc-trade"):
             profile = read(hero["build"])
             build = profile["build"]
         except (OSError, KeyError, TypeError, ValueError):
+            if unchanged and old.get("profile_archive"):
+                return carry_capture(previous_summary(), old) | state
             return dict(previous_summary(), **state, archive_state="unavailable")
         if (
             not isinstance(build, dict)
@@ -200,9 +244,15 @@ def index(folder, league="bt1-sc-trade"):
             or profile.get("league") != league
             or not exact_profile_time(profile.get("updated_at"), hero.get("updated_at"))
         ):
+            if unchanged and old.get("profile_archive"):
+                return carry_capture(previous_summary(), old) | state
             return dict(previous_summary(), **state, archive_state="unverified")
+        if remember_profile is not None:
+            remember_profile(hero["build"], profile)
         try:
             summary = dict(hero, **ordinary_equipment(build, keystones))
+            if keystones is None and unchanged and "keys" in old:
+                summary["keys"] = old["keys"]
         except (ValueError, KeyError, TypeError):
             summary = previous_summary()
 
@@ -210,11 +260,11 @@ def index(folder, league="bt1-sc-trade"):
         # An absent passive map or malformed optional item detail never erases
         # exact, validated public item identities and linked skills.
         try:
-            snapshot = project(profile, hero, league)
-            snapshot["tree_archive"] = save_tree(snapshot)
-            state["profile_archive"] = write_object(folder, snapshot)
+            state["profile_archive"] = capture_profile(profile, hero)
             state["archive_state"] = "saved"
         except (ValueError, KeyError, TypeError, AttributeError):
+            if unchanged and old.get("profile_archive"):
+                return carry_capture(summary, old) | state
             state["archive_state"] = "unverified"
         return dict(summary, **state)
 
@@ -234,6 +284,7 @@ def index(folder, league="bt1-sc-trade"):
                 "league": league,
                 "heroes": heroes,
                 "covered": covered,
+                "keystone_catalog_available": keystones is not None,
                 "profile_archive_coverage": {
                     "saved": sum("profile_archive" in h for h in heroes),
                     "public": sum(
@@ -245,6 +296,10 @@ def index(folder, league="bt1-sc-trade"):
         )
     )
     print(f"{covered}/{len(heroes)} profiles indexed")
+
+    # The simulation can archive exact public payloads it already downloads,
+    # but must not cause another tree read or replace a primary capture.
+    return lambda profile, row: capture_profile(profile, row, cached_only=True)
 
 
 if __name__ == "__main__":

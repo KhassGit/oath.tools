@@ -11,6 +11,8 @@ HASH = re.compile(r"[a-f0-9]{64}\Z")
 ID = re.compile(r"[A-Za-z0-9_.:-]{1,160}\Z")
 MAX_OBJECT_BYTES = 192 * 1024
 MISSING_PER_LEAGUE = 64
+MAX_SWORN_OATHS = 128
+UNSAFE_MAP_KEYS = frozenset({"__proto__", "constructor", "prototype"})
 
 
 def number(value):
@@ -63,6 +65,22 @@ def numeric_map(value):
     return {key: n for key, n in value.items() if identifier(key) and number(n)}
 
 
+def sworn_oaths(value):
+    # This optional map may be absent on older exports. An invalid map
+    # must not be presented as complete or discard otherwise valid gear.
+    if not isinstance(value, dict) or len(value) > MAX_SWORN_OATHS:
+        return None
+    if not all(
+        identifier(mastery)
+        and mastery not in UNSAFE_MAP_KEYS
+        and identifier(oath)
+        and oath not in UNSAFE_MAP_KEYS
+        for mastery, oath in value.items()
+    ):
+        return None
+    return dict(value)
+
+
 def project_item(row):
     if (
         not isinstance(row, dict)
@@ -75,7 +93,11 @@ def project_item(row):
         ("base", "slot", "unique", "rarity"),
         ("item_level", "quality", "forged", "sockets", "gx", "gy", "base_grade"),
     )
-    out["runes"] = ids(row.get("runes", []), 48)
+    if row.get("runes_hidden") is True:
+        out["runes"] = []
+        out["runes_hidden"] = True
+    else:
+        out["runes"] = ids(row.get("runes", []), 48)
     out["affixes"] = sequence(
         row.get("affixes", []),
         48,
@@ -127,6 +149,7 @@ def project(profile, row, league):
     if not isinstance(build, dict):
         raise TypeError("No public build")
     asc = build.get("ascendancy") or {}
+    oaths = sworn_oaths(build.get("oaths"))
     return {
         "schema": 1,
         "hero": profile["hero"],
@@ -145,6 +168,7 @@ def project(profile, row, league):
                 "nodes": ids(asc.get("nodes", []), 512),
             },
             "gem_levels": numeric_map(build.get("gem_levels", {})),
+            **({"oaths": oaths} if oaths is not None else {}),
             "skill_damage": numeric_map(build.get("skill_damage", {})),
         },
     }

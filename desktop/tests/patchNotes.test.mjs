@@ -22,16 +22,19 @@ test('patch history sorts numerically by patch and hotfix, independent of input 
     ['103', '102.10', '102.2', '102', '99.12'],
   );
   assert.equal(fixtures[0].id, '102.2');
-  assert.equal(latestPatchNoteId, 'patch-104');
+  assert.equal(latestPatchNoteId, 'patch-111');
 });
 
 test('patch notes are separate, versioned and searchable offline', () => {
-  const [newest, previous, hotfix, base] = patchNotes;
+  const newest = patchNoteFor({ category: 'patchNotes', id: 'patch-104' });
+  const previous = patchNoteFor({ category: 'patchNotes', id: 'patch-103' });
+  const hotfix = patchNoteFor({ category: 'patchNotes', id: 'patch-102-hotfix-1' });
+  const base = patchNoteFor({ category: 'patchNotes', id: 'patch' });
   assert.equal(translate(categories.patchNotes, 'en'), 'Patch Notes');
   assert.match(newest.title, /Patch 104/);
   assert.match(previous.title, /Patch 103/);
   assert.match(newest.sourceLabel, /developer announcement/);
-  assert.equal(findGuides(patchNotes, 'patchNotes', '', 'Cast on Crit')[0], newest);
+  assert.ok(findGuides(patchNotes, 'patchNotes', '', 'Cast on Crit').includes(newest));
   assert.match(translate(newest.sections[0][1][0], 'ru'), /72%/);
   assert.equal(findGuides(patchNotes, 'patchNotes', '', 'Inscribed Quartz')[0], newest);
   assert.match(newest.sourceLabel, /27176346/);
@@ -44,7 +47,7 @@ test('patch notes are separate, versioned and searchable offline', () => {
   assert.deepEqual(findGuides(patchNotes, 'patchNotes', '', ''), patchNotes);
   assert.equal(findGuides(patchNotes, '', '', 'Game patch')[0], base);
   assert.equal(findGuides(patchNotes, '', '', 'Cogfall Yards')[0], base);
-  assert.equal(findGuides(patchNotes, '', '', 'Split Shot')[0], hotfix);
+  assert.ok(findGuides(patchNotes, '', '', 'Split Shot').includes(hotfix));
   for (const note of [hotfix, base]) {
     for (const text of [note.title, note.summary, ...note.sections.flat(2)])
       assert.equal(text.split('|').filter(Boolean).length, 4);
@@ -57,8 +60,155 @@ test('patch notes are separate, versioned and searchable offline', () => {
 });
 
 test('legacy Game patch bookmarks reach the base patch, not an installed ID dump', () => {
-  assert.equal(patchNoteFor({ category: 'codex', id: 'patch' }), patchNotes[3]);
-  assert.equal(patchNoteFor({ category: 'patchNotes', id: 'patch-102-hotfix-1' }), patchNotes[2]);
+  assert.equal(
+    patchNoteFor({ category: 'codex', id: 'patch' }),
+    patchNotes.find((note) => note.id === 'patch'),
+  );
+  assert.equal(
+    patchNoteFor({ category: 'patchNotes', id: 'patch-102-hotfix-1' }),
+    patchNotes.find((note) => note.id === 'patch-102-hotfix-1'),
+  );
   assert.equal(patchNoteFor({ category: 'codex', id: 'patch-102-hotfix-1' }), undefined);
   assert.equal(patchNoteFor({ category: 'gems', id: 'patch' }), undefined);
+});
+
+test('Patch 106 is searchable offline and distinguishes notes from archive numbers', () => {
+  const note = patchNoteFor({ category: 'patchNotes', id: 'patch-106' });
+  assert.ok(findGuides(patchNotes, 'patchNotes', '', 'Orsa').includes(note));
+  assert.match(note.sourceLabel, /supplied Patch 106 notes/);
+  assert.equal(note.sections.length, 5);
+  assert.ok(note.comparisons.some((row) => row.term === 'Shock' && row.after === '25% each'));
+  assert.ok(
+    note.fileComparison.rows.some(
+      (row) => row.term === 'Unholy Void' && row.before === '0.7' && row.after === '1.0',
+    ),
+  );
+  assert.equal(note.fileComparison.to, 'Build 106');
+});
+
+test('Patch 107 distinguishes hero level, gem level and raw archive fields', () => {
+  const note = patchNoteFor({ category: 'patchNotes', id: 'patch-107' });
+  assert.ok(findGuides(patchNotes, 'patchNotes', '', 'Mercenaries').includes(note));
+  for (const keyword of ['Orsa', 'Hunter', 'Riven Tier', 'Sky Swords', 'Oathrune', 'Jarl']) {
+    assert.ok(findGuides(patchNotes, 'patchNotes', '', keyword).includes(note), keyword);
+  }
+  assert.equal(note.hotfix, 0);
+  assert.match(note.sourceLabel, /supplied Patch 107 notes/);
+  const blade = note.comparisons.find((row) => row.term === 'Blade Vortex');
+  assert.match(blade.aspect, /Early gem damage/);
+  assert.match(blade.note, /gem-level-20 damage is unchanged/);
+  assert.equal(blade.after, '≈3×');
+  const raw = note.fileComparison.rows.find((row) => row.term === 'Blade Vortex');
+  assert.deepEqual([raw.before, raw.after, raw.kind], ['3.45', '13.8', 'change']);
+  assert.match(note.fileComparison.note, /not a level-20 damage multiplier/);
+  assert.deepEqual([note.fileComparison.from, note.fileComparison.to], ['Build 106', 'Build 107']);
+  for (const text of [note.title, note.summary, note.sourceLabel, ...note.sections.flat(2)]) {
+    assert.equal(text.split('|').filter(Boolean).length, 4);
+  }
+});
+
+test('Patch 108 is localized and separates in-game notes from raw archive coefficients', () => {
+  const note = patchNoteFor({ category: 'patchNotes', id: 'patch-108' });
+  assert.equal(note.hotfix, 0);
+  assert.match(note.sourceLabel, /in-game Patch 108 notes.*27246684/);
+  for (const keyword of [
+    'Venom Spark',
+    'Unholy Void',
+    'Hunter',
+    'Riven Tier',
+    'Mercenaries',
+    'Red Turning',
+    'Cast on Crit',
+  ]) {
+    assert.ok(findGuides(patchNotes, 'patchNotes', '', keyword).includes(note), keyword);
+  }
+  for (const text of [note.title, note.summary, note.sourceLabel, ...note.sections.flat(2)]) {
+    assert.equal(text.split('|').filter(Boolean).length, 4);
+  }
+  assert.deepEqual([note.fileComparison.from, note.fileComparison.to], ['Build 107', 'Build 108']);
+  assert.match(note.fileComparison.note, /not a DPS measurement/);
+  assert.equal(note.comparisons.find((row) => row.term === 'Venom Spark').after, '1.65×');
+  const raw = note.fileComparison.rows.find((row) => row.term === 'Venom Spark');
+  assert.deepEqual([raw.before, raw.after], ['6.798', '11.217']);
+});
+
+test('Patch 109 is localized, searchable and distinguishes notes from raw game data', () => {
+  const note = patchNoteFor({ category: 'patchNotes', id: 'patch-109' });
+  assert.match(note.sourceLabel, /supplied Patch 109 notes/);
+  assert.match(note.keys, /public curse record still describes Poison hits/);
+  for (const keyword of ['Lightning Arrow', 'Woe of Withering', 'Dark Wager', 'Venom Golem']) {
+    assert.ok(findGuides(patchNotes, 'patchNotes', '', keyword).includes(note), keyword);
+  }
+  for (const text of [note.title, note.summary, note.sourceLabel, ...note.sections.flat(2)]) {
+    assert.equal(text.split('|').filter(Boolean).length, 4);
+  }
+  assert.deepEqual([note.fileComparison.from, note.fileComparison.to], ['Build 108', 'Build 109']);
+  const rows = note.comparisons.filter((row) => row.term === 'Venom Golem');
+  assert.deepEqual(
+    rows.map(({ kind, after }) => [kind, after]),
+    [
+      ['buff', '1.39×'],
+      ['nerf', '2%'],
+    ],
+  );
+});
+
+test('Patch 110 expanded summary is localized and separate from the table comparison', () => {
+  const note = patchNoteFor({ category: 'patchNotes', id: 'patch-110' });
+  assert.match(note.sourceLabel, /Broken Muffin.*game-table comparison is separate/);
+  const vowbinding = note.sections.flat(2).find((text) => text.startsWith('Vowbinding'));
+  assert.ok(vowbinding);
+  assert.match(vowbinding.split('|')[0], /Marked red.*same slot.*spent the rare without adding/);
+  assert.doesNotMatch(note.keys, /no longer consumes a Core Touched rare/);
+  for (const word of [
+    'Mettle',
+    'Forge Potential',
+    'Rime Orb',
+    'Facebreaker',
+    'Dwarven Mending',
+    'Vowbinding',
+    'Mirror Oath',
+    'Training Post',
+  ]) {
+    assert.ok(findGuides(patchNotes, 'patchNotes', '', word).includes(note), word);
+  }
+  for (const text of [note.title, note.summary, note.sourceLabel, ...note.sections.flat(2)]) {
+    assert.equal(text.split('|').filter(Boolean).length, 4);
+  }
+  assert.deepEqual(
+    note.sections.map(([heading]) => patchKind(heading)),
+    ['change', 'change', 'fix', 'change'],
+  );
+  assert.deepEqual(
+    note.comparisons.map(({ before, after, kind }) => [before, after, kind]),
+    [
+      ['1×', '≈50×', 'change'],
+      ['Forge Potential', 'Mettle', 'change'],
+      ['Winter Orb', 'Rime Orb', 'change'],
+      ['Facebreaker', 'Bare Oath', 'change'],
+    ],
+  );
+  assert.equal(note.fileComparison, undefined);
+});
+
+test('Patch 111 is the latest offline article and keeps developer notes separate from game tables', () => {
+  const note = patchNoteFor({ category: 'patchNotes', id: 'patch-111' });
+  assert.equal(patchNotes[0], note);
+  assert.match(note.sourceLabel, /developer notes.*110 → 111.*separate/);
+  assert.equal(note.fileComparison, undefined);
+  for (const term of ['TORMENT', 'Oathfire', 'Skyhunter', 'Last to Fall', 'Grukk']) {
+    assert.ok(findGuides(patchNotes, 'patchNotes', '', term).includes(note), term);
+  }
+  for (const text of [note.title, note.summary, note.sourceLabel, ...note.sections.flat(2)]) {
+    assert.equal(text.split('|').filter(Boolean).length, 4);
+  }
+  for (const locale of ['en', 'ru', 'zh', 'ko']) {
+    const lines = note.sections.flatMap(([, rows]) => rows.map((row) => translate(row, locale)));
+    for (const term of ['Torment XX', 'TORMENT', 'Unholy Void', '18%', 'Orbiting Hammers']) {
+      assert.ok(
+        lines.some((line) => line.includes(term)),
+        `${locale}: ${term}`,
+      );
+    }
+  }
 });

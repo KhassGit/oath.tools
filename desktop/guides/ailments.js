@@ -55,7 +55,7 @@ const elementalAilments = [
     /\bshock(?:s|ed|ing)?\b/i,
     'damage-lightning',
     'Shock increases the damage the target takes. Added Lightning gives the supported skill +10% chance to Shock.|Шок увеличивает получаемый целью урон. Added Lightning даёт связанному умению +10% шанса наложить шок.',
-    'Gathering Storm lets Shocks from the supported skill stack up to three times, for up to 75% more damage taken. The effect is halved for minion skills.|С Gathering Storm шок от связанного умения складывается до трёх раз. Цель получает до 75% больше урона. Для умений приспешников эффект вдвое слабее.',
+    'Gathering Storm lets the supported skill stack up to three Shocks. The strongest counts in full; each additional Shock contributes 25% of its own effect. Gathering Storm has half strength for minion skills.|С Gathering Storm связанное умение может наложить до трёх шоков. Сильнейший учитывается полностью, каждый следующий даёт 25% своего эффекта. Для умений приспешников Gathering Storm действует вполсилы.',
   ],
   [
     'chill',

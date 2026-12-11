@@ -25,5 +25,9 @@ export function ladderDamageMix(row, contextState, profileSkills) {
       return [{ id, dps: value.dps, parts: segments(value.by_type, value.dps) }];
     })
     .sort((a, b) => b.dps - a.dps);
-  return rows.some((row) => row.parts.length) ? rows : [];
+  const hasMix = rows.some((row) => row.parts.length);
+  const hasNeutralComparison =
+    rows.length > 1 &&
+    rows.every(({ id }) => Object.hasOwn(values[id], 'by_type') && values[id].by_type === null);
+  return hasMix || hasNeutralComparison ? rows : [];
 }

@@ -1,6 +1,17 @@
 name: Public ladder index
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/ladder.yml
+      - scripts/ladder_history.py
+      - scripts/ladder_leagues.py
+      - scripts/ladder_collect.py
+      - scripts/ladder_collect_bounded.sh
+      - scripts/ladder_index.py
+      - scripts/ladder_profile_archive.py
+      - scripts/ladder_sim.py
   schedule:
     - cron: '55 * * * *'
 permissions:
@@ -25,36 +36,29 @@ jobs:
         shell: bash
         run: |
           export LADDER_CHROMIUM="$(command -v google-chrome)"
-          curl --fail --retry 3 -o "$RUNNER_TEMP/leagues.json" https://api.playbrokenoath.com/v1/leagues.json
-          leagues=$(jq -r '.leagues[] | select(.trade and (.starts_at <= (now | todateiso8601)) and (.ends_at > (now | todateiso8601))) | .id' "$RUNNER_TEMP/leagues.json")
+          curl --fail --retry 3 --connect-timeout 8 --max-time 25 --retry-max-time 55 \
+            -o "$RUNNER_TEMP/leagues.json" https://api.playbrokenoath.com/v1/leagues.json
+          leagues=$(python3 scripts/ladder_leagues.py "$RUNNER_TEMP/leagues.json")
           [[ -n "$leagues" ]] || { echo "::error::No active trade leagues"; exit 1; }
-          # Record the best already-published snapshot on each UTC day. The
-          # index just built below becomes eligible on the next refresh.
-          archived=$(find market-data/ladders -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null || true)
-          printf '%s\n' bt1-sc-trade $archived $leagues | sort -u | while read -r league; do
-            [[ "$league" =~ ^[a-z0-9-]+$ ]] || exit 1
-            python3 scripts/ladder_history.py market-data "$league"
-            folder="market-data/ladders/$league"
-            if [[ "$league" == bt1-sc-trade ]]; then folder=market-data; fi
-            if [[ -f "$folder/ladder-history-v1.json" ]]; then
-              git -C "$folder" add -- ladder-history-v1.json
-            fi
-          done
-          for league in $leagues; do
+          readarray -t league_ids <<< "$leagues"
+          remaining=${#league_ids[@]}
+          # Keep five minutes of the job for setup and atomic publication.
+          SECONDS=0
+          for league in "${league_ids[@]}"; do
+            budget=$(( (1200 - SECONDS) / remaining ))
+            remaining=$((remaining - 1))
             [[ "$league" =~ ^[a-z0-9-]+$ ]] || exit 1
             folder="market-data/ladders/$league"
             if [[ "$league" == bt1-sc-trade ]]; then folder=market-data; fi
             staging=$(mktemp -d)
             if [[ -f "$folder/ladder.json" ]]; then cp "$folder/ladder.json" "$staging/"; fi
-            if python3 scripts/ladder_index.py "$staging" "$league"; then
-              # A separate Builder outage must not discard the ranked population.
-              if ! python3 scripts/ladder_sim.py "$staging"; then
-                echo "::warning::Could not refresh simulated rankings for $league"
-              fi
+            if (( budget > 0 )) && bash scripts/ladder_collect_bounded.sh "$staging" "$league" "$budget"; then
               mkdir -p "$folder"
-              if [[ -d "$staging/ladder-profiles" ]]; then
+              shopt -s nullglob
+              objects=("$staging/ladder-profiles/"*.json)
+              if (( ${#objects[@]} )); then
                 mkdir -p "$folder/ladder-profiles"
-                cp "$staging/ladder-profiles/"*.json "$folder/ladder-profiles/"
+                cp "${objects[@]}" "$folder/ladder-profiles/"
                 git -C "$folder" add -- ladder-profiles/
               fi
               mv "$staging/ladder.json" "$folder/ladder.json"
@@ -64,11 +68,10 @@ jobs:
               echo "LADDER_REFRESH_FAILED=1" >> "$GITHUB_ENV"
             fi
           done
-      - working-directory: market-data
+      - name: Publish captures and their UTC date catalog together
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git diff --cached --quiet || git commit -m "Refresh public ladder equipment index"
-          git push origin HEAD:market-history
+          git -C market-data config user.name "github-actions[bot]"
+          git -C market-data config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 scripts/ladder_history.py --publish-staged market-data
+          git -C market-data push origin HEAD:market-history
           [[ -z "${LADDER_REFRESH_FAILED:-}" ]]
-

@@ -1,3 +1,39 @@
+// These are the fields added by the equipment and simulation collectors.
+const buildEnrichment = [
+  'worn',
+  'bases',
+  'gems',
+  'keys',
+  'gear_keys',
+  'gear_forge',
+  'skill_links',
+  'sim_dps',
+  'sim_skill',
+  'sim_skill_damage',
+  'sim_stats',
+  'sim_context',
+  'ehp',
+];
+
+export function liveBuildPath(row) {
+  return row?.has_build === true && typeof row.build === 'string' && row.build ? row.build : null;
+}
+
+export function mergeLatestLadderRow(provenance, shared, live) {
+  const path = liveBuildPath(live);
+  // Official standings own their fields, including omitted measurements.
+  // Reuse only collector output tied to the same published profile path.
+  const enrichment =
+    path && path === liveBuildPath(shared)
+      ? Object.fromEntries(
+          buildEnrichment
+            .filter((key) => Object.hasOwn(shared, key))
+            .map((key) => [key, shared[key]]),
+        )
+      : undefined;
+  return withSimSource(provenance, enrichment, live);
+}
+
 export function withSimSource(provenance, shared, live) {
   const row = { ...shared, ...live };
   const script = provenance?.script;
@@ -26,6 +62,15 @@ export function withSimSource(provenance, shared, live) {
         ? { revision, patch: data.apiBuild }
         : null,
   };
+}
+
+// Use the simulator's recorded game-data patch, not the snapshot date or a
+// measured Guardian result. This labels the boundary; it never converts DPS.
+export function simDpsScale(row) {
+  if (!Number.isFinite(row?.sim_dps) || row.sim_dps <= 0) return null;
+  const patch = row.simSource?.patch;
+  if (!Number.isSafeInteger(patch) || patch <= 0) return null;
+  return patch < 110 ? 'before-110' : 'from-110';
 }
 
 // The simulator receives a separate profile payload. A standings timestamp or

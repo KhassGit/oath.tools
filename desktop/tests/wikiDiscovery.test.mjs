@@ -56,6 +56,30 @@ test('Wiki search ranks shorthand and real mechanics queries above incidental ma
   assert.equal(findGuides(database, 'mechanics', '', 'bleed stacks').length, 0);
 });
 
+test('both Patch 110 names resolve one existing card without changing its identity', () => {
+  const labels = [
+    ['blade_vortex', 'Blade Vortex', 'Circling Blades'],
+    ['earthshatter', 'Earthshatter', 'Fissure Slam'],
+    ['winter_orb', 'Winter Orb', 'Rime Orb'],
+    ['spell_echo', 'Spell Echo', 'Twofold Cast'],
+    ['volatile_dead', 'Volatile Dead', 'Ember Dead'],
+    ['vicious_projectiles', 'Vicious Projectiles', 'Barbed Shots'],
+    ['controlled_destruction', 'Controlled Destruction', 'Measured Ruin'],
+    ['elemental_focus', 'Elemental Focus', 'Pure Elements'],
+    ['concentrated', 'Concentrated Effect', 'Dense Force'],
+    ['unique-facebreaker', 'Facebreaker', 'Bare Oath'],
+  ];
+  for (const [id, before, after] of labels) {
+    const card = byId.get(id);
+    assert.ok(card, id);
+    for (const name of [before, after]) {
+      assert.equal(findGuides(database, '', '', name)[0], card, name);
+      assert.ok(card.searchAliases.includes(name), name);
+    }
+  }
+  assert.equal(byId.get('unique-facebreaker').uniqueId, 'facebreaker');
+});
+
 test('related links connect exact glossary, damage, gem and Atlas IDs, not matching names', () => {
   function connected(a, b) {
     return byId.get(a)?.related?.includes(b) || byId.get(b)?.related?.includes(a);
@@ -246,4 +270,19 @@ test('Riven Lords show exact variant rows and a separate Primal pool roll', () =
 test('Rot is a contextual Herald burst keyword, not a global alias', () => {
   assert.equal(contextualKeywordId('rot', 'herald_of_rot'), 'codex-c30_herald_bursts');
   assert.equal(contextualKeywordId('rot', 'sentence_of_rot'), undefined);
+});
+
+test('Shock glossary distinguishes the stack limit from each additional Shock’s effect', () => {
+  const support = byId.get('ailment-shock').paragraphs[1];
+  const [english, russian] = support.split('|');
+  assert.match(english, /up to three Shocks/);
+  assert.match(
+    english,
+    /strongest counts in full; each additional Shock contributes 25% of its own effect/,
+  );
+  assert.match(russian, /до трёх шоков/);
+  assert.match(
+    russian,
+    /Сильнейший учитывается полностью, каждый следующий даёт 25% своего эффекта/,
+  );
 });

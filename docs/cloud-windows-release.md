@@ -7,3 +7,5 @@ After a successful rehearsal and explicit owner approval, enable the variable. A
 Do not turn this on while another release publisher is operating. If a partial draft already exists, or Latest moves during checking, the job stops rather than replacing files or publishing a stale draft. Inspect partial drafts before retrying. No Cloudflare, Discord, or personal GitHub token is stored for this job. Creating and merging code PRs is a separate access requirement.
 
 Published Windows artifacts still go through the existing VirusTotal workflow. The cloud publisher calls it directly because releases published via the workflow token do not dispatch the existing release event handler. Manual releases keep using the normal release event.
+
+Use **Create a merge commit** for a release PR, not squash or rebase. The publisher checks that the exact packaged commit is an ancestor of protected `main`; identical file contents do not replace that check.

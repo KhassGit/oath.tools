@@ -128,7 +128,7 @@ export async function fetchPreviousPatchArchives(
 ) {
   const versions = [];
   let to = newest.from.build;
-  // Published archive pairs are consecutive; do not guess across a missing pair.
+  // Request only exact pairs. A missing pair does not invalidate older verified pairs.
   for (let i = 0; i < 6 && to > bundled.to.build; i++, to--) {
     const from = to - 1;
     const timeout = AbortSignal.timeout(6000);
@@ -141,6 +141,7 @@ export async function fetchPreviousPatchArchives(
         credentials: 'omit',
         cache: 'force-cache',
       });
+      if (response.status === 404) continue;
       if (!response.ok) break;
       const snapshot = parsePatchArchive(
         await readPatchJson(response, request, PATCH_ARCHIVE_MAX_BYTES),

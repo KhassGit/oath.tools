@@ -1,0 +1,2566 @@
+[
+  {
+    "schema": "patch-data-v1",
+    "source": "official-game-archive",
+    "from": {
+      "build": 103,
+      "url": "https://api.playbrokenoath.com/v1/static/b103/game_data/",
+      "hotfix": null
+    },
+    "to": {
+      "build": 104,
+      "url": "https://api.playbrokenoath.com/v1/static/b104/game_data/",
+      "hotfix": null
+    },
+    "granularity": "archive-endpoints",
+    "changes": [
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "blade_vortex",
+        "field": "Effectiveness",
+        "before": 2.3054,
+        "after": 3.45,
+        "name": "Blade Vortex"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "crescent_slash",
+        "field": "Effectiveness",
+        "before": 3.3022,
+        "after": 6.6044,
+        "name": "Crescent Slash"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "crescent_slash",
+        "field": "EffectivenessEarlyFull",
+        "before": 14,
+        "after": 16,
+        "name": "Crescent Slash"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "cyclone",
+        "field": "Effectiveness",
+        "before": 1.3059,
+        "after": 2.2,
+        "name": "Cyclone"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "death_coil",
+        "field": "EffectivenessEarlyHold",
+        "before": 6,
+        "after": 9,
+        "name": "Death Coil"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "ember_bolt",
+        "field": "EffectivenessLateFrom",
+        "before": 18,
+        "after": 9,
+        "name": "Ember Bolt"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "ember_spark",
+        "field": "Description",
+        "before": "Throw sparks that latch onto one enemy and burn it with heavy fire blows. They jump on when it dies.",
+        "after": "Sparks latch onto one enemy and burn it with fire blows, each with a 25% chance to Ignite (stacks up to 3). They jump on when it dies.",
+        "name": "Ember Spark"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "ember_spark",
+        "field": "EffectivenessLateFrom",
+        "before": 10,
+        "after": 6,
+        "name": "Ember Spark"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "flurry",
+        "field": "Effectiveness",
+        "before": 1.2506,
+        "after": 1.5007,
+        "name": "Flurry"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "frost_nova",
+        "field": "EffectivenessEarlyFull",
+        "before": 16,
+        "after": 19,
+        "name": "Frost Nova"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "frost_nova",
+        "field": "EffectivenessLateFrom",
+        "before": 10,
+        "after": 9,
+        "name": "Frost Nova"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "fuse_arrow",
+        "field": "Effectiveness",
+        "before": 6.525,
+        "after": 9,
+        "name": "Fuse Arrow"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "fuse_arrow",
+        "field": "EffectivenessEarlyFull",
+        "before": 15,
+        "after": 17,
+        "name": "Fuse Arrow"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "glacial_shards",
+        "field": "Effectiveness",
+        "before": 5.9375,
+        "after": 11.875,
+        "name": "Glacial Shards"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "ground_slam",
+        "field": "Description",
+        "before": "Slam the ground: a shockwave bursts out in a cone in front of you, damaging every enemy it reaches.",
+        "after": "Slam the ground: a shockwave bursts out in a wide cone in front of you, damaging every enemy it reaches. Area widens the cone as it lengthens it.",
+        "name": "Ground Slam"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "ground_slam",
+        "field": "EffectivenessLate",
+        "before": 21.6,
+        "after": 27,
+        "name": "Ground Slam"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "hallowed_slam",
+        "field": "Effectiveness",
+        "before": 5.145,
+        "after": 9,
+        "name": "Hallowed Slam"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "hoarfrost_volley",
+        "field": "Effectiveness",
+        "before": 3.4,
+        "after": 6.4625,
+        "name": "Hoarfrost Volley"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "hoarfrost_volley",
+        "field": "EffectivenessEarlyHold",
+        "before": 11,
+        "after": 9,
+        "name": "Hoarfrost Volley"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "hoarfrost_volley",
+        "field": "EffectivenessEarlyFull",
+        "before": 15,
+        "after": 17,
+        "name": "Hoarfrost Volley"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "iaido_thrust",
+        "field": "EffectivenessLate",
+        "before": 7.6281,
+        "after": 20.71,
+        "name": "Iaido Thrust"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "judgement",
+        "field": "EffectivenessLateAt",
+        "before": 10,
+        "after": 15,
+        "name": "Judgement"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "leap_slam",
+        "field": "EffectivenessLate",
+        "before": 10.5697,
+        "after": 21.44,
+        "name": "Leap Slam"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "lightning_arrow",
+        "field": "Effectiveness",
+        "before": 2.0532,
+        "after": 5.8,
+        "name": "Lightning Arrow"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "lightning_arrow",
+        "field": "EffectivenessEarly",
+        "before": 2,
+        "after": 1.7,
+        "name": "Lightning Arrow"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "moonfall",
+        "field": "EffectivenessLate",
+        "before": 5.005,
+        "after": 14.26,
+        "name": "Moonfall"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "power_shot",
+        "field": "Effectiveness",
+        "before": 10.1114,
+        "after": 12.5,
+        "name": "Piercing Shot"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "power_shot",
+        "field": "EffectivenessEarlyFull",
+        "before": 14,
+        "after": 16,
+        "name": "Piercing Shot"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "rending_slam",
+        "field": "Effectiveness",
+        "before": 3.934,
+        "after": 25,
+        "name": "Rending Slam"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "shield_charge",
+        "field": "Effectiveness",
+        "before": 2,
+        "after": 2.56,
+        "name": "Shield Charge"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "shield_charge",
+        "field": "EffectivenessLate",
+        "before": 4.48,
+        "after": 6.496,
+        "name": "Shield Charge"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "shield_charge",
+        "field": "EffectivenessLateFrom",
+        "before": 8,
+        "after": 3,
+        "name": "Shield Charge"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "shuriken_fan",
+        "field": "Description",
+        "before": "Flick a fan of {Projectiles} spinning shuriken. Each one pierces {Pierce} enemies.",
+        "after": "Flick a fan of {Projectiles} spinning shuriken. Each one pierces {Pierce} enemies. Each enemy is struck by one shuriken per throw.",
+        "name": "Shuriken Fan"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "storm_whirl",
+        "field": "EffectivenessEarly",
+        "before": 1.3,
+        "after": 2.5,
+        "name": "Storm Whirl"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "storm_whirl",
+        "field": "EffectivenessEarlyHold",
+        "before": 8,
+        "after": 10,
+        "name": "Storm Whirl"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "storm_whirl",
+        "field": "EffectivenessEarlyFull",
+        "before": 14,
+        "after": 16,
+        "name": "Storm Whirl"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "strike",
+        "field": "EffectivenessLate",
+        "before": 3.5972,
+        "after": 9.9998,
+        "name": "Cleave"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "thousand_cuts",
+        "field": "Effectiveness",
+        "before": 1.6424,
+        "after": 1.7738,
+        "name": "Thousand Cuts"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "thunderfall",
+        "field": "Effectiveness",
+        "before": 1.1286,
+        "after": 2.35,
+        "name": "Thunderfall"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "wayward_orb",
+        "field": "EffectivenessEarlyHold",
+        "before": 10,
+        "after": 9,
+        "name": "Wayward Orb"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "wayward_orb",
+        "field": "EffectivenessEarlyFull",
+        "before": 12,
+        "after": 13,
+        "name": "Wayward Orb"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "wayward_orb",
+        "field": "EffectivenessLateFrom",
+        "before": 10,
+        "after": 9,
+        "name": "Wayward Orb"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "wheeling_axe",
+        "field": "Effectiveness",
+        "before": 6.4,
+        "after": 8,
+        "name": "Wheeling Axe"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "zap",
+        "field": "SpellMin",
+        "before": 19.3,
+        "after": 25.09,
+        "name": "Zap"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "zap",
+        "field": "SpellMax",
+        "before": 57.9,
+        "after": 75.27,
+        "name": "Zap"
+      },
+      {
+        "table": "skills",
+        "file": "late2.json",
+        "id": "flurry",
+        "field": "From",
+        "before": 18,
+        "after": 16,
+        "name": "Flurry"
+      },
+      {
+        "table": "skills",
+        "file": "late2.json",
+        "id": "ground_slam",
+        "field": "From",
+        "before": 15,
+        "after": 12,
+        "name": "Ground Slam"
+      },
+      {
+        "table": "skills",
+        "file": "late2.json",
+        "id": "judgement",
+        "field": "Mult",
+        "before": 0.67,
+        "after": 0.76,
+        "name": "Judgement"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "arrow_totem",
+        "field": "Description",
+        "before": "Firing places a totem (1 at a time, lasts 8 s) that shoots the bow skill at the nearest enemy every 0.8 s instead of you. 50% less damage. Arrow-firing bow skills only. Works with Multiple Totems.",
+        "after": "Firing places a totem (lasts 8 s; up to 2 Ballistas and Arrow Totems at once, +1 for each other totem skill you have out, plus your +maximum Totem lines) that shoots the bow skill at the nearest enemy every 0.8 s, faster with your attack speed, instead of you. 50% less damage. Arrow-firing bow skills only. Works with Multiple Totems.",
+        "name": "Arrow Totem"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "bloodlust_support",
+        "field": "Description",
+        "before": "Melee skills only. Each kill grants 1 Bloodlust stack (up to 50): 0.5% more melee damage, 0.2% increased melee attack speed and 0.1% increased movement speed. Minion kills grant it half the time. Its more damage adds together with your other engines into one more.",
+        "after": "Melee skills only. Each kill grants 1 Bloodlust stack (up to 50): 0.5% more melee damage, 0.2% increased melee attack speed and 0.1% increased movement speed. Stacks last 5 s. Minion kills grant it half the time. Its more damage adds together with your other engines into one more.",
+        "name": "Bloodlust"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "cast_on_crit",
+        "field": "Description",
+        "before": "Link a spell: it casts when this skill crits. Link nothing: a spell casts itself when another skill crits (once per 0.3 s), an attack strikes again (once per 0.75 s, 50% less damage in all; Cyclone hits all around). Your own hits fire Cast on Crit at most once per 0.15 s; a triggered spell's crits fire its own Cast on Crit, so one hit can chain several skills, each once. Triggered skills must be on your skill bar, pay full mana, deal 10% less damage and never spend your last 20% of mana. On a totem or Ballista: its linked spell only, once per second. Traps on the linked spell are ignored.",
+        "after": "Link a spell: it casts when this skill crits. Link nothing: a spell casts itself when another skill crits (once per 0.3 s), an attack strikes again (once per 0.75 s, 44% less damage in all; Cyclone hits all around). Your own hits fire Cast on Crit at most once per 0.15 s; a triggered spell's crits fire its own Cast on Crit, so one hit can chain several skills, each once. Triggered skills must be on your skill bar, pay full mana and never spend your last 20% of mana. On a totem or Ballista: its linked spell only, once per second. Traps on the linked spell are ignored.",
+        "name": "Cast on Crit"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "cast_on_minion_death",
+        "field": "Description",
+        "before": "When a minion from this skill dies, casts the linked spell at the enemy nearest where it fell. Once per second at most, 50% of its mana cost, 10% less damage; never spends your last 20% of mana.",
+        "after": "When a minion from this skill dies, casts the linked spell at the enemy nearest where it fell. Once per second at most, 50% of its mana cost; never spends your last 20% of mana.",
+        "name": "Cast on Minion Death"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "cast_when_hit",
+        "field": "Description",
+        "before": "Casts this spell, or a linked one, at the attacker each time the damage you take adds up to 10% of your maximum life. Once per 0.5 s, 50% of its mana cost, 10% less damage; never spends your last 20% of mana. On a totem or Ballista, once per second at most.",
+        "after": "Casts this spell, or a linked one, at the attacker each time the damage you take adds up to 10% of your maximum life. Once per 0.5 s, 50% of its mana cost; never spends your last 20% of mana. On a totem or Ballista, once per second at most.",
+        "name": "Cast when Hit"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "chaos",
+        "field": "Description",
+        "before": "21% of each hit becomes Entropy: Chaos damage (7% more) that ignores Armour and elemental Resistance. No Ailments or Leech. Not for minion skills.",
+        "after": "21% of each hit becomes Entropy: Chaos damage (7% more) that implodes 3 s later and ignores Armour and elemental Resistance. If the enemy dies first, 30% of it bursts onto enemies within 3 m. No Ailments or Leech. Not for minion skills.",
+        "name": "Chaos"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "conjured_pair",
+        "field": "Mods[Damage,More].Value",
+        "before": -35,
+        "after": -25,
+        "name": "Conjured Pair"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "conjured_pair",
+        "field": "Description",
+        "before": "The linked Orb skill keeps one more orb at a time (Winter Orb: two orbs by your shoulders, both formed by one cast), each dealing 35% less damage.",
+        "after": "The linked Orb skill keeps one more orb at a time (Winter Orb: two orbs by your shoulders, both formed by one cast), each dealing 25% less damage.",
+        "name": "Conjured Pair"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "flame_support",
+        "field": "Description",
+        "before": "Converts 60% of Physical, Cold and Lightning damage to Fire (Poison 30%). Hits ignite. Converted damage still uses your Physical bonuses. Brutality stops the conversion.",
+        "after": "Converts 60% of Physical, Cold and Lightning damage to Fire (Poison 30%). Hits ignite. Converted damage still uses your Physical bonuses. Bleeding comes only from the Physical damage left. Brutality stops the conversion.",
+        "name": "Flame"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "gravesown",
+        "field": "Description",
+        "before": "Channelling: a Husk claws up within 3 m every 0.6 to 0.8 s (3 at most). Other skills: 10% chance per enemy hit to leave one. A Husk is a fresh corpse for 6 s, with no experience or loot.",
+        "after": "Channelling: a Husk claws up within 3 m every 0.6 to 0.8 s (3 at most). Other skills: 20% chance per enemy hit to leave one. A Husk is a fresh corpse for 6 s, with no experience or loot.",
+        "name": "Gravesown"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "ice_support",
+        "field": "Description",
+        "before": "Converts 60% of Physical, Fire and Lightning damage to Cold (Poison 30%). Hits chill; chilled enemies you kill shatter. Converted damage still uses your Physical bonuses. Brutality stops the conversion.",
+        "after": "Converts 60% of Physical, Fire and Lightning damage to Cold (Poison 30%). Hits chill; chilled enemies you kill shatter. Converted damage still uses your Physical bonuses. Bleeding comes only from the Physical damage left. Brutality stops the conversion.",
+        "name": "Ice"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "kindled_remains",
+        "field": "Description",
+        "before": "Each pulse or hit bursts up to 3 fresh corpses within 2.5 m (4 a second at most). Each burst hits within 2 m as the skill's damage type for a share of the corpse's life (12.6% below Rupture Level 50, 25.2% at 50-99, 28.8% from 100). Scaled by the skill's increased and more damage. Cannot crit.",
+        "after": "Each pulse or hit bursts up to 3 fresh corpses within 2.5 m (4 a second at most). Each burst hits within 2 m as the skill's damage type for a share of the corpse's life (12.6% below Rupture Level 50, 25.2% at 50-99, 28.8% from 100). Scaled by the skill's increased and more damage. Cannot crit. With Pyre Burst on your bar, the last corpse in reach is left for it.",
+        "name": "Kindled Remains"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "multiple_totems",
+        "field": "Mods[Damage,More].Value",
+        "before": -20,
+        "after": -10,
+        "name": "Multiple Totems"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "multiple_totems",
+        "field": "Description",
+        "before": "+1 maximum Totem or Ballista of this skill, and each cast places 1 more. 20% shorter cooldown, 20% less damage. At most 7 Ballistas or Arrow Totems and 11 spell Totems in all. Totems and Ballistas of one skill share their damage: each past the first adds 50% of one's damage.",
+        "after": "1 more Totem or Ballista at once while this skill places them, and each cast places 1 more. 20% shorter cooldown, 10% less damage. Totems and Ballistas of one skill share their damage: each past the first adds 50% of one's damage.",
+        "name": "Multiple Totems"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "skyfall",
+        "field": "Mods[Damage,More].Value",
+        "before": -20,
+        "after": -10,
+        "name": "Skyfall"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "skyfall",
+        "field": "Description",
+        "before": "Drops the skill onto its target from above. Hits each enemy once per use; extra projectiles merge into one bigger strike. Uses Skyfall damage bonuses, not Projectile ones. 20% less damage. For Projectile, Chain, Spark and Nova spells, projectile attacks, Earthshatter and Ballista volleys; not Crescent Slash, Orbiting Hammers, Living Orb or Winter Orb.",
+        "after": "Drops the skill onto its target from above. Hits each enemy once per use; extra projectiles merge into one bigger strike. Uses Skyfall damage bonuses, not Projectile ones. 10% less damage. For Projectile, Chain, Spark and Nova spells, projectile attacks, Earthshatter and Ballista volleys; not Crescent Slash, Orbiting Hammers, Living Orb or Winter Orb.",
+        "name": "Skyfall"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "stormhound_pact",
+        "field": "Mods[Trigger,Trigger,Crit,Interval=0.8,Life=4,Lightning,Max=2,Pct=,Radius=,StormWolf].Tags.Pct",
+        "before": 16,
+        "after": 24,
+        "name": "Stormhound Pact"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "stormhound_pact",
+        "field": "Description",
+        "before": "Critical strikes of the linked Lightning spell summon a Storm Wolf for 4 s (once a second, up to 2). Every 0.8 s it leaps at an enemy within 8 m for 16% of that hit as Lightning damage.",
+        "after": "Critical strikes of the linked Lightning spell summon a Storm Wolf for 4 s (once a second, up to 2). Every 0.8 s it leaps at an enemy within 8 m for 24% of that hit as Lightning damage.",
+        "name": "Stormhound Pact"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "totem_support",
+        "field": "Description",
+        "before": "Casting places a totem (1 at a time, 8 s) that casts the spell at the nearest enemy every 0.8 s, whatever your cast speed. 35% less damage. Only for Projectile, Chain, Nova and Skyfall spells, not Sparks, Orbiting Hammers, Living Orb or Winter Orb. Spell Echo echoes the totem's casts at 20% less damage each. A Totem's Judgement strikes for 60% of your own cast.",
+        "after": "Casting places a totem (8 s; up to 4 spell totems at once, +1 for each other totem skill you have out, plus your +maximum Totem lines) that casts the spell at the nearest enemy every 0.8 s, faster with your cast speed. 35% less damage. Only for Projectile, Chain, Nova and Skyfall spells, not Sparks, Orbiting Hammers, Living Orb or Winter Orb. Spell Echo echoes the totem's casts at 20% less damage each. A Totem's Judgement strikes for 60% of your own cast.",
+        "name": "Spell Totem"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "trap_support",
+        "field": "Description",
+        "before": "Throws the skill as a trap (max 3 total, 16 s each) that goes off when an enemy comes within 4 m and re-arms after about 1 s. 12% more Trap damage, 25% increased damage. Each strike is its own hit at 35% less damage, the first at 40% more. A Ballista springs up where its trap goes off and stands 8 s. With a Totem gem: no trap, only the 25% increased. Works with Ember Spark, Rime Spark and Venom Spark; not Storm Spark, Crescent Slash, Orbiting Hammers, Living Orb or Winter Orb.",
+        "after": "Throws the skill as a trap (max 3 total, 16 s each) that goes off when an enemy comes within 4 m and re-arms after about 1 s; a Projectile skill's trap shoots from where it lies at enemies within 8 m. 12% more Trap damage, 25% increased damage. Each strike is its own hit at 35% less damage, the first at 40% more. A Ballista springs up where its trap goes off and stands 8 s. With a Totem gem: no trap, only the 25% increased. Works with Ember Spark, Rime Spark and Venom Spark; not Storm Spark, Crescent Slash, Orbiting Hammers, Living Orb or Winter Orb.",
+        "name": "Trap"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "venom_support",
+        "field": "Description",
+        "before": "30% of Physical, Fire, Cold and Lightning damage is converted to Poison. +25% chance to Poison. Poison hits ignore 15% of Poison resistance. Converted damage still uses your Physical bonuses. Brutality stops the conversion.",
+        "after": "30% of Physical, Fire, Cold and Lightning damage is converted to Poison. +25% chance to Poison. Poison hits ignore 15% of Poison resistance. Converted damage still uses your Physical bonuses. Bleeding comes only from the Physical damage left. Brutality stops the conversion.",
+        "name": "Venom"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "whirling_host",
+        "field": "Mods[Damage,More].Value",
+        "before": -15,
+        "after": -8,
+        "name": "Whirling Host"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "whirling_host",
+        "field": "Description",
+        "before": "Each cast of the Orbit skill adds one more blade or hammer, and the ring holds one more (Blade Vortex 9; Orbiting Hammers one more than a cast brings). Each deals 15% less damage.",
+        "after": "Each cast of the Orbit skill adds one more blade or hammer, and the ring holds one more (Blade Vortex 9; Orbiting Hammers one more than a cast brings). Each deals 8% less damage.",
+        "name": "Whirling Host"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "zap_support",
+        "field": "Description",
+        "before": "Converts 60% of Physical, Fire and Cold damage to Lightning (Poison 30%). 30% increased effect of Shock. Spinning attacks call lightning down on what they cut. Converted damage still uses your Physical bonuses.",
+        "after": "Converts 60% of Physical, Fire and Cold damage to Lightning (Poison 30%). 30% increased effect of Shock. Spinning attacks call lightning down on what they cut. Converted damage still uses your Physical bonuses. Bleeding comes only from the Physical damage left.",
+        "name": "Lightning"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "ancestral_host",
+        "field": "Text",
+        "before": "+2 to the maximum number of Ballistas and Totems, and they have 40% increased Life.",
+        "after": "+2 to the maximum number of Ballistas and Totems, for each skill and in total. They have 40% increased Life.",
+        "name": "Ancestral Host"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "ossuary_n1",
+        "field": "Text",
+        "before": "Minions have 25% increased Life and you have 18% increased Life. +1 to the maximum number of Zombies, and Zombies have 10% less Life. When one of your Minions dies, you and your Minions recover 3% of Life.",
+        "after": "",
+        "name": "Marrow Wall"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "p85_open_hand",
+        "field": "Text",
+        "before": "Melee attacks with Fists and Claws hit again once at 75% damage: 142% per attack in total. These bonuses work Unarmed too.",
+        "after": "The repeat deals 75% damage: 142% per attack in total. Works Unarmed too.",
+        "name": "Open Hand"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "r74_bone_sovereign",
+        "field": "Text",
+        "before": "Your minions deal 30% increased damage. +1 to the maximum number of Golems, and Golems deal 25% less damage.",
+        "after": "Your minions deal 30% increased damage. +1 to the maximum number of Golems of each kind, and Golems deal 25% less damage.",
+        "name": "Bone Sovereign"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "way_of_the_blade",
+        "field": "Text",
+        "before": "Melee attacks hit again once at 75% damage, except channelled skills like Cyclone: 126% per attack in total. With a repeat support, the smaller source's repeats deal 50% less.",
+        "after": "Melee attacks hit again once at 75% damage, except channelled skills like Cyclone: 126% per attack in total. Stacks with support gem repeats; the smaller of the two deals 50% less damage.",
+        "name": "Way of the Blade"
+      }
+    ],
+    "totalChanges": 77,
+    "truncated": false
+  },
+  {
+    "schema": "patch-data-v1",
+    "source": "official-game-archive",
+    "from": {
+      "build": 104,
+      "url": "https://api.playbrokenoath.com/v1/static/b104/game_data/",
+      "hotfix": null
+    },
+    "to": {
+      "build": 105,
+      "url": "https://api.playbrokenoath.com/v1/static/b105/game_data/",
+      "hotfix": null
+    },
+    "granularity": "archive-endpoints",
+    "changes": [
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "drain_life",
+        "field": "Description",
+        "before": "Hold to channel a beam onto the enemy under the cursor and rot it. The beam forks to 3 more enemies and heals you and your minions.",
+        "after": "Hold to channel a beam onto the enemy under the cursor and rot it. The beam forks to 3 more enemies, leeches 25% of its damage as life and heals your minions for 10% of one hit.",
+        "name": "Drain Life"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "earthshatter",
+        "field": "EffectivenessLate",
+        "before": 46.7153,
+        "after": 60.7299,
+        "name": "Earthshatter"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "flame_dash",
+        "field": "Description",
+        "before": "Teleport toward the cursor, leaving a burning path. You cannot be hit for the first 0.25 seconds.",
+        "after": "Teleport toward the cursor, leaving a burning path. You cannot be hit for the first 0.25 seconds (less if you dash again before its base cooldown ends).",
+        "name": "Flame Dash"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "herald_of_storms",
+        "field": "Description",
+        "before": "Swear it: your hits deal extra Lightning damage and kills arc to enemies nearby. Break it for a burst.",
+        "after": "Swear it: your hits deal extra Lightning damage and kills arc to the 3 nearest enemies (arcs are not Chains). Break it for a burst.",
+        "name": "Herald of Storms"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "iaido_thrust",
+        "field": "Description",
+        "before": "Dash through enemies toward the cursor, cutting and marking them. Sheathe bursts the marks. You cannot be hit for the first 0.2 seconds.",
+        "after": "Dash through enemies toward the cursor, cutting and marking them. Sheathe bursts the marks. You cannot be hit for the first 0.2 seconds (less if you dash again before its base cooldown ends).",
+        "name": "Iaido Thrust"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "iaido_thrust",
+        "field": "EffectivenessLate",
+        "before": 20.71,
+        "after": 24.852,
+        "name": "Iaido Thrust"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "jarls_roar",
+        "field": "Description",
+        "before": "A war cry that makes nearby enemies turn on you. You gain Resolve for each enemy it reaches: less physical damage taken and more elemental resistance.",
+        "after": "A war cry that makes nearby enemies turn on you. You gain Resolve for each enemy it reaches: less physical damage taken and more elemental resistance. Your next 3 Slams within 10 s have 50% increased area and 2 more shockwave rows.",
+        "name": "Jarl's Roar"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "moonfall",
+        "field": "EffectivenessLate",
+        "before": 14.26,
+        "after": 17.825,
+        "name": "Moonfall"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "ns103_horn_of_jarls",
+        "field": "Description",
+        "before": "Plant a war horn that calls nearby enemies onto it. While you stand near it you gain Resolve for each enemy it reached.",
+        "after": "Plant a war horn that calls nearby enemies onto it. While you stand near it you gain Resolve for each enemy it reached. Your next 3 Slams within 10 s have 50% increased area and 2 more shockwave rows.",
+        "name": "Horn of the Jarls"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "orbiting_hammers",
+        "field": "EffectivenessLate",
+        "before": 8.3,
+        "after": 9.96,
+        "name": "Orbiting Hammers"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "shield_throw",
+        "field": "Description",
+        "before": "Hurl your shield at the enemy in front of you. It rings off the first enemy into the next, a little weaker at every leap.",
+        "after": "Hurl your shield at the enemy in front of you. It rings off the first enemy into the next, a little weaker at every leap. With a shield held, +1% damage per 5 armour, evasion and energy shield on it.",
+        "name": "Shield Throw"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "shield_throw",
+        "field": "EffectivenessLate",
+        "before": 27.8175,
+        "after": 44.508,
+        "name": "Shield Throw"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "split_shot",
+        "field": "EffectivenessLate",
+        "before": 33.9929,
+        "after": 44.1908,
+        "name": "Split Shot"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "summon_ballista",
+        "field": "EffectivenessLate",
+        "before": 7.54,
+        "after": 8.671,
+        "name": "Ballista"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "thousand_cuts",
+        "field": "EffectivenessLate",
+        "before": 7.8124,
+        "after": 10.1561,
+        "name": "Thousand Cuts"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "unholy_void",
+        "field": "EffectivenessLate",
+        "before": 39,
+        "after": 62.4,
+        "name": "Unholy Void"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "vampire_dash",
+        "field": "Description",
+        "before": "Turn to mist and bats and reform toward the cursor, rotting the path. You cannot be hit for the first 0.25 seconds.",
+        "after": "Turn to mist and bats and reform toward the cursor, rotting the path. You cannot be hit for the first 0.25 seconds (less if you dash again before its base cooldown ends).",
+        "name": "Vampire Dash"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "venom_spark",
+        "field": "EffectivenessLate",
+        "before": 3.399,
+        "after": 6.798,
+        "name": "Venom Spark"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "wayward_orb",
+        "field": "EffectivenessLate",
+        "before": 21.384,
+        "after": 23.522,
+        "name": "Wayward Orb"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "wind_vault",
+        "field": "Description",
+        "before": "Vault on a gust of wind, shoving nearby enemies away on landing and loosing three arrows at the nearest. You cannot be hit for the first 0.25 seconds.",
+        "after": "Vault on a gust of wind, shoving nearby enemies away on landing and loosing three arrows at the nearest. You cannot be hit for the first 0.25 seconds (less if you dash again before its base cooldown ends).",
+        "name": "Wind Vault"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "zap",
+        "field": "EffectivenessLate",
+        "before": 5.0809,
+        "after": 6.8592,
+        "name": "Zap"
+      },
+      {
+        "table": "skills",
+        "file": "late2.json",
+        "id": "storm_brand",
+        "field": "From",
+        "before": 18,
+        "after": 17,
+        "name": "Storm Spark"
+      },
+      {
+        "table": "skills",
+        "file": "late2.json",
+        "id": "storm_brand",
+        "field": "Mult",
+        "before": 1.428,
+        "after": 1.75,
+        "name": "Storm Spark"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "arrow_totem",
+        "field": "Description",
+        "before": "Firing places a totem (lasts 8 s; up to 2 Ballistas and Arrow Totems at once, +1 for each other totem skill you have out, plus your +maximum Totem lines) that shoots the bow skill at the nearest enemy every 0.8 s, faster with your attack speed, instead of you. 50% less damage. Arrow-firing bow skills only. Works with Multiple Totems.",
+        "after": "Firing places a totem (8 s; up to 2 Ballistas and Arrow Totems, +1 per other totem skill you have out, plus your +maximum Totem lines) that shoots the bow skill at the nearest enemy every 0.8 s, faster with attack speed, instead of you. 50% less damage. Arrow-firing bow skills only; works with Multiple Totems.",
+        "name": "Arrow Totem"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "brutality",
+        "field": "Description",
+        "before": "22% more physical damage and 125% increased Physical Attack damage (minions: 10% increased physical damage). Deals no elemental damage: damage that would convert to an element stays Physical. Heralds of Embers, Rime and Storms add nothing; Herald of Rot still works.",
+        "after": "22% more physical damage and 125% increased Physical Attack damage (minions: 10% increased physical damage). Nothing converts to an element: it stays Physical. Heralds of Embers, Rime and Storms add nothing; Herald of Rot still works.",
+        "name": "Brutality"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "cast_on_crit",
+        "field": "Description",
+        "before": "Link a spell: it casts when this skill crits. Link nothing: a spell casts itself when another skill crits (once per 0.3 s), an attack strikes again (once per 0.75 s, 44% less damage in all; Cyclone hits all around). Your own hits fire Cast on Crit at most once per 0.15 s; a triggered spell's crits fire its own Cast on Crit, so one hit can chain several skills, each once. Triggered skills must be on your skill bar, pay full mana and never spend your last 20% of mana. On a totem or Ballista: its linked spell only, once per second. Traps on the linked spell are ignored.",
+        "after": "Link a spell: it casts when this skill crits. Link nothing: a spell casts itself when another skill crits (once per 0.3 s). An attack with nothing linked strikes again by itself (once per 0.75 s) for 44% less damage; spells pay no such cut. Your own hits fire this at most once per 0.15 s; a triggered spell's crits fire its own Cast on Crit, so one hit can chain several skills, each once. Triggered skills must be on your bar, pay full mana and never spend your last 20%. On a Totem or Ballista: the linked spell only, once per second.",
+        "name": "Cast on Crit"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "channel_conduit",
+        "field": "Mods[ConduitInterval,Flat].Value",
+        "before": 0.5,
+        "after": 0.4,
+        "name": "Channel Conduit"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "channel_conduit",
+        "field": "Description",
+        "before": "While you channel, the linked spell casts at the nearest enemy every 0.5 s for half its mana cost. 30% more channelling cost. The spell must be on your skill bar.",
+        "after": "While you channel, the linked spell casts at the nearest enemy every 0.4 s for half its mana cost. 30% more channelling cost. The spell must be on your skill bar.",
+        "name": "Channel Conduit"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "fork",
+        "field": "Description",
+        "before": "Projectiles fork in two on hitting an enemy, each dealing 70% of the hit. A piercing projectile forks once its pierce runs out. Shuriken Fan, melee waves and Ballista bolts fork at their first enemy.",
+        "after": "Projectiles fork in two on hitting an enemy, each dealing 70% of the hit. A piercing projectile forks once its pierce runs out. Shuriken Fan, melee waves and Ballista bolts fork at their first enemy. A Slam's shockwave forks there into two fault lines.",
+        "name": "Fork"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "pierce",
+        "field": "Description",
+        "before": "Projectiles pierce 2 additional targets. 10% less damage.",
+        "after": "Projectiles pierce 2 additional targets. A Slam's shockwave runs 2 rows further. 10% less damage.",
+        "name": "Pierce"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "skyfall",
+        "field": "Description",
+        "before": "Drops the skill onto its target from above. Hits each enemy once per use; extra projectiles merge into one bigger strike. Uses Skyfall damage bonuses, not Projectile ones. 10% less damage. For Projectile, Chain, Spark and Nova spells, projectile attacks, Earthshatter and Ballista volleys; not Crescent Slash, Orbiting Hammers, Living Orb or Winter Orb.",
+        "after": "Drops the skill onto its target from above, hitting each enemy once per use; extra projectiles merge into one bigger strike. Uses Skyfall damage bonuses, not Projectile ones. 10% less damage. For Projectile, Chain, Spark and Nova spells, projectile attacks, Earthshatter and Ballista volleys.",
+        "name": "Skyfall"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "totem_support",
+        "field": "Description",
+        "before": "Casting places a totem (8 s; up to 4 spell totems at once, +1 for each other totem skill you have out, plus your +maximum Totem lines) that casts the spell at the nearest enemy every 0.8 s, faster with your cast speed. 35% less damage. Only for Projectile, Chain, Nova and Skyfall spells, not Sparks, Orbiting Hammers, Living Orb or Winter Orb. Spell Echo echoes the totem's casts at 20% less damage each. A Totem's Judgement strikes for 60% of your own cast.",
+        "after": "Casting places a totem (8 s; up to 4 spell totems, +1 per other totem skill you have out, plus your +maximum Totem lines) that casts the spell at the nearest enemy every 0.8 s, faster with cast speed. 35% less damage. Only for Projectile, Chain, Nova and Skyfall spells; not Sparks, Orbiting Hammers, Living Orb or Winter Orb. Spell Echo echoes its casts at 20% less damage each. A Totem's Judgement strikes for 60% of your own cast.",
+        "name": "Spell Totem"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "trap_support",
+        "field": "Description",
+        "before": "Throws the skill as a trap (max 3 total, 16 s each) that goes off when an enemy comes within 4 m and re-arms after about 1 s; a Projectile skill's trap shoots from where it lies at enemies within 8 m. 12% more Trap damage, 25% increased damage. Each strike is its own hit at 35% less damage, the first at 40% more. A Ballista springs up where its trap goes off and stands 8 s. With a Totem gem: no trap, only the 25% increased. Works with Ember Spark, Rime Spark and Venom Spark; not Storm Spark, Crescent Slash, Orbiting Hammers, Living Orb or Winter Orb.",
+        "after": "Throws the skill as a trap (max 3, 16 s each) that goes off when an enemy comes within 4 m and re-arms after about 1 s; a Projectile trap shoots from where it lies at enemies within 8 m. 12% more Trap damage, 25% increased damage. Each strike is its own hit at 35% less damage, the first at 40% more. A Ballista springs up where its trap goes off for 8 s. With a Totem gem: no trap, only the 25% increased. Not for Storm Spark, Crescent Slash, Orbiting Hammers, Living Orb or Winter Orb.",
+        "name": "Trap"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "ancestral_host",
+        "field": "Text",
+        "before": "+2 to the maximum number of Ballistas and Totems, for each skill and in total. They have 40% increased Life.",
+        "after": "+2 to the maximum number of Ballistas and Totems. They have 40% increased Life.",
+        "name": "Ancestral Host"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "oath_of_a_thousand_cuts",
+        "field": "Text",
+        "before": "+30% chance to cause Bleeding with Physical hits, 30% increased Bleeding damage and +30% to Damage over Time Multiplier. Melee and Orbit skills deal 2% more damage per 10% increased Attack Speed (adds with similar bonuses).",
+        "after": "+30% chance to Bleed with Physical hits, 30% increased Bleeding damage, +30% Damage over Time Multiplier. Melee and Orbit skills deal 2% more damage per 10% increased Attack Speed (adds with similar).",
+        "name": "Oath of a Thousand Cuts"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "oath_of_the_living_storm",
+        "field": "Mods[ShockStacks,Flat].Value",
+        "before": 2,
+        "after": 1,
+        "name": "Oath of the Living Storm"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "oath_of_the_living_storm",
+        "field": "Text",
+        "before": "Enemies can carry 2 more Shocks (3 total). Shocked enemies that die have a 75% chance to spread their Shock within 4.5 metres. +35% chance to Shock.",
+        "after": "Enemies can carry 1 more Shock (2 total). Shocked enemies that die have a 75% chance to spread their Shock within 4.5 metres. +35% chance to Shock.",
+        "name": "Oath of the Living Storm"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "oath_of_the_rolling_thunder",
+        "field": "Mods[ShockStacks,Flat].Value",
+        "before": 2,
+        "after": 1,
+        "name": "Oath of the Rolling Thunder"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "oath_of_the_rolling_thunder",
+        "field": "Text",
+        "before": "Enemies can carry 2 more Shocks (3 total). Shocked enemies that die have a 75% chance to spread their Shock within 4.5 metres. +35% chance to Shock.",
+        "after": "Enemies can carry 1 more Shock (2 total). Shocked enemies that die have a 75% chance to spread their Shock within 4.5 metres. +35% chance to Shock.",
+        "name": "Oath of the Rolling Thunder"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "r113_conv_lightning_n0",
+        "field": "Text",
+        "before": "Converted damage uses your Physical and Lightning bonuses. Skills dealing mostly Lightning count as Lightning skills, but not for +Level of Lightning Skill Gems. Skills with Brutality are not converted.",
+        "after": "Converted damage uses your Physical and Lightning bonuses. Mostly-Lightning skills count as Lightning skills, but not for +Level of Lightning Skill Gems. Skills with Brutality are not converted.",
+        "name": "Storm Tempered"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "r60_more_ranger_n1",
+        "field": "Mods[Damage,Inc,Attack,Projectile].Value",
+        "before": 12,
+        "after": 8,
+        "name": "Held Breath"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "rotting_gospel",
+        "field": "Text",
+        "before": "Every fourth Poison Spell hit bursts for 40% of the hit as Poison damage within 2.5 metres. Poison Spells deal 6% more and 20% increased Damage. 15% increased Effect of your Curses. Your Channelling skills get a free Channel Conduit support.",
+        "after": "Every 4th Poison Spell hit bursts for 40% of it as Poison damage in 2.5 m. Poison Spells deal 6% more, 20% increased damage. 15% increased Curse effect. Channelling skills get a free Channel Conduit.",
+        "name": "Rotting Gospel"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "thousand_hands",
+        "field": "Text",
+        "before": "15% more Attack Speed while Dual Wielding, and 15% more Unarmed or with Fists or Claws. 0.6% of Melee damage Leeched as Life. Every eighth Melee hit also hits enemies within 2 metres for 40% of its damage.",
+        "after": "15% more Attack Speed while Dual Wielding, Unarmed or with Fists or Claws. 0.6% of Melee damage Leeched as Life. Every eighth Melee hit also hits enemies within 2 metres for 40% of its damage.",
+        "name": "Thousand Hands"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "unbroken_wall",
+        "field": "Text",
+        "before": "With a Shield: +10% Chance to Block, 12% more and 25% increased Attack damage. When you Block, your shield hits enemies within 2 metres for 60% of your best hit in the last 4 seconds as Physical damage, once a second.",
+        "after": "With a Shield: +10% Chance to Block, 12% more and 25% increased Attack damage. When you Block, your shield hits enemies within 2 m for 60% of your best recent hit as Physical damage, once a second.",
+        "name": "Unbroken Wall"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "way_of_the_blade",
+        "field": "Mods[Damage,More,Attack].Value",
+        "before": -28,
+        "after": -19,
+        "name": "Way of the Blade"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "way_of_the_blade",
+        "field": "Text",
+        "before": "Melee attacks hit again once at 75% damage, except channelled skills like Cyclone: 126% per attack in total. Stacks with support gem repeats; the smaller of the two deals 50% less damage.",
+        "after": "Melee attacks hit again once at 75% damage, except channelled skills like Cyclone: 142% per attack in total. Stacks with support gem repeats; the smaller of the two deals 50% less damage.",
+        "name": "Way of the Blade"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "wind_and_steel_oath",
+        "field": "Text",
+        "before": "Free Afterimage on Melee attacks: they repeat once, 20% less damage (not Iaido Thrust, Holy Charge, Shield Charge, Leap Slam, Moonfall or Cyclone). Free Fork on Bow attacks. 20% increased Attack Speed.",
+        "after": "Melee attacks repeat once for 20% less damage (not Iaido Thrust, Holy Charge, Shield Charge, Leap Slam, Moonfall or Cyclone). Bow attacks get a free Fork. 20% increased Attack Speed.",
+        "name": "Oath of Wind and Steel"
+      }
+    ],
+    "totalChanges": 47,
+    "truncated": false
+  },
+  {
+    "schema": "patch-data-v1",
+    "source": "official-game-archive",
+    "from": {
+      "build": 105,
+      "url": "https://api.playbrokenoath.com/v1/static/b105/game_data/",
+      "hotfix": null
+    },
+    "to": {
+      "build": 106,
+      "url": "https://api.playbrokenoath.com/v1/static/b106/game_data/",
+      "hotfix": null
+    },
+    "granularity": "archive-endpoints",
+    "changes": [
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "arc",
+        "field": "EffectivenessLate",
+        "before": 4.2814,
+        "after": 3.2111,
+        "name": "Chain Lightning"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "holy_charge",
+        "field": "Effectiveness",
+        "before": 1.18,
+        "after": 3.2,
+        "name": "Holy Charge"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "holy_charge",
+        "field": "EffectivenessLate",
+        "before": 1.0771,
+        "after": 18.28,
+        "name": "Holy Charge"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "holy_charge",
+        "field": "EffectivenessLateFrom",
+        "before": 16,
+        "after": 1,
+        "name": "Holy Charge"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "shield_charge",
+        "field": "EffectivenessLate",
+        "before": 6.496,
+        "after": 9.4192,
+        "name": "Shield Charge"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "unholy_void",
+        "field": "EffectivenessLate",
+        "before": 62.4,
+        "after": 71.76,
+        "name": "Unholy Void"
+      },
+      {
+        "table": "skills",
+        "file": "late2.json",
+        "id": "shield_charge",
+        "field": "From",
+        "before": 8,
+        "after": 9,
+        "name": "Shield Charge"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "conjured_pair",
+        "field": "Description",
+        "before": "The linked Orb skill keeps one more orb at a time (Winter Orb: two orbs by your shoulders, both formed by one cast), each dealing 25% less damage.",
+        "after": "The linked Orb skill keeps one more orb at a time (Winter Orb: two orbs by your shoulders, both formed by one cast).",
+        "name": "Conjured Pair"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "entropic_focus",
+        "field": "Description",
+        "before": "Entropy this skill lays implodes for 8% more damage.",
+        "after": "Another 6% of the hit becomes Entropy on the enemy instead of striking, and this skill's Entropy implodes for 8% more damage.",
+        "name": "Entropic Focus"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "gathering_dark",
+        "field": "Mods[EntropyDelay,Flat].Value",
+        "before": -3,
+        "after": -1.5,
+        "name": "Gathering Dark"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "gathering_dark",
+        "field": "Description",
+        "before": "Entropy from this skill implodes after 6 s instead of 3, for 14% more damage. Sheathe, Iaido Thrust and Grave Debt still implode it early.",
+        "after": "Entropy from this skill implodes after 4.5 s instead of 3, for 14% more damage. Sheathe, Iaido Thrust and Grave Debt still implode it early.",
+        "name": "Gathering Dark"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "kindling_support",
+        "field": "Description",
+        "before": "Spells only. Each kill with this spell grants 1 Kindling stack for 5 s, up to 50. Each stack: 0.5% increased spell damage and 0.2% increased cast speed.",
+        "after": "Spells only. Each kill with this spell grants 1 Kindling stack for 5 s, up to 50. Each stack: 1.5% increased spell damage and 0.4% increased cast speed.",
+        "name": "Kindling"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "rimewake",
+        "field": "Mods[Trigger,Trigger,Element=Cold,Movement,Nova,Pct=,Radius=,SkillUse].Tags.Pct",
+        "before": 25,
+        "after": 100,
+        "name": "Rimewake"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "rimewake",
+        "field": "Description",
+        "before": "The linked Movement skill ends in a frost burst: enemies within 3 m of the target take 25% of the hit as Cold damage. Its Chill has 20% increased effect.",
+        "after": "The linked Movement skill ends in a frost burst: enemies within 3 m of the target take 100% of the hit as Cold damage. Its Chill has 20% increased effect.",
+        "name": "Rimewake"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "whirling_host",
+        "field": "Description",
+        "before": "Each cast of the Orbit skill adds one more blade or hammer, and the ring holds one more (Blade Vortex 9; Orbiting Hammers one more than a cast brings). Each deals 8% less damage.",
+        "after": "Each cast of the Orbit skill adds one more blade or hammer, and the ring holds one more (Blade Vortex 9; Orbiting Hammers one more than a cast brings).",
+        "name": "Whirling Host"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "guardian_n0",
+        "field": "Mods[HolyElementalMore,Flat].Value",
+        "before": 95,
+        "after": 30,
+        "name": "Consecrated Guardian"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "lord_of_the_dead",
+        "field": "Text",
+        "before": "15% increased Minion Speed. Your minions' hits Maim.",
+        "after": "+1 to the maximum number of each kind of minion. 15% increased Minion Speed. Your minions' hits Maim.",
+        "name": "Marrow Lord"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "plague_quiver_n0",
+        "field": "Mods[MinionDamage,Inc].Value",
+        "before": 36,
+        "after": 28,
+        "name": "Barrow Archers"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "r113_persona_necr_tithe",
+        "field": "Text",
+        "before": "With a Scythe, your Minion skills have 25% increased Reservation Efficiency.",
+        "after": "With a Scythe, your Minions have 10% increased Attack and Cast Speed.",
+        "name": "Reaper's Tithe"
+      },
+      {
+        "table": "oath_masteries",
+        "file": "oath_masteries.json",
+        "id": "oath_light_yoke",
+        "field": "Text",
+        "before": "Your minions have 15% increased mana Reservation Efficiency",
+        "after": "Your Minions have 8% increased Movement Speed",
+        "name": "Oath of the Light Yoke"
+      }
+    ],
+    "totalChanges": 20,
+    "truncated": false
+  },
+  {
+    "schema": "patch-data-v1",
+    "source": "official-game-archive",
+    "from": {
+      "build": 106,
+      "url": "https://api.playbrokenoath.com/v1/static/b106/game_data/",
+      "hotfix": null
+    },
+    "to": {
+      "build": 107,
+      "url": "https://api.playbrokenoath.com/v1/static/b107/game_data/",
+      "hotfix": null
+    },
+    "granularity": "archive-endpoints",
+    "changes": [
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "arrow_rain",
+        "field": "Effectiveness",
+        "before": 3.2148,
+        "after": 12.8592,
+        "name": "Rain of Arrows"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "arrow_rain",
+        "field": "EffectivenessEarly",
+        "before": 1.39,
+        "after": 1,
+        "name": "Rain of Arrows"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "arrow_rain",
+        "field": "EffectivenessEarlyHold",
+        "before": 10,
+        "after": 5,
+        "name": "Rain of Arrows"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "arrow_rain",
+        "field": "EffectivenessEarlyFull",
+        "before": 14,
+        "after": 20,
+        "name": "Rain of Arrows"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "blade_vortex",
+        "field": "Effectiveness",
+        "before": 3.45,
+        "after": 13.8,
+        "name": "Blade Vortex"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "blade_vortex",
+        "field": "EffectivenessEarly",
+        "before": 1.5,
+        "after": 1,
+        "name": "Blade Vortex"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "blade_vortex",
+        "field": "EffectivenessEarlyHold",
+        "before": 12,
+        "after": 5,
+        "name": "Blade Vortex"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "blade_vortex",
+        "field": "EffectivenessEarlyFull",
+        "before": 14,
+        "after": 20,
+        "name": "Blade Vortex"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "earthshatter",
+        "field": "Effectiveness",
+        "before": 16.5833,
+        "after": 49.7499,
+        "name": "Earthshatter"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "earthshatter",
+        "field": "EffectivenessEarly",
+        "before": 1.8,
+        "after": 1,
+        "name": "Earthshatter"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "earthshatter",
+        "field": "EffectivenessEarlyFull",
+        "before": 15,
+        "after": 20,
+        "name": "Earthshatter"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "hallowed_slam",
+        "field": "EffectivenessEarly",
+        "before": 1.12,
+        "after": 1.25,
+        "name": "Hallowed Slam"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "hallowed_slam",
+        "field": "EffectivenessEarlyHold",
+        "before": 10,
+        "after": 5,
+        "name": "Hallowed Slam"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "hallowed_slam",
+        "field": "EffectivenessEarlyFull",
+        "before": 14,
+        "after": 20,
+        "name": "Hallowed Slam"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "hammer_blow",
+        "field": "Effectiveness",
+        "before": 1,
+        "after": 2.5,
+        "name": "Hammer Blow"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "hoarfrost_volley",
+        "field": "Effectiveness",
+        "before": 6.4625,
+        "after": 16.1562,
+        "name": "Hoarfrost Volley"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "hoarfrost_volley",
+        "field": "EffectivenessEarly",
+        "before": 1.6,
+        "after": 1.25,
+        "name": "Hoarfrost Volley"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "hoarfrost_volley",
+        "field": "EffectivenessEarlyHold",
+        "before": 9,
+        "after": 5,
+        "name": "Hoarfrost Volley"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "hoarfrost_volley",
+        "field": "EffectivenessEarlyFull",
+        "before": 17,
+        "after": 20,
+        "name": "Hoarfrost Volley"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "iaido_thrust",
+        "field": "Effectiveness",
+        "before": 4.3783,
+        "after": 13.1349,
+        "name": "Iaido Thrust"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "iaido_thrust",
+        "field": "EffectivenessEarly",
+        "before": 1.3,
+        "after": 1.25,
+        "name": "Iaido Thrust"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "iaido_thrust",
+        "field": "EffectivenessEarlyHold",
+        "before": 8,
+        "after": 5,
+        "name": "Iaido Thrust"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "iaido_thrust",
+        "field": "EffectivenessEarlyFull",
+        "before": 19,
+        "after": 20,
+        "name": "Iaido Thrust"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "jarls_roar",
+        "field": "Description",
+        "before": "A war cry that makes nearby enemies turn on you. You gain Resolve for each enemy it reaches: less physical damage taken and more elemental resistance. Your next 3 Slams within 10 s have 50% increased area and 2 more shockwave rows.",
+        "after": "A war cry. You gain Resolve for each nearby enemy it reaches: less physical damage taken and more elemental resistance. Your next 3 Slams within 10 s have 50% increased area and 2 more shockwave rows. Movement skills do not use them.",
+        "name": "Jarl's Roar"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "judgement",
+        "field": "EffectivenessEarly",
+        "before": 3.58,
+        "after": 4.25,
+        "name": "Judgement"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "judgement",
+        "field": "EffectivenessEarlyHold",
+        "before": 4,
+        "after": 5,
+        "name": "Judgement"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "judgement",
+        "field": "EffectivenessEarlyFull",
+        "before": 10,
+        "after": 14,
+        "name": "Judgement"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "leap_slam",
+        "field": "Effectiveness",
+        "before": 3.6225,
+        "after": 14.49,
+        "name": "Leap Slam"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "leap_slam",
+        "field": "EffectivenessEarly",
+        "before": 1.8,
+        "after": 1.25,
+        "name": "Leap Slam"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "leap_slam",
+        "field": "EffectivenessEarlyHold",
+        "before": 6,
+        "after": 5,
+        "name": "Leap Slam"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "leap_slam",
+        "field": "EffectivenessEarlyFull",
+        "before": 14,
+        "after": 20,
+        "name": "Leap Slam"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "moonfall",
+        "field": "Effectiveness",
+        "before": 4.42,
+        "after": 6.63,
+        "name": "Moonfall"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "ns103_horn_of_jarls",
+        "field": "Description",
+        "before": "Plant a war horn that calls nearby enemies onto it. While you stand near it you gain Resolve for each enemy it reached. Your next 3 Slams within 10 s have 50% increased area and 2 more shockwave rows.",
+        "after": "Plant a war horn that calls nearby enemies onto it. While you stand near it you gain Resolve for each enemy it reached. Your next 3 Slams within 10 s have 50% increased area and 2 more shockwave rows. Movement skills do not use them.",
+        "name": "Horn of the Jarls"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "orbiting_hammers",
+        "field": "EffectivenessEarly",
+        "before": 1.3,
+        "after": 1.75,
+        "name": "Orbiting Hammers"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "orbiting_hammers",
+        "field": "EffectivenessEarlyHold",
+        "before": 14,
+        "after": 5,
+        "name": "Orbiting Hammers"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "pyre_of_faith",
+        "field": "EffectivenessEarly",
+        "before": 1,
+        "after": 1.5,
+        "name": "Pyre of Faith"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "pyre_of_faith",
+        "field": "EffectivenessEarlyHold",
+        "before": 17,
+        "after": 5,
+        "name": "Pyre of Faith"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "pyre_of_faith",
+        "field": "EffectivenessEarlyFull",
+        "before": 22,
+        "after": 20,
+        "name": "Pyre of Faith"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "quick_shot",
+        "field": "Effectiveness",
+        "before": 1,
+        "after": 4,
+        "name": "Quick Shot"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "reap",
+        "field": "Effectiveness",
+        "before": 2.5,
+        "after": 5,
+        "name": "Reap"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "shuriken_fan",
+        "field": "Effectiveness",
+        "before": 39.5003,
+        "after": 59.2505,
+        "name": "Shuriken Fan"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "shuriken_fan",
+        "field": "EffectivenessEarly",
+        "before": 1.15,
+        "after": 1,
+        "name": "Shuriken Fan"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "shuriken_fan",
+        "field": "EffectivenessEarlyHold",
+        "before": 10,
+        "after": 5,
+        "name": "Shuriken Fan"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "shuriken_fan",
+        "field": "EffectivenessEarlyFull",
+        "before": 16,
+        "after": 20,
+        "name": "Shuriken Fan"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "slash",
+        "field": "Effectiveness",
+        "before": 0.7,
+        "after": 2.1,
+        "name": "Slash"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "split_shot",
+        "field": "Effectiveness",
+        "before": 11.4637,
+        "after": 28.6593,
+        "name": "Split Shot"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "split_shot",
+        "field": "EffectivenessEarly",
+        "before": 2,
+        "after": 1.5,
+        "name": "Split Shot"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "split_shot",
+        "field": "EffectivenessEarlyHold",
+        "before": 6,
+        "after": 5,
+        "name": "Split Shot"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "split_shot",
+        "field": "EffectivenessEarlyFull",
+        "before": 14,
+        "after": 20,
+        "name": "Split Shot"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "strike",
+        "field": "Effectiveness",
+        "before": 1.89,
+        "after": 7.56,
+        "name": "Cleave"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "summon_ballista",
+        "field": "Effectiveness",
+        "before": 3.2569,
+        "after": 6.5138,
+        "name": "Ballista"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "summon_ballista",
+        "field": "EffectivenessEarly",
+        "before": 1.5,
+        "after": 1.25,
+        "name": "Ballista"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "summon_ballista",
+        "field": "EffectivenessEarlyHold",
+        "before": 10,
+        "after": 5,
+        "name": "Ballista"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "summon_ballista",
+        "field": "EffectivenessEarlyFull",
+        "before": 15,
+        "after": 20,
+        "name": "Ballista"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "thousand_cuts",
+        "field": "Effectiveness",
+        "before": 1.7738,
+        "after": 5.3214,
+        "name": "Thousand Cuts"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "thousand_cuts",
+        "field": "EffectivenessEarly",
+        "before": 1.6,
+        "after": 1.5,
+        "name": "Thousand Cuts"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "thousand_cuts",
+        "field": "EffectivenessEarlyHold",
+        "before": 10,
+        "after": 5,
+        "name": "Thousand Cuts"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "thousand_cuts",
+        "field": "EffectivenessEarlyFull",
+        "before": 14,
+        "after": 20,
+        "name": "Thousand Cuts"
+      }
+    ],
+    "totalChanges": 58,
+    "truncated": false
+  },
+  {
+    "schema": "patch-data-v1",
+    "source": "official-game-archive",
+    "from": {
+      "build": 107,
+      "url": "https://api.playbrokenoath.com/v1/static/b107/game_data/",
+      "hotfix": null
+    },
+    "to": {
+      "build": 108,
+      "url": "https://api.playbrokenoath.com/v1/static/b108/game_data/",
+      "hotfix": null
+    },
+    "granularity": "archive-endpoints",
+    "changes": [
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "holy_charge",
+        "field": "Description",
+        "before": "Charge behind your shield and stun the first enemy in your path. The ground where you stop glows with holy light for 2 seconds: enemies on it take 35% of the hit twice a second and are slowed 15%. You regenerate 2% life a second on it.",
+        "after": "Charge behind your shield and stun the first enemy in your path. The ground where you stop glows with holy light for 2 seconds: enemies on it take 35% of the hit twice a second and are slowed 15%. You regenerate 2% life a second on it. Each Block gives a Bulwark charge for 4 seconds (2 with Consecrated Bulwark). Holy Charge spends them all for 4% more damage per charge.",
+        "name": "Holy Charge"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "unholy_void",
+        "field": "EffectivenessLate",
+        "before": 71.76,
+        "after": 102.617,
+        "name": "Unholy Void"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "venom_spark",
+        "field": "EffectivenessLate",
+        "before": 6.798,
+        "after": 11.217,
+        "name": "Venom Spark"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "wheeling_axe",
+        "field": "EffectivenessLate",
+        "before": 8.855,
+        "after": 12.663,
+        "name": "Wheeling Axe"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "hunters_mark_support",
+        "field": "Description",
+        "before": "For Bow, Projectile and minion skills. Each hit adds a Hunter's Mark: 1.7% more damage taken, up to 10 Marks. At full Marks, hits from skills without this support deal 15% more. Minions: half strength.",
+        "after": "For Bow, Projectile and minion skills. Each hit adds a Hunter's Mark: 1.7% more damage taken, up to 10 Marks. At full Marks, hits from skills without this support deal 15% more. Minions and triggered hits: half strength.",
+        "name": "Hunter's Mark"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "key86_stone_and_bone",
+        "field": "Mods[Feed85_MinionCount,Flat,Totem].Value",
+        "before": 1.12,
+        "after": 2,
+        "name": "Covenant of Stone and Bone"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "key86_stone_and_bone",
+        "field": "Mods[Feed85_TotemCount,Flat,Minion].Value",
+        "before": 3.75,
+        "after": 4,
+        "name": "Covenant of Stone and Bone"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "might_ranger_str",
+        "field": "Mods[Str,Flat].Value",
+        "before": 30,
+        "after": 20,
+        "name": "Bowyer's Back"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "might_warrior_dex",
+        "field": "Mods[Dex,Flat].Value",
+        "before": 20,
+        "after": 10,
+        "name": "Duelist's Eye"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "mirrorblade_c0",
+        "field": "Mods[SpeedMore,Flat,Orbit].Value",
+        "before": 2,
+        "after": 1,
+        "name": "Steel Breath"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "oath_of_a_thousand_cuts",
+        "field": "Mods[SpeedMore,Flat,Orbit].Value",
+        "before": 2,
+        "after": 1,
+        "name": "Oath of a Thousand Cuts"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "oath_of_a_thousand_cuts",
+        "field": "Text",
+        "before": "+30% chance to Bleed with Physical hits, 30% increased Bleeding damage, +30% Damage over Time Multiplier. Melee and Orbit skills deal 2% more damage per 10% increased Attack Speed (adds with similar).",
+        "after": "+30% chance to Bleed with Physical hits, 30% increased Bleeding damage, +30% Damage over Time Multiplier. Melee skills deal 2% more damage per 10% increased Attack Speed, Orbit skills 1% (adds with similar).",
+        "name": "Oath of a Thousand Cuts"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "r113_storm_samu_n0",
+        "field": "Text",
+        "before": "",
+        "after": "Converted damage uses your Physical and Cold bonuses. Skills dealing mostly Cold count as Cold skills, but not for +Level of Cold Skill Gems. Skills with Brutality are not converted.",
+        "name": "Frostforged Edge"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "r124_corpse_necr_n0",
+        "field": "Mods[Area,Inc,Corpse].Value",
+        "before": 25,
+        "after": 30,
+        "name": "Pyre Procession"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "souls_c1",
+        "field": "Mods[GolemLifeMore,Flat].Value",
+        "before": 0.65,
+        "after": 0.25,
+        "name": "Pyre Spark"
+      }
+    ],
+    "totalChanges": 15,
+    "truncated": false
+  },
+  {
+    "schema": "patch-data-v1",
+    "source": "official-game-archive",
+    "from": {
+      "build": 108,
+      "url": "https://api.playbrokenoath.com/v1/static/b108/game_data/",
+      "hotfix": null
+    },
+    "to": {
+      "build": 109,
+      "url": "https://api.playbrokenoath.com/v1/static/b109/game_data/",
+      "hotfix": null
+    },
+    "granularity": "archive-endpoints",
+    "changes": [
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "lightning_arrow",
+        "field": "EffectivenessLate",
+        "before": 12.8,
+        "after": 18.0,
+        "name": "Lightning Arrow"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "summon_venom_golem",
+        "field": "Description",
+        "before": "Raise a venom golem that takes hits. Near it, foes take up to 7.5% more damage and hits on them gain up to +20% Poison chance. One Golem at a time (more with Legion of One or items); two of one kind lend one blessing.",
+        "after": "Raise a venom golem that takes hits. Near it, foes take up to 2% more damage and hits on them gain up to +20% Poison chance. One Golem at a time (more with Legion of One or items); two of one kind lend one blessing.",
+        "name": "Venom Golem"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "wheeling_axe",
+        "field": "EffectivenessLate",
+        "before": 12.663,
+        "after": 27.1,
+        "name": "Wheeling Axe"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "arrow_totem",
+        "field": "Description",
+        "before": "Firing places a totem (8 s; up to 2 Ballistas and Arrow Totems, +1 per other totem skill you have out, plus your +maximum Totem lines) that shoots the bow skill at the nearest enemy every 0.8 s, faster with attack speed, instead of you. 50% less damage. Arrow-firing bow skills only; works with Multiple Totems.",
+        "after": "Firing places a totem (8 s) that shoots the bow skill at the nearest enemy every 0.8 s instead of you, faster with attack speed. Up to 2 Ballistas and Arrow Totems, +1 per other totem skill out, plus your +maximum Totem lines. 50% less damage. Arrow-firing bow skills only; works with Multiple Totems.",
+        "name": "Arrow Totem"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "bloodlust_support",
+        "field": "Description",
+        "before": "Melee skills only. Each kill grants 1 Bloodlust stack (up to 50): 0.5% more melee damage, 0.2% increased melee attack speed and 0.1% increased movement speed. Stacks last 5 s. Minion kills grant it half the time. Its more damage adds together with your other engines into one more.",
+        "after": "Melee skills only. Each kill grants a Bloodlust stack for 5 s (up to 50): 0.5% more melee damage, 0.2% increased melee attack speed and 0.1% increased movement speed. Minion kills grant it half the time. Its more damage adds with your other engines into one more.",
+        "name": "Bloodlust"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "cast_on_crit",
+        "field": "Description",
+        "before": "Link a spell: it casts when this skill crits. Link nothing: a spell casts itself when another skill crits (once per 0.3 s). An attack with nothing linked strikes again by itself (once per 0.75 s) for 44% less damage; spells pay no such cut. Your own hits fire this at most once per 0.15 s; a triggered spell's crits fire its own Cast on Crit, so one hit can chain several skills, each once. Triggered skills must be on your bar, pay full mana and never spend your last 20%. On a Totem or Ballista: the linked spell only, once per second.",
+        "after": "Linked spell: casts when this skill crits. Nothing linked: a spell casts itself when another skill crits (once per 0.3 s), and an attack strikes again (once per 0.75 s) for 44% less damage; your hits fire it at most once per 0.15 s. A triggered spell's crits fire its own Cast on Crit, so one hit can chain several skills, each once. Triggered skills must be on your bar, pay full mana and never spend your last 20%. On a Totem or Ballista: the linked spell only, once per second.",
+        "name": "Cast on Crit"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "flame_support",
+        "field": "Description",
+        "before": "Converts 60% of Physical, Cold and Lightning damage to Fire (Poison 30%). Hits ignite. Converted damage still uses your Physical bonuses. Bleeding comes only from the Physical damage left. Brutality stops the conversion.",
+        "after": "Converts 60% of Physical, Cold and Lightning damage to Fire (Poison 30%). Hits ignite. Converted damage still uses your Physical bonuses; only the Physical left can Bleed. Brutality stops the conversion.",
+        "name": "Flame"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "fork",
+        "field": "Description",
+        "before": "Projectiles fork in two on hitting an enemy, each dealing 70% of the hit. A piercing projectile forks once its pierce runs out. Shuriken Fan, melee waves and Ballista bolts fork at their first enemy. A Slam's shockwave forks there into two fault lines.",
+        "after": "Projectiles fork in two on hitting an enemy, each dealing 70% of the hit; piercing ones fork when their pierce runs out. Shuriken Fan, melee waves and Ballista bolts fork at their first enemy, a Slam's shockwave into two fault lines.",
+        "name": "Fork"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "ice_support",
+        "field": "Description",
+        "before": "Converts 60% of Physical, Fire and Lightning damage to Cold (Poison 30%). Hits chill; chilled enemies you kill shatter. Converted damage still uses your Physical bonuses. Bleeding comes only from the Physical damage left. Brutality stops the conversion.",
+        "after": "Converts 60% of Physical, Fire and Lightning damage to Cold (Poison 30%). Hits chill; chilled enemies you kill shatter. Converted damage still uses your Physical bonuses; only the Physical left can Bleed. Brutality stops the conversion.",
+        "name": "Ice"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "kindled_remains",
+        "field": "Description",
+        "before": "Each pulse or hit bursts up to 3 fresh corpses within 2.5 m (4 a second at most). Each burst hits within 2 m as the skill's damage type for a share of the corpse's life (12.6% below Rupture Level 50, 25.2% at 50-99, 28.8% from 100). Scaled by the skill's increased and more damage. Cannot crit. With Pyre Burst on your bar, the last corpse in reach is left for it.",
+        "after": "Each pulse or hit bursts up to 3 fresh corpses within 2.5 m (4 a second at most). Each burst hits within 2 m as the skill's damage type for a share of the corpse's life: 12.6% below Rupture Level 50, 25.2% at 50-99, 28.8% from 100. Uses the skill's increased and more damage. Cannot crit. With Pyre Burst on your bar, the last corpse in reach is left for it.",
+        "name": "Kindled Remains"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "orbit",
+        "field": "Description",
+        "before": "Projectiles circle you for 1.5 s, then each flies at the nearest enemy. Spells gain +1 projectile. 40% less damage. Up to 24 circle at once. Repeat hits on one enemy from the same cast deal 95% less damage (attacks 97% less). Not for Orbiting Hammers or Winter Orb.",
+        "after": "Projectiles circle you for 1.5 s, then each flies at the nearest enemy. Spells gain +1 projectile. 40% less damage. Up to 24 circle at once. Repeat hits on one enemy from one cast deal 95% less damage (attacks 97% less). Not for Orbiting Hammers or Winter Orb.",
+        "name": "Orbit"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "skyfall",
+        "field": "Description",
+        "before": "Drops the skill onto its target from above, hitting each enemy once per use; extra projectiles merge into one bigger strike. Uses Skyfall damage bonuses, not Projectile ones. 10% less damage. For Projectile, Chain, Spark and Nova spells, projectile attacks, Earthshatter and Ballista volleys.",
+        "after": "Drops the skill on its target from above, hitting each enemy once per use; extra projectiles merge into one bigger strike. Uses Skyfall bonuses, not Projectile ones. 10% less damage. For Projectile, Chain, Spark and Nova spells, projectile attacks, Earthshatter and Ballista volleys.",
+        "name": "Skyfall"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "spreading_pyre",
+        "field": "Description",
+        "before": "The corpse burst leaps to the nearest fresh corpse up to 3 times, each at 70% of the last. Pyre Burst at gem level 20: 20%, 14%, 9.8%, 6.9% of the slain enemy's life, counted at Rupture Level 200 at most, Unique and Guardian enemies in full. Its kills leave corpses to leap to.",
+        "after": "The corpse burst leaps to the nearest fresh corpse up to 3 times, each at 70% of the last. Pyre Burst at gem level 20: 24%, 16.8%, 11.8%, 8.2% of the slain enemy's life, counted at Rupture Level 200 at most, Unique and Guardian enemies in full. Its kills leave corpses to leap to.",
+        "name": "Spreading Pyre"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "totem_support",
+        "field": "Description",
+        "before": "Casting places a totem (8 s; up to 4 spell totems, +1 per other totem skill you have out, plus your +maximum Totem lines) that casts the spell at the nearest enemy every 0.8 s, faster with cast speed. 35% less damage. Only for Projectile, Chain, Nova and Skyfall spells; not Sparks, Orbiting Hammers, Living Orb or Winter Orb. Spell Echo echoes its casts at 20% less damage each. A Totem's Judgement strikes for 60% of your own cast.",
+        "after": "Casting places a totem (8 s) that casts the spell at the nearest enemy every 0.8 s, faster with cast speed. Up to 4 spell totems, +1 per other totem skill out, plus your +maximum Totem lines. 35% less damage. Only for Projectile, Chain, Nova and Skyfall spells; not Sparks, Orbiting Hammers, Living Orb or Winter Orb. Spell Echo echoes its casts at 20% less damage each. A Totem's Judgement strikes for 60% of your own cast.",
+        "name": "Spell Totem"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "trap_support",
+        "field": "Description",
+        "before": "Throws the skill as a trap (max 3, 16 s each) that goes off when an enemy comes within 4 m and re-arms after about 1 s; a Projectile trap shoots from where it lies at enemies within 8 m. 12% more Trap damage, 25% increased damage. Each strike is its own hit at 35% less damage, the first at 40% more. A Ballista springs up where its trap goes off for 8 s. With a Totem gem: no trap, only the 25% increased. Not for Storm Spark, Crescent Slash, Orbiting Hammers, Living Orb or Winter Orb.",
+        "after": "Throws the skill as a trap (max 3, 16 s each) that goes off when an enemy comes within 4 m and re-arms after about 1 s. Projectile traps shoot at enemies within 8 m. 12% more Trap damage, 25% increased damage. Each strike is its own hit at 35% less damage, the first at 40% more. Ballistas spring up where their trap goes off, for 8 s. With a Totem gem: no trap, only the 25% increased. Not for Storm Spark, Crescent Slash, Orbiting Hammers, Living Orb or Winter Orb.",
+        "name": "Trap"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "venom_support",
+        "field": "Description",
+        "before": "30% of Physical, Fire, Cold and Lightning damage is converted to Poison. +25% chance to Poison. Poison hits ignore 15% of Poison resistance. Converted damage still uses your Physical bonuses. Bleeding comes only from the Physical damage left. Brutality stops the conversion.",
+        "after": "30% of Physical, Fire, Cold and Lightning damage is converted to Poison. +25% chance to Poison. Poison hits ignore 15% of Poison resistance. Converted damage still uses your Physical bonuses; only the Physical left can Bleed. Brutality stops the conversion.",
+        "name": "Venom"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "woebringer",
+        "field": "Description",
+        "before": "The linked Woe becomes an aura: it reserves 24% of your mana and lays the Woe on every enemy within 4.5 m, more with area size. Each linked Woe is its own aura, up to the Woes an enemy can carry (2 + extra Woes).",
+        "after": "The linked Woe becomes an aura that reserves 24% of your mana and lays it on every enemy within 4.5 m (more with area). Each linked Woe is its own aura, up to the Woes an enemy can carry (2 + extra Woes).",
+        "name": "Woebringer"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "zap_support",
+        "field": "Description",
+        "before": "Converts 60% of Physical, Fire and Cold damage to Lightning (Poison 30%). 30% increased effect of Shock. Spinning attacks call lightning down on what they cut. Converted damage still uses your Physical bonuses. Bleeding comes only from the Physical damage left.",
+        "after": "Converts 60% of Physical, Fire and Cold damage to Lightning (Poison 30%). 30% increased effect of Shock. Spinning attacks call lightning down on what they cut. Converted damage still uses your Physical bonuses; only the Physical left can Bleed.",
+        "name": "Lightning"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "r113_persona_warr_momentum",
+        "field": "Text",
+        "before": "Channelling on the move with a Staff, Greatsword or Scythe gives 1 Momentum per metre: 3% increased damage each, up to 10. Stop moving or channelling and you lose them all.",
+        "after": "Channelling on the move with a two-handed melee weapon or Staff gives 1 Momentum per metre: 3% increased damage each, up to 10. Stop moving or channelling and you lose them all.",
+        "name": "Iron Momentum"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "r140_ailkeep_necr",
+        "field": "Text",
+        "before": "Poisons from your Duration skill crits keep 25% of the crit's extra damage.",
+        "after": "Crits from your Duration skills make their Poisons keep 25% of the crit's extra damage. In exchange, your Ailments end sooner.",
+        "name": "Hasty Rot"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "r97_dexstack_k0",
+        "field": "Mods[DexEvasionGrantLess,Flat].Value",
+        "before": 50,
+        "after": 25.0,
+        "name": "Thousand Feathers"
+      }
+    ],
+    "totalChanges": 21,
+    "truncated": false
+  },
+  {
+    "schema": "patch-data-v1",
+    "source": "official-game-archive",
+    "from": {
+      "build": 109,
+      "url": "https://api.playbrokenoath.com/v1/static/b109/game_data/",
+      "hotfix": null
+    },
+    "to": {
+      "build": 110,
+      "url": "https://api.playbrokenoath.com/v1/static/b110/game_data/",
+      "hotfix": null
+    },
+    "granularity": "archive-endpoints",
+    "changes": [
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "shield_throw",
+        "field": "Description",
+        "before": "Hurl your shield at the enemy in front of you. It rings off the first enemy into the next, a little weaker at every leap. With a shield held, +1% damage per 5 armour, evasion and energy shield on it.",
+        "after": "Hurl a holy shield at the enemy in front of you. It rings off the first enemy into the next, a little weaker at every leap. With a shield held, +1% damage per 5 armour, evasion and energy shield on it.",
+        "name": "Shield Throw"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "conjured_pair",
+        "field": "Description",
+        "before": "The linked Orb skill keeps one more orb at a time (Winter Orb: two orbs by your shoulders, both formed by one cast).",
+        "after": "The linked Orb skill keeps one more orb at a time (Rime Orb: two orbs by your shoulders, both formed by one cast).",
+        "name": "Conjured Pair"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "living_storm",
+        "field": "Description",
+        "before": "Shocks from this skill stack: 2 more Shocks on an enemy (3 in all), added up in full. +25% chance to Shock with Lightning hits. Minion skills: half strength.",
+        "after": "Shocks from this skill stack: 2 more Shocks on an enemy (3 in all); the strongest counts in full, each other adds 25%. +25% chance to Shock with Lightning hits. Minion skills: half strength.",
+        "name": "Gathering Storm"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "orbit",
+        "field": "Description",
+        "before": "Projectiles circle you for 1.5 s, then each flies at the nearest enemy. Spells gain +1 projectile. 40% less damage. Up to 24 circle at once. Repeat hits on one enemy from one cast deal 95% less damage (attacks 97% less). Not for Orbiting Hammers or Winter Orb.",
+        "after": "Projectiles circle you for 1.5 s, then each flies at the nearest enemy. Spells gain +1 projectile. 40% less damage. Up to 24 circle at once. Repeat hits on one enemy from one cast deal 95% less damage (attacks 97% less). Not for Orbiting Hammers or Rime Orb.",
+        "name": "Orbit"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "rain_support",
+        "field": "Description",
+        "before": "Projectiles rain down on a 2 m circle at the target area instead, striking every enemy inside three times (four with 4 or more projectiles). 50% less damage. Ballista bolts rain down twice. Not for Crescent Slash, Orbiting Hammers or Winter Orb.",
+        "after": "Projectiles rain down on a 2 m circle at the target area instead, striking every enemy inside three times (four with 4 or more projectiles). 50% less damage. Ballista bolts rain down twice. Not for Crescent Slash, Orbiting Hammers or Rime Orb.",
+        "name": "Rain"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "skyfall",
+        "field": "Description",
+        "before": "Drops the skill on its target from above, hitting each enemy once per use; extra projectiles merge into one bigger strike. Uses Skyfall bonuses, not Projectile ones. 10% less damage. For Projectile, Chain, Spark and Nova spells, projectile attacks, Earthshatter and Ballista volleys.",
+        "after": "Drops the skill on its target from above, hitting each enemy once per use; extra projectiles merge into one bigger strike. Uses Skyfall bonuses, not Projectile ones. 10% less damage. For Projectile, Chain, Spark and Nova spells, projectile attacks, Fissure Slam and Ballista volleys.",
+        "name": "Skyfall"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "spell_echo",
+        "field": "Description",
+        "before": "Repeats the spell once: 25% less damage, 10% less cast speed. Curses: 20% stronger. Channels: an extra pulse every 2nd tick at 90% damage. War cry: Resolve lasts 1 s longer. Sparks: one more Spark instead. Never repeats dashes, Vows, toggles or triggered spells. Stacks with repeats from gear and the tree; the smaller source's repeats deal 50% less damage.",
+        "after": "Repeats the spell once: 25% less damage, 10% less cast speed. Curses: 20% stronger. Channels: an extra pulse every 2nd tick at 90% damage. War cry: Resolve lasts 1 s longer. Sparks: +1 maximum Spark; the repeat throws only into free room. Never repeats dashes, Vows, toggles or triggered spells. Stacks with repeats from gear and the tree; the smaller source's repeats deal 50% less damage.",
+        "name": "Twofold Cast"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "totem_support",
+        "field": "Description",
+        "before": "Casting places a totem (8 s) that casts the spell at the nearest enemy every 0.8 s, faster with cast speed. Up to 4 spell totems, +1 per other totem skill out, plus your +maximum Totem lines. 35% less damage. Only for Projectile, Chain, Nova and Skyfall spells; not Sparks, Orbiting Hammers, Living Orb or Winter Orb. Spell Echo echoes its casts at 20% less damage each. A Totem's Judgement strikes for 60% of your own cast.",
+        "after": "Casting places a totem (8 s) that casts the spell at the nearest enemy every 0.8 s, faster with cast speed. Up to 4 spell totems, +1 per other totem skill out, plus your +maximum Totem lines. 35% less damage. Only for Projectile, Chain, Nova and Skyfall spells; not Sparks, Orbiting Hammers, Living Orb or Rime Orb. Twofold Cast echoes its casts at 20% less damage each. A Totem's Judgement strikes for 60% of your own cast.",
+        "name": "Spell Totem"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "trap_support",
+        "field": "Description",
+        "before": "Throws the skill as a trap (max 3, 16 s each) that goes off when an enemy comes within 4 m and re-arms after about 1 s. Projectile traps shoot at enemies within 8 m. 12% more Trap damage, 25% increased damage. Each strike is its own hit at 35% less damage, the first at 40% more. Ballistas spring up where their trap goes off, for 8 s. With a Totem gem: no trap, only the 25% increased. Not for Storm Spark, Crescent Slash, Orbiting Hammers, Living Orb or Winter Orb.",
+        "after": "Throws the skill as a trap (max 3, 16 s each) that goes off when an enemy comes within 4 m and re-arms after about 1 s. Projectile traps shoot at enemies within 8 m. 12% more Trap damage, 25% increased damage. Each strike is its own hit at 35% less damage, the first at 40% more. Ballistas spring up where their trap goes off, for 8 s. With a Totem gem: no trap, only the 25% increased. Not for Storm Spark, Crescent Slash, Orbiting Hammers, Living Orb or Rime Orb.",
+        "name": "Trap"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "whirling_host",
+        "field": "Description",
+        "before": "Each cast of the Orbit skill adds one more blade or hammer, and the ring holds one more (Blade Vortex 9; Orbiting Hammers one more than a cast brings).",
+        "after": "Each cast of the Orbit skill adds one more blade or hammer, and the ring holds one more (Circling Blades 9; Orbiting Hammers one more than a cast brings).",
+        "name": "Whirling Host"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "r113_persona_necr_tithe",
+        "field": "Text",
+        "before": "With a Scythe, your Minions have 10% increased Attack and Cast Speed.",
+        "after": "With a Scythe, your Minions have 10% increased Attack and Movement Speed.",
+        "name": "Reaper's Tithe"
+      }
+    ],
+    "totalChanges": 11,
+    "truncated": false
+  },
+  {
+    "schema": "patch-data-v1",
+    "source": "official-game-archive",
+    "from": {
+      "build": 110,
+      "url": "https://api.playbrokenoath.com/v1/static/b110/game_data/",
+      "hotfix": null
+    },
+    "to": {
+      "build": 111,
+      "url": "https://api.playbrokenoath.com/v1/static/b111/game_data/",
+      "hotfix": null
+    },
+    "granularity": "archive-endpoints",
+    "changes": [
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "holy_charge",
+        "field": "Description",
+        "before": "Charge behind your shield and stun the first enemy in your path. The ground where you stop glows with holy light for 2 seconds: enemies on it take 35% of the hit twice a second and are slowed 15%. You regenerate 2% life a second on it. Each Block gives a Bulwark charge for 4 seconds (2 with Consecrated Bulwark). Holy Charge spends them all for 4% more damage per charge.",
+        "after": "Charge behind your shield, stunning the first enemy hit. Where you stop, the ground glows for 2 s: enemies on it take 35% of the hit twice a second, slowed 15%; you regenerate 2% life a second there. Each Block gives a Bulwark charge (2 with Consecrated Bulwark) lasting 4 s. Holy Charge spends them all: 4% more damage each.",
+        "name": "Holy Charge"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "jarls_roar",
+        "field": "Description",
+        "before": "A war cry. You gain Resolve for each nearby enemy it reaches: less physical damage taken and more elemental resistance. Your next 3 Slams within 10 s have 50% increased area and 2 more shockwave rows. Movement skills do not use them.",
+        "after": "A war cry. You gain Resolve for each nearby enemy it reaches: less physical damage taken and more elemental resistance. Your next 3 Slams within 10 s have 50% more area and 2 more shockwave rows. Movement skills do not use them.",
+        "name": "Jarl's Roar"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "ns103_horn_of_jarls",
+        "field": "Description",
+        "before": "Plant a war horn that calls nearby enemies onto it. While you stand near it you gain Resolve for each enemy it reached. Your next 3 Slams within 10 s have 50% increased area and 2 more shockwave rows. Movement skills do not use them.",
+        "after": "Plant a war horn that calls nearby enemies onto it. While you stand near it you gain Resolve for each enemy it reached. Your next 3 Slams within 10 s have 50% more area and 2 more shockwave rows. Movement skills do not use them.",
+        "name": "Horn of the Jarls"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "power_shot",
+        "field": "EffectivenessLate",
+        "before": 21.45,
+        "after": 38.61,
+        "name": "Piercing Shot"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "shuriken_fan",
+        "field": "EffectivenessLate",
+        "before": 59.9,
+        "after": 50,
+        "name": "Shuriken Fan"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "split_shot",
+        "field": "Effectiveness",
+        "before": 28.6593,
+        "after": 37.25709,
+        "name": "Split Shot"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "split_shot",
+        "field": "EffectivenessLate",
+        "before": 44.1908,
+        "after": 57.448,
+        "name": "Split Shot"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "summon_ballista",
+        "field": "Description",
+        "before": "Plant a ballista that fires heavy bolts at the nearest enemy for 10 seconds. With Chain or Fork linked it chains or forks instead of piercing.",
+        "after": "Plant a ballista that fires heavy bolts at the nearest enemy for 10 seconds. With Chain or Fork linked it chains or forks instead of piercing. Up to 2 Ballistas and Arrow Totems, +1 per other totem skill out, plus your +maximum Totem lines.",
+        "name": "Ballista"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "unholy_void",
+        "field": "EffectivenessLate",
+        "before": 102.617,
+        "after": 184.7,
+        "name": "Unholy Void"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "arrow_totem",
+        "field": "Description",
+        "before": "Firing places a totem (8 s) that shoots the bow skill at the nearest enemy every 0.8 s instead of you, faster with attack speed. Up to 2 Ballistas and Arrow Totems, +1 per other totem skill out, plus your +maximum Totem lines. 50% less damage. Arrow-firing bow skills only; works with Multiple Totems.",
+        "after": "Firing places a totem (8 s) that shoots the bow skill at the nearest enemy every 0.8 s instead of you, faster with attack speed: 50% less damage. Up to 2 Ballistas and Arrow Totems, +1 per other totem skill out, plus your +maximum Totem lines. Only for arrow-firing bow skills; works with Multiple Totems.",
+        "name": "Arrow Totem"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "chaos",
+        "field": "Description",
+        "before": "21% of each hit becomes Entropy: Chaos damage (7% more) that implodes 3 s later and ignores Armour and elemental Resistance. If the enemy dies first, 30% of it bursts onto enemies within 3 m. No Ailments or Leech. Not for minion skills.",
+        "after": "21% of each hit becomes Entropy: Chaos damage (7% more) that implodes 3 s later and ignores Armour and elemental Resistance. If the enemy dies first, 30% bursts within 3 m. No Ailments or Leech. Not for minion skills.",
+        "name": "Chaos"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "deep_wounds",
+        "field": "Description",
+        "before": "+40% to Damage over Time Multiplier for this skill: its Ignites, Poisons, Bleeding and the cold a Crack stores deal more; hits are unchanged. Slams and crits deal 50% of the next 4 s of Bleeding at once. Minion skills: half strength.",
+        "after": "+40% to Damage over Time Multiplier (Ignite, Poison, Bleeding, a Crack's stored cold), not hits. Slams and crits deal 50% of the next 4 s of Bleeding at once. Minion skills: half strength.",
+        "name": "Deep Wounds"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "hunters_mark_support",
+        "field": "Description",
+        "before": "For Bow, Projectile and minion skills. Each hit adds a Hunter's Mark: 1.7% more damage taken, up to 10 Marks. At full Marks, hits from skills without this support deal 15% more. Minions and triggered hits: half strength.",
+        "after": "Each hit adds a Hunter's Mark: 1.7% more damage taken, up to 10 Marks. At full Marks, hits from skills without this support deal 15% more. Minions and triggered hits: half strength. For Bow, Projectile and minion skills.",
+        "name": "Hunter's Mark"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "kindled_remains",
+        "field": "Description",
+        "before": "Each pulse or hit bursts up to 3 fresh corpses within 2.5 m (4 a second at most). Each burst hits within 2 m as the skill's damage type for a share of the corpse's life: 12.6% below Rupture Level 50, 25.2% at 50-99, 28.8% from 100. Uses the skill's increased and more damage. Cannot crit. With Pyre Burst on your bar, the last corpse in reach is left for it.",
+        "after": "Pulses and hits burst up to 3 fresh corpses within 2.5 m, max 4 a second. Bursts hit within 2 m for a share of the corpse's life: 12.6% below Rupture Level 50, 25.2% at 50-99, 28.8% from 100, and never crit. Uses its increased and more damage and damage type. Pyre Burst on your bar gets the last corpse.",
+        "name": "Kindled Remains"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "skyfall",
+        "field": "Description",
+        "before": "Drops the skill on its target from above, hitting each enemy once per use; extra projectiles merge into one bigger strike. Uses Skyfall bonuses, not Projectile ones. 10% less damage. For Projectile, Chain, Spark and Nova spells, projectile attacks, Fissure Slam and Ballista volleys.",
+        "after": "Drops the skill on its target from above, hitting each enemy once per use; extra projectiles merge into one bigger strike. Uses Skyfall bonuses, not Projectile ones. 10% less damage. For Projectile, Chain, Spark and Nova spells, projectile attacks, Fissure Slam and Ballista volleys; not Crescent Slash, Orbiting Hammers, Living Orb or Rime Orb.",
+        "name": "Skyfall"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "spell_echo",
+        "field": "Description",
+        "before": "Repeats the spell once: 25% less damage, 10% less cast speed. Curses: 20% stronger. Channels: an extra pulse every 2nd tick at 90% damage. War cry: Resolve lasts 1 s longer. Sparks: +1 maximum Spark; the repeat throws only into free room. Never repeats dashes, Vows, toggles or triggered spells. Stacks with repeats from gear and the tree; the smaller source's repeats deal 50% less damage.",
+        "after": "Repeats the spell once: 25% less damage, 10% less cast speed. Curses 20% stronger, Channels an extra pulse every 2nd tick at 90% damage, War cry Resolve 1 s longer, Sparks +1 maximum Spark (room permitting). Never repeats dashes, Vows, toggles or triggered spells. Stacks with repeats from gear and the tree; the smaller source's repeats deal 50% less damage.",
+        "name": "Twofold Cast"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "totem_support",
+        "field": "Description",
+        "before": "Casting places a totem (8 s) that casts the spell at the nearest enemy every 0.8 s, faster with cast speed. Up to 4 spell totems, +1 per other totem skill out, plus your +maximum Totem lines. 35% less damage. Only for Projectile, Chain, Nova and Skyfall spells; not Sparks, Orbiting Hammers, Living Orb or Rime Orb. Twofold Cast echoes its casts at 20% less damage each. A Totem's Judgement strikes for 60% of your own cast.",
+        "after": "Casting places a totem (8 s) that casts the spell every 0.8 s, faster with cast speed. 35% less damage. Up to 4 spell totems, +1 per other totem skill out, plus your +maximum Totem lines. Only for Projectile, Chain, Nova and Skyfall spells, not Sparks, Orbiting Hammers, Living Orb or Rime Orb. Twofold Cast echoes deal 20% less damage; its Judgement strikes for 60% of your cast.",
+        "name": "Spell Totem"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "trap_support",
+        "field": "Description",
+        "before": "Throws the skill as a trap (max 3, 16 s each) that goes off when an enemy comes within 4 m and re-arms after about 1 s. Projectile traps shoot at enemies within 8 m. 12% more Trap damage, 25% increased damage. Each strike is its own hit at 35% less damage, the first at 40% more. Ballistas spring up where their trap goes off, for 8 s. With a Totem gem: no trap, only the 25% increased. Not for Storm Spark, Crescent Slash, Orbiting Hammers, Living Orb or Rime Orb.",
+        "after": "Throws the skill as a trap (max 3, 16 s each) that goes off when an enemy comes within 4 m and re-arms after about 1 s. Projectile traps shoot at enemies within 8 m. 12% more Trap damage, 25% increased damage. Each strike is its own hit at 35% less damage, the first at 40% more. Ballistas spring up where their trap goes off, for 8 s. With a Totem gem: no trap, only the 25% increased. Works with Ember, Rime and Venom Spark. Not for Storm Spark, Crescent Slash, Orbiting Hammers, Living Orb or Rime Orb.",
+        "name": "Trap"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "venom_support",
+        "field": "Description",
+        "before": "30% of Physical, Fire, Cold and Lightning damage is converted to Poison. +25% chance to Poison. Poison hits ignore 15% of Poison resistance. Converted damage still uses your Physical bonuses; only the Physical left can Bleed. Brutality stops the conversion.",
+        "after": "30% of Physical, Fire, Cold and Lightning damage is converted to Poison. +25% chance to Poison. Poison hits ignore 15% of Poison resistance. Converted damage keeps your Physical bonuses; Bleeding comes from the Physical left. Brutality stops the conversion.",
+        "name": "Venom"
+      }
+    ],
+    "totalChanges": 19,
+    "truncated": false
+  }
+]

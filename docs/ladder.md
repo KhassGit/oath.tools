@@ -20,9 +20,9 @@ Use **All skills** to find every ranked hero with a known matching skill, even w
 
 Click a highlighted value in the league summary to open that leader's profile. In Wayback, it opens the profile from the selected UTC capture.
 
-**Sim DPS** is a Builder estimate for the shown skill and Rupture level, not measured combat damage. **Guardian DPS** uses recorded fights when available. A dash means no value was available. Click **Sim DPS** to rank the full filtered ladder. Character skill cards show gem levels, linked supports and triggered skills with Builder artwork and names.
+**Sim DPS** is a Builder estimate for the shown skill and Rupture level, not measured combat damage. The headline estimates the first supported skill in recent-damage order, not necessarily the highest simulated DPS. The game-reported main skill is the fallback candidate. **Guardian DPS** uses recorded fights when available. A dash means no value was available. Click **Sim DPS** to rank the full filtered ladder. Character skill cards show gem levels, linked supports and triggered skills with Builder artwork and names.
 
-When the calculation matches the displayed build and Rupture level, **Simulated DPS by skill** shows a separate set of bars. Each bar is scaled to the strongest simulated skill shown. Its colored segments show that skill’s damage mix after conversion, including supported damage over time. The labels below the bar give the percentages. A gray bar means the simulator provided DPS but could not give a complete breakdown. **Damage by skill · profile snapshot** remains separate: it shows numbers from the saved game profile, without Builder’s colors. Hover or focus **profile snapshot** for a reminder. Older snapshots remain unchanged.
+When the calculation matches the displayed build and Rupture level, **Simulated DPS by skill** shows a separate set of bars. Each bar is scaled to the strongest simulated skill shown. Its colored segments show that skill’s damage mix after conversion, including supported damage over time. The labels below the bar give the percentages. A gray bar means the simulator provided DPS but could not give a complete breakdown. The comparison still appears when at least two skills have estimates but none have a breakdown. These estimates are separate, not a combined DPS total. **Damage by skill · profile snapshot** remains separate: it shows numbers from the saved game profile, without Builder’s colors. Hover or focus **profile snapshot** for a reminder. Older snapshots remain unchanged.
 
 ![Character skills and linked supports](ladder-skills.png)
 
@@ -37,6 +37,8 @@ Click **Gear value** for the most expensive builds across every page of the filt
 ![Full ladder sorted by gear value](ladder-value-sort.png)
 
 ## Wayback
+
+Use the **Archive** group in the league picker for completed Alpha Online v1 and v2 Trade seasons. Each opens on its last saved capture even if the game no longer lists that league.
 
 1. In Ladder, choose a UTC capture under **Wayback**. Your search, class, build filters, and sort stay in place when you switch the capture. Use **Latest** to return to the current rankings.
 2. Open a character. If this league has saved dates, use **Profile snapshot** to pick another capture without leaving the same character. If the character wasn't in that capture, the profile stays open and tells you why it couldn't switch.

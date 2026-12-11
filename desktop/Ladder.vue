@@ -20,16 +20,27 @@ import { summarizeClasses, summarizeLadder } from './ladderSummary.mjs';
 import { classRank, compareClassRanks, publishedCharacterName } from './ladderIdentity.mjs';
 import LadderDamageMix from './LadderDamageMix.vue';
 import { ladderDamageMix } from './ladderDamageMix.mjs';
-import { simContextState, withSimSource } from './ladderSimSource.mjs';
+import {
+  liveBuildPath,
+  mergeLatestLadderRow,
+  simContextState,
+  simDpsScale,
+  withSimSource,
+} from './ladderSimSource.mjs';
 import { treeVersion } from './ladderTreeSource.mjs';
-import { isArchivedLeague, useArchivedLadder } from './ladderArchive.mjs';
+import {
+  isArchivedLeague,
+  ladderLeagueChoices,
+  ladderSnapshotChoice,
+  resolveSharedLadder,
+  useArchivedLadder,
+} from './ladderArchive.mjs';
 import {
   closedLadderDates,
   exactArchivedTree,
   findEarlierEquippedLadderBuild,
   formatLadderSnapshotTime,
   readLadderProfileView,
-  requireMatchingLadderArchiveLeague,
   readExactLadderProfile,
   isExactLadderProfile,
   readLadderObject,
@@ -58,22 +69,24 @@ const props = defineProps({
   link: { type: Object, default: undefined },
 });
 const emit = defineEmits(['clear', 'wiki', 'market', 'sharedOpened']);
-const leagueOptions = window.oath.leagueState().options.filter((league) => !league.private);
+const leagueState = window.oath.leagueState();
+const leagueOptions = ladderLeagueChoices(leagueState.options);
 const archive = {
   id: 'bt1-sc-trade',
   name: 'The Bleeding Trial · SC Trade',
   snapshot:
     'https://raw.githubusercontent.com/KhassGit/oath.tools/093db30f0c0ea8923ca8273e3a9325b9c66c4965/ladder.json',
 };
+const initialLeague = selectedLeague.private
+  ? leagueState.marketLeague || leagueOptions.find((league) => !league.latestArchive)
+  : selectedLeague;
 const ladderLeague = ref(
-  selectedLeague.private
-    ? window.oath.leagueState().marketLeague || leagueOptions[0]
-    : selectedLeague,
+  leagueOptions.find((league) => league.id === initialLeague?.id) || initialLeague,
 );
 const snapshotDates = ref([]);
 const snapshotRevision = ref('');
 const selectedSnapshot = computed(() =>
-  snapshotDates.value.find((entry) => entry.revision === snapshotRevision.value),
+  ladderSnapshotChoice(ladderLeague.value, snapshotDates.value, snapshotRevision.value),
 );
 const viewingArchive = computed(() =>
   Boolean(ladderLeague.value?.snapshot || selectedSnapshot.value),
@@ -84,10 +97,12 @@ async function loadSnapshotDates() {
   const version = ++historyRequestVersion;
   try {
     const payload = await leagueFile(ladderHistoryUrl(league.id), 300000);
-    const entries = closedLadderDates(parseLadderHistory(payload, league.id));
+    const entries = closedLadderDates(parseLadderHistory(payload, league.id)).filter(
+      (entry) => entry.day !== league.latestArchive?.day,
+    );
     if (version === historyRequestVersion) {
       // Keep browsing an already open date even if today's pointer advances.
-      const current = selectedSnapshot.value;
+      const current = snapshotRevision.value ? selectedSnapshot.value : null;
       snapshotDates.value =
         current && !entries.some((entry) => entry.day === current.day)
           ? [current, ...entries].sort((a, b) => b.day.localeCompare(a.day))
@@ -115,7 +130,7 @@ async function selectProfileSnapshot(event) {
   const league = ladderLeague.value;
   const heroId = hero.value?.hero;
   if (!heroId || revision === snapshotRevision.value) return;
-  const next = revision ? snapshotDates.value.find((entry) => entry.revision === revision) : null;
+  const next = ladderSnapshotChoice(league, snapshotDates.value, revision);
   if (revision && !next) return;
   clearProfileSnapshotSwitch();
   profileSnapshotPending.value = revision;
@@ -135,7 +150,7 @@ async function selectProfileSnapshot(event) {
     requestVersion++;
     gearHover.value?.close();
     gearTip.value?.close();
-    if (next && !snapshotDates.value.some((entry) => entry.revision === revision)) {
+    if (revision && next && !snapshotDates.value.some((entry) => entry.revision === revision)) {
       snapshotDates.value = [
         next,
         ...snapshotDates.value.filter((entry) => entry.day !== next.day),
@@ -376,12 +391,7 @@ async function readRankings(league, row) {
     return sharedIndex(snapshot);
   const byId = new Map((snapshot?.heroes || []).map((h) => [h.hero, h]));
   const heroes = live.heroes.map((h) =>
-    withSimSource(snapshot?.sim_provenance, byId.get(h.hero), {
-      ...h,
-      riven_tier: h.riven_tier,
-      class_rank: h.class_rank,
-      name: h.name,
-    }),
+    mergeLatestLadderRow(snapshot?.sim_provenance, byId.get(h.hero), h),
   );
   return {
     time: live.generated_at,
@@ -400,8 +410,11 @@ async function load() {
     const rankings = await readRankings(league, snapshot);
     if (version !== requestVersion) return;
     index.value = rankings;
-    if (!snapshot && !league.snapshot && hero.value)
-      hero.value = rankings.heroes.find((h) => h.hero === hero.value.hero) || hero.value;
+    if (!snapshot && !league.snapshot && hero.value) {
+      const row = rankings.heroes.find((h) => h.hero === hero.value.hero);
+      if (row && liveBuildPath(row) !== liveBuildPath(hero.value)) void open(row);
+      else if (row) hero.value = row;
+    }
   } catch {
     if (version === requestVersion) indexError.value = true;
   }
@@ -447,7 +460,11 @@ async function open(h) {
   profileUpdated.value = null;
   measured.value = null;
   buildError.value = false;
-  missingSnapshot.value = keepExact ? !h.profile_archive : !h.build && !h.profile_archive;
+  missingSnapshot.value = keepExact
+    ? !h.profile_archive
+    : viewingArchive.value
+      ? !h.build && !h.profile_archive
+      : !liveBuildPath(h);
   archiveProfileLoading.value = viewingArchive.value && !missingSnapshot.value;
   if (missingSnapshot.value) return;
   const league = ladderLeague.value;
@@ -525,11 +542,18 @@ async function offerEarlierBuild(league, selected, row, profile, active) {
     active,
   );
 }
+const canShareBuild = computed(
+  () =>
+    !viewingArchive.value ||
+    (selectedSnapshot.value &&
+      build.value &&
+      /^[a-f0-9]{64}$/.test(buildHero.value?.profile_archive ?? '')),
+);
 const shareFeedback = ref('');
 let feedbackTimer;
 async function copyBuildLink() {
   const id = hero.value?.hero;
-  if (!id) return;
+  if (!id || !canShareBuild.value) return;
   const capture = buildFallback.value?.source || selectedSnapshot.value;
   const route = {
     league: ladderLeague.value.id,
@@ -568,20 +592,17 @@ async function openSharedLadder(link) {
   missingSharedBuild.value = false;
   index.value = hero.value = selectedBuild.value = null;
   indexError.value = false;
-  const league = leagueOptions.find((entry) => entry.id === link.league);
   try {
-    if (!league) throw Error('League unavailable');
-    const capture = link.snapshot
-      ? { revision: link.snapshot, time: link.time, day: link.time.slice(0, 10) }
-      : null;
-    const rankings = await readRankings(league, capture);
+    const { league, capture, rankings, found } = await resolveSharedLadder(
+      leagueOptions,
+      link,
+      readRankings,
+    );
     if (request !== requestVersion) return;
-    const found = rankings.heroes.find((h) => h.hero === link.hero);
-    if (!found) throw Error('Hero unavailable');
-    if (capture) requireMatchingLadderArchiveLeague(rankings, found, league.id);
     ladderLeague.value = league;
-    snapshotDates.value = capture ? [capture] : [];
-    snapshotRevision.value = capture?.revision || '';
+    const canonical = capture?.revision === league.latestArchive?.revision;
+    snapshotDates.value = capture && !canonical ? [capture] : [];
+    snapshotRevision.value = capture && !canonical ? capture.revision : '';
     index.value = rankings;
     page.value = 0;
     void loadSnapshotDates();
@@ -606,7 +627,7 @@ watch(
   [() => props.link, index],
   ([link, rankings]) => {
     if (!link?.hero || link.league || !rankings) return;
-    if (selectedSnapshot.value) {
+    if (selectedSnapshot.value && !ladderLeague.value.latestArchive) {
       selectSnapshot({ target: { value: '' } });
       return;
     }
@@ -1090,6 +1111,12 @@ function simContextLabel(row, displayedProfileTime) {
   if (state === 'unknown') return t('Версия билда для расчёта неизвестна');
   return '';
 }
+function simDpsScaleLabel(row) {
+  const scale = simDpsScale(row);
+  if (scale === 'before-110') return t('Шкала Sim DPS до патча 110');
+  if (scale === 'from-110') return t('Шкала Sim DPS с патча 110');
+  return '';
+}
 function simNote(row, displayedProfileTime) {
   const warning = t('Оценка Builder, не замер в бою');
   const source = row.simSource;
@@ -1101,6 +1128,9 @@ function simNote(row, displayedProfileTime) {
       ? 'Builder ' + source.revision + ' · Patch ' + source.patch
       : t('Версия расчёта неизвестна'),
     row.sim_skill ? label(row.sim_skill) : '',
+    source && row.sim_skill
+      ? t('Первое поддерживаемое умение по недавнему урону, не максимум')
+      : '',
     Number.isSafeInteger(rl) && rl > 0 ? 'RL ' + rl : '',
     Number.isFinite(Date.parse(profileTime))
       ? viewingArchive.value
@@ -1166,10 +1196,21 @@ function shortStamp(value) {
             :aria-label="t('Лига')"
             @change="switchLadder"
           >
-            <option v-for="league in leagueOptions" :key="league.id" :value="league.id">
+            <option
+              v-for="league in leagueOptions.filter((entry) => !entry.latestArchive)"
+              :key="league.id"
+              :value="league.id"
+            >
               {{ league.displayName || league.name }}
             </option>
             <optgroup :label="t('Архив')">
+              <option
+                v-for="league in leagueOptions.filter((entry) => entry.latestArchive)"
+                :key="league.id"
+                :value="league.id"
+              >
+                {{ league.name }}
+              </option>
               <option value="archive">{{ archive.name }}</option>
             </optgroup>
           </select>
@@ -1180,7 +1221,15 @@ function shortStamp(value) {
               aria-label="Ladder history (UTC)"
               @change="selectSnapshot"
             >
-              <option value="">{{ locale === 'ru' ? 'Последний' : 'Latest' }}</option>
+              <option value="">
+                {{
+                  ladderLeague?.latestArchive
+                    ? formatLadderSnapshotTime(ladderLeague.latestArchive.time)
+                    : locale === 'ru'
+                      ? 'Последний'
+                      : 'Latest'
+                }}
+              </option>
               <option v-for="entry in snapshotDates" :key="entry.revision" :value="entry.revision">
                 {{ formatLadderSnapshotTime(entry.time) }}
               </option>
@@ -1264,6 +1313,16 @@ function shortStamp(value) {
       <p v-else-if="selectedSnapshot" class="snapshot-note">
         {{
           locale === 'ru' ? 'Нет текущих цен для этой лиги' : 'No current prices for this league'
+        }}
+      </p>
+      <p
+        v-if="index && (snapshotDates.length || viewingArchive) && leagueSummary.simDps"
+        class="snapshot-note"
+      >
+        {{
+          t(
+            'В патче 110 изменилась шкала Sim DPS. Скачок между шкалами не означает усиление билда.',
+          )
         }}
       </p>
       <dl v-if="index" class="lad-league-summary">
@@ -1454,7 +1513,13 @@ function shortStamp(value) {
                 <td>{{ h.guardian_dps_median != null ? fmt(h.guardian_dps_median) : '—' }}</td>
                 <td
                   class="sim-cell"
-                  :title="h.sim_dps != null ? fmt(h.sim_dps) + ' · ' + simNote(h) : ''"
+                  :title="
+                    h.sim_dps != null
+                      ? [fmt(h.sim_dps), simNote(h), simDpsScaleLabel(h)]
+                          .filter(Boolean)
+                          .join(' · ')
+                      : ''
+                  "
                 >
                   {{ h.sim_dps != null ? shortDps(h.sim_dps) : '—'
                   }}<small v-if="h.sim_skill && h.sim_skill !== h.main_skill">{{
@@ -1637,6 +1702,7 @@ function shortStamp(value) {
           <span v-if="hero.simSource">Builder {{ hero.simSource.revision }}</span>
           <span v-if="hero.simSource">Patch {{ hero.simSource.patch }}</span>
           <span v-else>{{ t('Версия расчёта неизвестна') }}</span>
+          <span v-if="simDpsScaleLabel(hero)">{{ simDpsScaleLabel(hero) }}</span>
           <span
             v-if="
               hero.sim_context?.rupture_level &&
@@ -1661,7 +1727,15 @@ function shortStamp(value) {
                 :aria-label="t('Срез профиля') + ' (UTC)'"
                 @change="selectProfileSnapshot"
               >
-                <option value="">{{ locale === 'ru' ? 'Последний' : 'Latest' }}</option>
+                <option value="">
+                  {{
+                    ladderLeague?.latestArchive
+                      ? formatLadderSnapshotTime(ladderLeague.latestArchive.time)
+                      : locale === 'ru'
+                        ? 'Последний'
+                        : 'Latest'
+                  }}
+                </option>
                 <option
                   v-for="entry in snapshotDates"
                   :key="entry.revision"
@@ -1683,7 +1757,7 @@ function shortStamp(value) {
             <span>{{ t('Архивный снимок') }}</span>
             <strong>{{ formatLadderSnapshotTime(index.time) }}</strong>
           </div>
-          <div v-if="!viewingArchive || selectedSnapshot" class="lad-profile-actions">
+          <div v-if="canShareBuild" class="lad-profile-actions">
             <button class="share-build" @click="copyBuildLink">
               {{ shareFeedback || t('Ссылка на билд') }}
             </button>
