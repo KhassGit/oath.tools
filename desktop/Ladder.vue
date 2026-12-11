@@ -1043,6 +1043,9 @@ function simNote(row, displayedProfileTime) {
       ? 'Builder ' + source.revision + ' · Patch ' + source.patch
       : t('Версия расчёта неизвестна'),
     row.sim_skill ? label(row.sim_skill) : '',
+    source && row.sim_skill
+      ? t('Первое поддерживаемое умение по недавнему урону, не максимум')
+      : '',
     Number.isSafeInteger(rl) && rl > 0 ? 'RL ' + rl : '',
     Number.isFinite(Date.parse(profileTime))
       ? viewingArchive.value
