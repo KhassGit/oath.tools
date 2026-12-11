@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { categories, findGuides, translate } from '../guides/catalog.mjs';
-import { patchKind } from '../guides/patchChangeExplorer.mjs';
+import { matchesPatchQuery, patchKind } from '../guides/patchChangeExplorer.mjs';
+import { applyWikiDiscovery } from '../guides/wikiDiscovery.mjs';
 import {
   latestPatchNoteId,
   patchNoteFor,
@@ -186,9 +187,46 @@ test('Patch 110 expanded summary is localized and separate from the table compar
       ['Forge Potential', 'Mettle', 'change'],
       ['Winter Orb', 'Rime Orb', 'change'],
       ['Facebreaker', 'Bare Oath', 'change'],
+      ['Blade Vortex', 'Circling Blades', 'change'],
+      ['Earthshatter', 'Fissure Slam', 'change'],
+      ['Spell Echo', 'Twofold Cast', 'change'],
+      ['Elemental Focus', 'Pure Elements', 'change'],
+      ['Concentrated Effect', 'Dense Force', 'change'],
+      ['Controlled Destruction', 'Measured Ruin', 'change'],
+      ['Vicious Projectiles', 'Barbed Shots', 'change'],
+      ['Volatile Dead', 'Ember Dead', 'change'],
     ],
   );
   assert.equal(note.fileComparison, undefined);
+});
+
+test('Patch 110 rename rows resolve both search names to the same gem ID', () => {
+  const note = patchNoteFor({ category: 'patchNotes', id: 'patch-110' });
+  const expected = [
+    'blade_vortex',
+    'earthshatter',
+    'spell_echo',
+    'elemental_focus',
+    'concentrated',
+    'controlled_destruction',
+    'vicious_projectiles',
+    'volatile_dead',
+  ];
+  const rows = note.comparisons.filter(({ article }) => article?.category === 'gems');
+  assert.deepEqual(
+    rows.map(({ article }) => article.id),
+    expected,
+  );
+  const gems = rows.map(({ before, article }) => ({ ...article, title: before }));
+  applyWikiDiscovery(gems);
+  for (const [index, { before, after, kind, note: label }] of rows.entries()) {
+    assert.equal(kind, 'change');
+    assert.equal(label.split('|').filter(Boolean).length, 4);
+    for (const name of [before, after]) {
+      assert.ok(matchesPatchQuery(name, before, after));
+      assert.equal(findGuides(gems, 'gems', '', name)[0], gems[index]);
+    }
+  }
 });
 
 test('Patch 111 is the latest offline article and keeps developer notes separate from game tables', () => {
