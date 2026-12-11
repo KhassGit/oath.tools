@@ -177,3 +177,23 @@ test('Patch 105 keyword links distinguish mechanics, skill families and uniques'
   assert.ok(patchTermSegments('Aftershock', [passive]).every(({ entry }) => !entry));
   assert.ok(patchTermSegments('Sparklers and Shockwave', catalog).every(({ entry }) => !entry));
 });
+
+test('Tormented Oathbreak is searchable and linked from the Atlas and Patch 111', () => {
+  const guide = patchTermGuides.find((entry) => entry.id === 'tormented-oathbreak');
+  const atlas = patchTermGuides.find((entry) => entry.id === 'riven-atlas');
+  const note = patchNotes.find((entry) => entry.id === 'patch-111');
+  for (const alias of ['Torment Core', 'Cracked Oathstone', 'треснувший Oathstone']) {
+    assert.equal(findGuides(patchTermGuides, 'mechanics', '', alias)[0], guide);
+  }
+  assert.equal(guide.group, 'ruptures');
+  assert.ok(atlas.related.includes(guide.id));
+  assert.deepEqual(guide.related, [atlas.id, note.id]);
+  assert.match(guide.paragraphs[0], /Clear Riven Tier 100/);
+  assert.match(guide.paragraphs[3], /not the drop rate of the Core/);
+  const coreLine = note.sections.flat(2).find((line) => line.includes('cracked Oathstone'));
+  assert.ok(coreLine);
+  assert.ok(patchTermSegments(coreLine, patchTermGuides).some((part) => part.entry === guide));
+  assert.ok(guide.headings.every((heading) => heading.split('|').length === 4));
+  assert.ok(guide.paragraphs.every((paragraph) => paragraph.split('|').length === 4));
+  assert.ok(patchTermSegments(note.summary, patchTermGuides).some((part) => part.entry === guide));
+});
