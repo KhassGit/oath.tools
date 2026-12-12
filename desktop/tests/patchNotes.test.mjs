@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { categories, findGuides, translate } from '../guides/catalog.mjs';
-import { patchKind } from '../guides/patchChangeExplorer.mjs';
+import { matchesPatchQuery, patchKind } from '../guides/patchChangeExplorer.mjs';
+import { applyWikiDiscovery } from '../guides/wikiDiscovery.mjs';
 import {
   latestPatchNoteId,
   patchNoteFor,
@@ -22,7 +23,7 @@ test('patch history sorts numerically by patch and hotfix, independent of input 
     ['103', '102.10', '102.2', '102', '99.12'],
   );
   assert.equal(fixtures[0].id, '102.2');
-  assert.equal(latestPatchNoteId, 'patch-111');
+  assert.equal(latestPatchNoteId, 'patch-112');
 });
 
 test('patch notes are separate, versioned and searchable offline', () => {
@@ -186,14 +187,51 @@ test('Patch 110 expanded summary is localized and separate from the table compar
       ['Forge Potential', 'Mettle', 'change'],
       ['Winter Orb', 'Rime Orb', 'change'],
       ['Facebreaker', 'Bare Oath', 'change'],
+      ['Blade Vortex', 'Circling Blades', 'change'],
+      ['Earthshatter', 'Fissure Slam', 'change'],
+      ['Spell Echo', 'Twofold Cast', 'change'],
+      ['Elemental Focus', 'Pure Elements', 'change'],
+      ['Concentrated Effect', 'Dense Force', 'change'],
+      ['Controlled Destruction', 'Measured Ruin', 'change'],
+      ['Vicious Projectiles', 'Barbed Shots', 'change'],
+      ['Volatile Dead', 'Ember Dead', 'change'],
     ],
   );
   assert.equal(note.fileComparison, undefined);
 });
 
-test('Patch 111 is the latest offline article and keeps developer notes separate from game tables', () => {
+test('Patch 110 rename rows resolve both search names to the same gem ID', () => {
+  const note = patchNoteFor({ category: 'patchNotes', id: 'patch-110' });
+  const expected = [
+    'blade_vortex',
+    'earthshatter',
+    'spell_echo',
+    'elemental_focus',
+    'concentrated',
+    'controlled_destruction',
+    'vicious_projectiles',
+    'volatile_dead',
+  ];
+  const rows = note.comparisons.filter(({ article }) => article?.category === 'gems');
+  assert.deepEqual(
+    rows.map(({ article }) => article.id),
+    expected,
+  );
+  const gems = rows.map(({ before, article }) => ({ ...article, title: before }));
+  applyWikiDiscovery(gems);
+  for (const [index, { before, after, kind, note: label }] of rows.entries()) {
+    assert.equal(kind, 'change');
+    assert.equal(label.split('|').filter(Boolean).length, 4);
+    for (const name of [before, after]) {
+      assert.ok(matchesPatchQuery(name, before, after));
+      assert.equal(findGuides(gems, 'gems', '', name)[0], gems[index]);
+    }
+  }
+});
+
+test('Patch 111 remains linked and keeps developer notes separate from game tables', () => {
   const note = patchNoteFor({ category: 'patchNotes', id: 'patch-111' });
-  assert.equal(patchNotes[0], note);
+  assert.ok(patchNotes.includes(note));
   assert.match(note.sourceLabel, /developer notes.*110 → 111.*separate/);
   assert.equal(note.fileComparison, undefined);
   for (const term of ['TORMENT', 'Oathfire', 'Skyhunter', 'Last to Fall', 'Grukk']) {
@@ -205,6 +243,37 @@ test('Patch 111 is the latest offline article and keeps developer notes separate
   for (const locale of ['en', 'ru', 'zh', 'ko']) {
     const lines = note.sections.flatMap(([, rows]) => rows.map((row) => translate(row, locale)));
     for (const term of ['Torment XX', 'TORMENT', 'Unholy Void', '18%', 'Orbiting Hammers']) {
+      assert.ok(
+        lines.some((line) => line.includes(term)),
+        `${locale}: ${term}`,
+      );
+    }
+  }
+});
+
+test('Patch 112 is searchable offline in all four locales and separate from the archive comparison', () => {
+  const note = patchNoteFor({ category: 'patchNotes', id: 'patch-112' });
+  assert.equal(patchNotes[0], note);
+  assert.match(note.sourceLabel, /developer notes.*111 → 112.*separate/);
+  assert.equal(note.fileComparison, undefined);
+  for (const term of ['Oathkin', 'Affliction', 'Steadfast Heart', 'The Kindled Ward', 'Pinnacle']) {
+    assert.ok(findGuides(patchNotes, 'patchNotes', '', term).includes(note), term);
+  }
+  for (const text of [note.title, note.summary, note.sourceLabel, ...note.sections.flat(2)]) {
+    assert.equal(text.split('|').filter(Boolean).length, 4);
+  }
+  for (const locale of ['en', 'ru', 'zh', 'ko']) {
+    const lines = note.sections.flatMap(([, rows]) => rows.map((row) => translate(row, locale)));
+    for (const term of [
+      'Oathkin',
+      'Affliction',
+      'Steadfast Heart',
+      '26%',
+      '43%',
+      '120',
+      '150',
+      '180',
+    ]) {
       assert.ok(
         lines.some((line) => line.includes(term)),
         `${locale}: ${term}`,

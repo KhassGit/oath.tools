@@ -42,6 +42,12 @@ export const patch110 = {
           '公告列出三处更名：Forge Potential 改为 Mettle，Winter Orb 改为 Rime Orb，Facebreaker 手套改为 Bare Oath。',
           '공지에 나온 이름 변경 세 가지: Forge Potential은 Mettle로, Winter Orb는 Rime Orb로, Facebreaker 장갑은 Bare Oath로 변경되었습니다.',
         ),
+        localized(
+          'The full in-game notes also list eight skill and support renames. Search either name; the table below lists name changes, not damage changes.',
+          'В полных игровых заметках есть ещё восемь переименований умений и камней поддержки. Искать можно по любому названию. В таблице ниже указаны новые имена, а не изменения урона.',
+          '完整的游戏内说明还列出八处技能和辅助宝石更名。新旧名称均可搜索。下表记录的是名称变化，不是伤害变化。',
+          '게임 내 전체 패치 노트에는 스킬과 보조 젬 이름 변경이 여덟 건 더 있습니다. 이전 이름과 새 이름 모두 검색할 수 있으며, 아래 표는 피해량 변경이 아닌 이름 변경을 기록합니다.',
+        ),
       ],
     ],
     [
@@ -110,12 +116,22 @@ export const patch110 = {
       ['Forge Potential', 'Mettle'],
       ['Winter Orb', 'Rime Orb'],
       ['Facebreaker', 'Bare Oath'],
-    ].map(([before, after]) => ({
+      ['Blade Vortex', 'Circling Blades', 'blade_vortex'],
+      ['Earthshatter', 'Fissure Slam', 'earthshatter'],
+      ['Spell Echo', 'Twofold Cast', 'spell_echo'],
+      ['Elemental Focus', 'Pure Elements', 'elemental_focus'],
+      ['Concentrated Effect', 'Dense Force', 'concentrated'],
+      ['Controlled Destruction', 'Measured Ruin', 'controlled_destruction'],
+      ['Vicious Projectiles', 'Barbed Shots', 'vicious_projectiles'],
+      ['Volatile Dead', 'Ember Dead', 'volatile_dead'],
+    ].map(([before, after, id]) => ({
       term: after,
       aspect: 'Name|Название|名称|이름',
       before,
       after,
       kind: 'change',
+      note: 'Name only.|Только название.|仅更改名称。|이름만 변경되었습니다.',
+      ...(id ? { article: { category: 'gems', id } } : {}),
     })),
   ],
 };

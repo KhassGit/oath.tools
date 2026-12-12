@@ -40,9 +40,36 @@ const patch104Multipliers = new Set([
   'wheeling_axe',
 ]);
 
+// Corroborated by the Patch 112 notes; the exact tuple keeps other revisions neutral.
+const patch112Fields = new Map([
+  ['arrow_rain/EffectivenessLate', [14.3809, 21.57, 'stronger']],
+  ['death_coil/EffectivenessLate', [10.87, 16.3, 'stronger']],
+  ['grave_call/Cooldown', [2, 6, 'weaker']],
+  ['ground_slam/EffectivenessLate', [27, 64.8, 'stronger']],
+  ['lightning_arrow/EffectivenessLate', [18, 28.8, 'stronger']],
+  ['lightning_arrow/Chains', [3, 4, 'stronger']],
+  ['orbiting_hammers/EffectivenessLate', [9.96, 13.446, 'stronger']],
+  ['power_shot/Effectiveness', [12.5, 16.9118, 'stronger']],
+  ['power_shot/EffectivenessLate', [38.61, 52.2371, 'stronger']],
+  ['power_shot/ActionSpeed', [1.15, 0.85, 'weaker']],
+  ['split_shot/EffectivenessLate', [57.448, 91.92, 'stronger']],
+]);
+
 // Classify the individual archived value, never the overall skill or combat outcome.
 export function patchArchiveImpact({ table, file, field, id, before, after }, { from, to }) {
   if (!Number.isFinite(before) || !Number.isFinite(after) || before === after) return 'neutral';
+
+  if (
+    table === 'skills' &&
+    file === 'skills.json' &&
+    from.build === 111 &&
+    to.build === 112 &&
+    (from.hotfix === null || from.hotfix === 0) &&
+    (to.hotfix === null || to.hotfix === 0)
+  ) {
+    const reviewed = patch112Fields.get(`${id}/${field}`);
+    if (reviewed && before === reviewed[0] && after === reviewed[1]) return reviewed[2];
+  }
 
   const key = [table, file, field].join('/');
   if (

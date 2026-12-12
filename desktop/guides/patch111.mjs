@@ -1,5 +1,19 @@
 const localized = (...texts) => texts.join('|');
 
+export const patch111PinnacleLife = localized(
+  'Pinnacle bosses now have 1.5 times the life of a Guardian of the same level. Adds, including Mirror Images, are capped at 3% of Guardian life, or 5% for Pinnacle bosses.',
+  'У Pinnacle-боссов теперь в 1,5 раза больше здоровья, чем у стража того же уровня. У дополнительных врагов, включая Mirror Images, не больше 3% здоровья стража, а у прислужников Pinnacle-боссов предел 5%.',
+  '在相同等级下，Pinnacle 首领生命为守护者的 1.5 倍。随从（包括 Mirror Images）生命上限为守护者生命的 3%，Pinnacle 首领的随从则为 5%。',
+  'Pinnacle 보스의 생명력은 같은 레벨 Guardian의 1.5배입니다. Mirror Images를 포함한 추가 몬스터는 Guardian 생명력의 3%, Pinnacle 보스의 추가 몬스터는 5%가 상한입니다.',
+);
+
+export const patch111GateLastStand = localized(
+  'Gate cards hide Last Stand where it cannot happen.',
+  'Карточка Врат не показывает Last Stand там, где он невозможен.',
+  '关门卡不再显示无法触发的 Last Stand。',
+  'Gate 카드에서 발생할 수 없는 Last Stand는 숨깁니다.',
+);
+
 export const patch111 = {
   title:
     'Patch 111 · Online reset & Tormented Oathbreak|Patch 111 · Сброс онлайна и Tormented Oathbreak|补丁 111 · 在线重置与 Tormented Oathbreak|패치 111 · 온라인 초기화와 Tormented Oathbreak',
@@ -59,12 +73,7 @@ export const patch111 = {
           '普通和魔法 Riven 怪群的生命约为原来的三分之二（63 阶）、三分之一（80 阶）和十二分之一（100 阶）。稀有怪、守护者、领主及怪物伤害不变。',
           '일반 및 마법 Riven 무리의 생명력이 63단계에서는 이전의 약 3분의 2, 80단계에서는 3분의 1, 100단계에서는 12분의 1로 줄었습니다. 희귀 몬스터, Guardian, Lord와 몬스터 피해량은 그대로입니다.',
         ),
-        localized(
-          'Pinnacle bosses now have 1.5 times the life of a Guardian of the same level. Adds, including Mirror Images, are capped at 3% of Guardian life, or 5% for Pinnacle bosses.',
-          'У Pinnacle-боссов теперь в 1,5 раза больше здоровья, чем у стража того же уровня. У дополнительных врагов, включая Mirror Images, не больше 3% здоровья стража, а у прислужников Pinnacle-боссов предел 5%.',
-          '在相同等级下，Pinnacle 首领生命为守护者的 1.5 倍。随从（包括 Mirror Images）生命上限为守护者生命的 3%，Pinnacle 首领的随从则为 5%。',
-          'Pinnacle 보스의 생명력은 같은 레벨 Guardian의 1.5배입니다. Mirror Images를 포함한 추가 몬스터는 Guardian 생명력의 3%, Pinnacle 보스의 추가 몬스터는 5%가 상한입니다.',
-        ),
+        patch111PinnacleLife,
       ],
     ],
     [
@@ -111,11 +120,12 @@ export const patch111 = {
           '보조 젬 단련 화면이 보유 및 필요 재료를 비교하고 부족한 재료를 표시합니다. 단련 전후를 미리 보여 주며, 해당 젬이 장착된 스킬만 나열합니다.',
         ),
         localized(
-          'The Rupture Map shows the Guardian’s actual heavy-hit damage and danger rating. Gate cards hide Last Stand where it cannot happen. A flying Guardian’s landing ring stays visible for the full warning.',
-          'Карта Rupture показывает реальный урон сильного удара стража и соответствующий уровень опасности. Карточка Врат не показывает Last Stand там, где он невозможен. Кольцо приземления летающего стража видно весь период предупреждения.',
-          'Rupture 地图卡显示守护者重击的实际伤害和危险程度。关门卡不再显示无法触发的 Last Stand。飞行守护者的落地圈在整个预警期间可见。',
-          'Rupture 지도 카드가 Guardian의 실제 강타 피해와 위험도를 보여 줍니다. Gate 카드에서 발생할 수 없는 Last Stand는 숨깁니다. 비행 Guardian의 착지 원이 경고 내내 표시됩니다.',
+          'The Rupture Map shows the Guardian’s actual heavy-hit damage and danger rating. A flying Guardian’s landing ring stays visible for the full warning.',
+          'Карта Rupture показывает реальный урон сильного удара стража и соответствующий уровень опасности. Кольцо приземления летающего стража видно весь период предупреждения.',
+          'Rupture 地图卡显示守护者重击的实际伤害和危险程度。飞行守护者的落地圈在整个预警期间可见。',
+          'Rupture 지도 카드가 Guardian의 실제 강타 피해와 위험도를 보여 줍니다. 비행 Guardian의 착지 원이 경고 내내 표시됩니다.',
         ),
+        patch111GateLastStand,
       ],
     ],
     [

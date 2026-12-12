@@ -67,3 +67,34 @@ test('Patch 104 annotates known direct damage multipliers, not descriptions or o
   assert.equal(patchArchiveImpact({ ...blade, id: 'unknown' }, versions), 'neutral');
   assert.equal(patchArchiveImpact({ ...blade, field: 'EffectivenessLate' }, versions), 'neutral');
 });
+
+test('Patch 112 rates individual changes, including damage and speed on the same skill', () => {
+  const versions = { from: { build: 111, hotfix: null }, to: { build: 112, hotfix: null } };
+  const check = (id, field, before, after, data = versions) =>
+    patchArchiveImpact({ table: 'skills', file: 'skills.json', id, field, before, after }, data);
+  assert.equal(check('grave_call', 'Cooldown', 2, 6), 'weaker');
+  assert.equal(check('ground_slam', 'EffectivenessLate', 27, 64.8), 'stronger');
+  assert.equal(check('power_shot', 'Effectiveness', 12.5, 16.9118), 'stronger');
+  assert.equal(check('power_shot', 'EffectivenessLate', 38.61, 52.2371), 'stronger');
+  assert.equal(check('power_shot', 'ActionSpeed', 1.15, 0.85), 'weaker');
+  assert.equal(check('lightning_arrow', 'Chains', 3, 4), 'stronger');
+
+  assert.equal(check('caustic_arrow', 'Effectiveness', 4.4675, 3.44), 'neutral');
+  assert.equal(check('caustic_arrow', 'EffectivenessLate', 56.875, 59.1216), 'neutral');
+  assert.equal(check('ns103_elemental_echo', 'Description', 'old', 'new'), 'neutral');
+  assert.equal(check('grave_call', 'Cooldown', 2, 5), 'neutral');
+  assert.equal(
+    check('grave_call', 'Cooldown', 2, 6, {
+      ...versions,
+      to: { build: 112, hotfix: 1 },
+    }),
+    'neutral',
+  );
+  assert.equal(
+    check('grave_call', 'Cooldown', 2, 6, {
+      ...versions,
+      from: { build: 110, hotfix: null },
+    }),
+    'neutral',
+  );
+});

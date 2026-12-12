@@ -2,6 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { findGuides } from '../guides/catalog.mjs';
 import { patchNotes } from '../guides/patchNotes.mjs';
+import { gateBossGuide } from '../guides/bossGuides.mjs';
+import { PINNACLE_ID, pinnacleGuide } from '../guides/pinnacleGuide.mjs';
+import { patch111GateLastStand, patch111PinnacleLife } from '../guides/patch111.mjs';
+import {
+  patch112ForgeGold,
+  patch112GuardianGateEnrage,
+  patch112PinnacleLife,
+} from '../guides/patch112.mjs';
 import { patchFileComparisons } from '../guides/patchChangeExplorer.mjs';
 import { patchTermGuides } from '../guides/patchTermGuides.mjs';
 import { patchTermSegments, patchTermTargets } from '../guides/patchTermLinks.mjs';
@@ -176,4 +184,85 @@ test('Patch 105 keyword links distinguish mechanics, skill families and uniques'
   }
   assert.ok(patchTermSegments('Aftershock', [passive]).every(({ entry }) => !entry));
   assert.ok(patchTermSegments('Sparklers and Shockwave', catalog).every(({ entry }) => !entry));
+});
+
+test('Tormented Oathbreak is searchable and linked from the Atlas and Patch 111', () => {
+  const guide = patchTermGuides.find((entry) => entry.id === 'tormented-oathbreak');
+  const atlas = patchTermGuides.find((entry) => entry.id === 'riven-atlas');
+  const note = patchNotes.find((entry) => entry.id === 'patch-111');
+  for (const alias of ['Torment Core', 'Cracked Oathstone', 'треснувший Oathstone']) {
+    assert.equal(findGuides(patchTermGuides, 'mechanics', '', alias)[0], guide);
+  }
+  assert.equal(guide.group, 'ruptures');
+  assert.ok(atlas.related.includes(guide.id));
+  assert.deepEqual(guide.related, [atlas.id, note.id]);
+  assert.match(guide.paragraphs[0], /Clear Riven Tier 100/);
+  assert.match(guide.paragraphs[3], /not the drop rate of the Core/);
+  const coreLine = note.sections.flat(2).find((line) => line.includes('cracked Oathstone'));
+  assert.ok(coreLine);
+  assert.ok(patchTermSegments(coreLine, patchTermGuides).some((part) => part.entry === guide));
+  assert.ok(guide.headings.every((heading) => heading.split('|').length === 4));
+  assert.ok(guide.paragraphs.every((paragraph) => paragraph.split('|').length === 4));
+  assert.ok(patchTermSegments(note.summary, patchTermGuides).some((part) => part.entry === guide));
+});
+
+test('Patch 111 encounter rules link to the permanent Bosses guides in four languages', () => {
+  const note = patchNotes.find(({ id }) => id === 'patch-111');
+  const locations = { TestBoss: { fragment: 'Fragment', alias: 'test_boss', fragmentLevel: 100 } };
+  const pinnacle = { ...pinnacleGuide(locations), id: PINNACLE_ID, category: 'bosses' };
+  const gate = gateBossGuide([]);
+  for (const [guide, callout] of [
+    [pinnacle, patch111PinnacleLife],
+    [gate, patch111GateLastStand],
+  ]) {
+    const position = guide.paragraphs.indexOf(callout);
+    assert.ok(position >= 0);
+    assert.equal(guide.headings[position].split('|').length, 4);
+    assert.match(guide.headings[position], /111/);
+    assert.ok(guide.related.includes(note.id));
+    assert.ok(note.sections.flat(2).includes(callout));
+    assert.equal(callout.split('|').length, 4);
+    for (const localized of callout.split('|')) {
+      assert.ok(
+        patchTermSegments(localized, [pinnacle, gate]).some(({ entry }) => entry === guide),
+      );
+    }
+  }
+  assert.match(patch111PinnacleLife, /1\.5.*3%.*5%/);
+  assert.match(patch111GateLastStand, /where it cannot happen/);
+  assert.ok(gate.damageTables.every(({ title }) => title.includes('104')));
+});
+
+test('Patch 112 boss rules link both ways and keep the historical Patch 111 rules', () => {
+  const note = patchNotes.find(({ id }) => id === 'patch-112');
+  const locations = { TestBoss: { fragment: 'Fragment', alias: 'test_boss', fragmentLevel: 100 } };
+  const pinnacle = { ...pinnacleGuide(locations), id: PINNACLE_ID, category: 'bosses' };
+  const gate = gateBossGuide([]);
+  for (const [guide, callout] of [
+    [pinnacle, patch112PinnacleLife],
+    [gate, patch112GuardianGateEnrage],
+  ]) {
+    const position = guide.paragraphs.indexOf(callout);
+    assert.ok(position >= 0);
+    assert.match(guide.headings[position], /112/);
+    assert.ok(guide.related.includes(note.id));
+    assert.ok(note.sections.flat(2).includes(callout));
+    for (const text of callout.split('|')) {
+      assert.ok(
+        patchTermSegments(text, [pinnacle, gate]).some(({ entry }) => entry === guide),
+        text,
+      );
+    }
+  }
+  assert.match(patch112PinnacleLife, /2\.5×.*180/);
+  assert.match(patch112GuardianGateEnrage, /120.*150/);
+  assert.ok(pinnacle.paragraphs.includes(patch111PinnacleLife));
+  assert.ok(gate.paragraphs.includes(patch111GateLastStand));
+  assert.ok(note.sections.flat(2).includes(patch112ForgeGold));
+  for (const [text, currency] of patch112ForgeGold
+    .split('|')
+    .map((line, i) => [line, [/gold/i, /золот/i, /金币/, /골드/][i]])) {
+    assert.match(text, currency);
+    assert.match(text, /6%/);
+  }
 });

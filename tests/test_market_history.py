@@ -182,6 +182,60 @@ class MarketHistory(unittest.TestCase):
         history.record(self.folder, LEAGUE)
         self.assertEqual(file.read_bytes(), previous)
 
+    def test_scheduled_rollover_logs_generations_without_publishing_or_retrying(self):
+        started = dt.datetime.fromisoformat(NEW)
+        initial = index(OLD, files=[])
+        self.fetch.side_effect = [initial, initial]
+        history.record(self.folder, LEAGUE)
+        preserved = {p: p.read_bytes() for p in self.folder.rglob("*") if p.is_file()}
+        for i, (page_time, normalized_time) in enumerate(
+            (
+                ("2026-12-05T07:30:00+02:00", OLD),
+                ("2026-12-05T05:40:00Z", "2026-12-05T05:40:00+00:00"),
+            )
+        ):
+            with self.subTest(page_time=page_time):
+                self.fetch.reset_mock()
+                self.fetch.side_effect = [
+                    index(),
+                    page(page_time, key="listing-secret-fixture"),
+                ]
+                log = StringIO()
+                attempt = started + dt.timedelta(minutes=5 * i)
+                with redirect_stderr(log):
+                    result = history.collect_scheduled(self.folder, LEAGUE, attempt)
+                self.assertEqual(result, history.SOURCE_TEMP_FAILURE)
+                self.assertEqual(
+                    self.fetch.call_args_list,
+                    [
+                        call(f"market/{LEAGUE}/index.json"),
+                        call(f"market/{LEAGUE}/page-1.json"),
+                    ],
+                )
+                self.assertEqual(
+                    log.getvalue().splitlines(),
+                    [
+                        (
+                            f"{LEAGUE}: market generation mismatch "
+                            f"(page=page-1.json, index_at={NEW}, page_at={normalized_time})"
+                        ),
+                        f"{LEAGUE}: market read rejected (SnapshotRollover)",
+                    ],
+                )
+                state = json.loads((self.folder / history.STATE_FILE).read_bytes())
+                self.assertEqual(
+                    state["notBefore"], (attempt + dt.timedelta(minutes=5)).isoformat()
+                )
+                self.assertEqual(
+                    {
+                        p: p.read_bytes()
+                        for p in self.folder.rglob("*")
+                        if p.is_file() and p.name != history.STATE_FILE
+                    },
+                    preserved,
+                )
+        self.sleep.assert_not_called()
+
     def test_scheduled_probe_skips_next_attempt_and_unchanged_generation(self):
         started = dt.datetime.fromisoformat(NEW)
         self.fetch.side_effect = [index(), page()]

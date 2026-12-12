@@ -225,6 +225,7 @@ for (const line of `
 Полные архивные билды|Full archived builds|完整归档配装|전체 보관 빌드
 Замер DPS по Стражу|Measured Guardian DPS|实测守护者 DPS|수호자 실측 DPS
 Расчётный DPS|Estimated DPS|预估 DPS|추정 DPS
+Первое поддерживаемое умение по недавнему урону, не максимум|First supported skill by recent damage, not the highest simulated DPS|按近期伤害排序的首个可模拟技能，并非模拟 DPS 最高的技能|최근 피해량 순으로 첫 번째 계산 가능 스킬이며, 최고 모의 DPS가 아닙니다
 Минимальный EHP|Minimum EHP|最低 EHP|최소 EHP
 Фильтры билдов|Build filters|构筑筛选|빌드 필터
 Рейтинг|Rankings|排名|순위
@@ -406,6 +407,7 @@ RT источника мода (оценка)|Mod source RT (estimate)|词缀来
 Цена за шт.|Unit price|单价|개당 가격
 Продавец|Seller|卖家|판매자
 Выставлен|Listed|上架时间|등록 시점
+Впервые не в снимке|First seen missing|首次未出现在快照中|스냅샷에서 처음 누락
 Недавно исчезли с рынка|Recently missing from the market|近期不再显示的挂单|최근 시장에서 사라진 매물
 Этих лотов нет в последнем полном снимке. Продажа не подтверждена.|These offers are absent from the last complete snapshot. A sale is not confirmed.|这些挂单未出现在最新完整快照中，无法确认是否已售出。|최신 전체 스냅샷에 없는 매물입니다. 판매 여부는 확인되지 않았습니다.
 Показать ещё лоты|Show more listings|显示更多挂单|매물 더 보기
