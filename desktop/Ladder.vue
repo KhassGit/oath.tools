@@ -385,8 +385,8 @@ async function readRankings(league, row) {
   const snapshot = shared.value,
     live = latest.value;
   if (!live && !snapshot) throw Error('Snapshot unavailable');
+  if (!live) return { ...sharedIndex(snapshot), showingSavedRankings: true };
   if (
-    !live ||
     useArchivedLadder(league, snapshot, live) ||
     (snapshot && Date.parse(snapshot.time) >= Date.parse(live.generated_at))
   )
@@ -1218,6 +1218,13 @@ function shortStamp(value) {
             </dd>
           </div>
         </dl>
+        <p
+          v-if="!viewingArchive && index?.showingSavedRankings"
+          class="lad-saved-rankings-note"
+          role="status"
+        >
+          {{ t('Текущий рейтинг недоступен. Показан сохранённый снимок.') }}
+        </p>
       </header>
       <p v-if="leagueGearMarket" class="snapshot-note lad-gear-quote">
         <strong>{{
@@ -3445,6 +3452,10 @@ summary {
   align-items: baseline;
   gap: 5px;
   min-width: 0;
+}
+.lad-saved-rankings-note {
+  margin: 4px 0 0;
+  color: #f0cd94;
 }
 .lad-data-strip dt {
   font-size: 11px;
