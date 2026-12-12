@@ -60,6 +60,8 @@ The bundled Wiki and passive snapshot work without Steam or an internet connecti
 
 ## Ladder and Favorites
 
+- **Compare Torment clears.** A sortable **Torment** column appears when the selected ranking contains a recorded clear. It does not change Rupture progress or the default ladder order.
+
 - **Compare current builds and recorded damage.** Latest takes Guardian DPS from current standings. Cached gear and simulation data are used only when the published build path still matches. Saved snapshots retain their own values. Wayback labels the Patch 110 Sim DPS scale change so older and newer numbers are not read as a balance change.
 - **Read the right league.** Choose **Latest** for current rankings or a saved UTC date in **Wayback**. Sort by overall or class rank, or by Rupture level and tier. Filter by class, gems, supports, equipment and minimum build stats. The class percentages reflect the characters that match your filters. Leagues that do not publish names can be searched by public character ID.
 - **Inspect a build.** Open its equipment, idols, passive tree and skills. Estimated gear values use same-league asking prices and keep confirmed standard and Emberforged uniques separate; **Sim DPS** and **EHP** are estimates. Measured Guardian DPS is shown separately, and Sim DPS shows the source revision when recorded. Hover over **profile snapshot** to identify damage values from the saved game profile. When the build and simulation match, the detail page also shows the simulated damage mix by skill.
