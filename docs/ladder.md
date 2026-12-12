@@ -36,6 +36,8 @@ Click **Gear value** for the most expensive builds across every page of the filt
 
 ![Full ladder sorted by gear value](ladder-value-sort.png)
 
+**Torment** appears only when the ranking contains a recorded Torment clear. It shows the published level separately from Rupture and Riven Tier. Sort it to compare levels; the game rank and Rupture sorting are unchanged. No Torment clear time is inferred from older timing fields.
+
 ## Wayback
 
 Use the **Archive** group in the league picker for completed Alpha Online v1 and v2 Trade seasons. Each opens on its last saved capture even if the game no longer lists that league.
