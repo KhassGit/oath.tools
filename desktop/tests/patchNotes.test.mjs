@@ -23,7 +23,7 @@ test('patch history sorts numerically by patch and hotfix, independent of input 
     ['103', '102.10', '102.2', '102', '99.12'],
   );
   assert.equal(fixtures[0].id, '102.2');
-  assert.equal(latestPatchNoteId, 'patch-111');
+  assert.equal(latestPatchNoteId, 'patch-112');
 });
 
 test('patch notes are separate, versioned and searchable offline', () => {
@@ -229,9 +229,9 @@ test('Patch 110 rename rows resolve both search names to the same gem ID', () =>
   }
 });
 
-test('Patch 111 is the latest offline article and keeps developer notes separate from game tables', () => {
+test('Patch 111 remains linked and keeps developer notes separate from game tables', () => {
   const note = patchNoteFor({ category: 'patchNotes', id: 'patch-111' });
-  assert.equal(patchNotes[0], note);
+  assert.ok(patchNotes.includes(note));
   assert.match(note.sourceLabel, /developer notes.*110 → 111.*separate/);
   assert.equal(note.fileComparison, undefined);
   for (const term of ['TORMENT', 'Oathfire', 'Skyhunter', 'Last to Fall', 'Grukk']) {
@@ -243,6 +243,37 @@ test('Patch 111 is the latest offline article and keeps developer notes separate
   for (const locale of ['en', 'ru', 'zh', 'ko']) {
     const lines = note.sections.flatMap(([, rows]) => rows.map((row) => translate(row, locale)));
     for (const term of ['Torment XX', 'TORMENT', 'Unholy Void', '18%', 'Orbiting Hammers']) {
+      assert.ok(
+        lines.some((line) => line.includes(term)),
+        `${locale}: ${term}`,
+      );
+    }
+  }
+});
+
+test('Patch 112 is searchable offline in all four locales and separate from the archive comparison', () => {
+  const note = patchNoteFor({ category: 'patchNotes', id: 'patch-112' });
+  assert.equal(patchNotes[0], note);
+  assert.match(note.sourceLabel, /developer notes.*111 → 112.*separate/);
+  assert.equal(note.fileComparison, undefined);
+  for (const term of ['Oathkin', 'Affliction', 'Steadfast Heart', 'The Kindled Ward', 'Pinnacle']) {
+    assert.ok(findGuides(patchNotes, 'patchNotes', '', term).includes(note), term);
+  }
+  for (const text of [note.title, note.summary, note.sourceLabel, ...note.sections.flat(2)]) {
+    assert.equal(text.split('|').filter(Boolean).length, 4);
+  }
+  for (const locale of ['en', 'ru', 'zh', 'ko']) {
+    const lines = note.sections.flatMap(([, rows]) => rows.map((row) => translate(row, locale)));
+    for (const term of [
+      'Oathkin',
+      'Affliction',
+      'Steadfast Heart',
+      '26%',
+      '43%',
+      '120',
+      '150',
+      '180',
+    ]) {
       assert.ok(
         lines.some((line) => line.includes(term)),
         `${locale}: ${term}`,
