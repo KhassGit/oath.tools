@@ -1,4 +1,5 @@
 import { patch111GateLastStand } from './patch111.mjs';
+import { patch112GuardianGateEnrage } from './patch112.mjs';
 
 export const GATE_BOSSES_ID = 'gate-bosses';
 export const RIVEN_LORDS_ID = 'codex-c30_hints_oath_goal168_Steps_0_Sub';
@@ -50,10 +51,12 @@ export function gateBossGuide(combatEntries) {
     imageSrc: './mechanics/boss.webp',
     headings: [
       'Unlock harder Ruptures|Открытие новых уровней Разлома|解锁更高难度裂隙|더 어려운 균열 열기',
+      'Guardian and Gate enrage · Patch 112|Ярость Стражей и боссов Врат · патч 112|守护者与关门狂暴 · 补丁 112|수호자와 관문 격노 · 패치 112',
       'Last Stand on Gate cards · Patch 111|Last Stand на карточках Врат · патч 111|关门卡上的 Last Stand · 补丁 111|관문 카드의 Last Stand · 패치 111',
     ],
     paragraphs: [
       'Defeat a Gate boss to open harder Ruptures. Gate fights use Guardian variants; the list below shows the confirmed Gate variants, not an order of encounters or a loot pool.|Победите босса Врат, чтобы открыть более сложные Разломы. Во Вратах встречаются версии Стражей. Ниже подтверждённые варианты, а не порядок боёв или список добычи.|击败关门首领可解锁更高难度的裂隙。下表只列出已确认的守卫变体，并非遭遇顺序或掉落池。|관문 보스를 처치하면 더 어려운 균열이 열립니다. 아래는 확인된 수호자 변형 목록이며 전투 순서나 드롭 목록이 아닙니다.',
+      patch112GuardianGateEnrage,
       patch111GateLastStand,
     ],
     damageTables: [
@@ -77,7 +80,14 @@ export function gateBossGuide(combatEntries) {
         rows: gateMilestones,
       },
     ],
-    related: [RIVEN_LORDS_ID, 'boss-drops', 'codex-c30_dragonling_passives', 'core', 'patch-111'],
+    related: [
+      RIVEN_LORDS_ID,
+      'boss-drops',
+      'codex-c30_dragonling_passives',
+      'core',
+      'patch-112',
+      'patch-111',
+    ],
   };
 }
 

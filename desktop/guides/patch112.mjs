@@ -1,5 +1,33 @@
 const localized = (...texts) => texts.join('|');
 
+export const patch112GuardianLife = localized(
+  'From Rupture Level 55, Guardians have about 1.4–1.7× their previous life and Gate bosses gain more.',
+  'С Rupture Level 55 у Стражей примерно в 1,4–1,7 раза больше здоровья, у боссов Врат прибавка выше.',
+  'Rupture Level 55 起，守护者生命约为原来的 1.4–1.7 倍，关门首领增幅更大。',
+  'Rupture Level 55부터 수호자 생명력이 이전의 약 1.4–1.7배로 늘고 관문 보스는 더 크게 늘어납니다.',
+);
+
+export const patch112GuardianGateEnrage = localized(
+  'Guardians enrage after 120 seconds and Gate bosses after 150 seconds.',
+  'Стражи впадают в ярость через 120 с, боссы Врат через 150 с.',
+  '守护者在 120 秒狂暴，关门首领在 150 秒狂暴。',
+  '수호자는 120초, 관문 보스는 150초에 격노합니다.',
+);
+
+export const patch112PinnacleLife = localized(
+  'Pinnacle bosses have 2.5× the life of a same-level Guardian, up from 1.5×. They enrage after 180 seconds.',
+  'У Pinnacle-боссов в 2,5 раза больше здоровья, чем у Стража того же уровня. Было 1,5. Ярость наступает через 180 с.',
+  'Pinnacle 首领生命从同级守护者的 1.5 倍提高到 2.5 倍，180 秒后狂暴。',
+  'Pinnacle 보스의 생명력은 같은 레벨 수호자의 1.5배에서 2.5배로 늘었으며, 180초에 격노합니다.',
+);
+
+export const patch112ForgeGold = localized(
+  'The Forge gold fee triples, and each later craft on the same item costs 6% more gold than the previous one.',
+  'Плата за крафт в Forge в золоте выросла втрое. Каждый следующий крафт на том же предмете требует на 6% больше золота, чем предыдущий.',
+  'Forge 制作所需金币增至三倍。同一物品每次后续制作所需金币比上一次多 6%。',
+  'Forge 제작 골드 비용이 세 배로 늘고, 같은 아이템의 후속 제작에는 직전보다 골드가 6% 더 듭니다.',
+);
+
 export const patch112 = {
   title:
     'Patch 112 · Defence, bosses & Oathkin|Patch 112 · Защита, боссы и Oathkin|补丁 112 · 防御、首领与 Oathkin|패치 112 · 방어, 보스, Oathkin',
@@ -42,12 +70,9 @@ export const patch112 = {
     [
       'Bosses and monsters|Боссы и монстры|首领与怪物|보스와 몬스터',
       [
-        localized(
-          'From Rupture Level 55, Guardians have about 1.4–1.7× their previous life and Gate bosses gain more. Pinnacle bosses rise from 1.5× to 2.5× the same-level Guardian’s life. Enrage starts at 120 seconds for Guardians, 150 for Gates and 180 for Pinnacles.',
-          'С Rupture Level 55 у Стражей примерно в 1,4–1,7 раза больше здоровья, у боссов Gate прибавка выше. Здоровье Pinnacle выросло с 1,5× до 2,5× от здоровья Стража того же уровня. Ярость: Стражи через 120 с, Gate через 150 с, Pinnacle через 180 с.',
-          'Rupture Level 55 起，守护者生命约为原来的 1.4–1.7 倍，Gate 首领增幅更大。Pinnacle 首领生命从同级守护者的 1.5 倍提高到 2.5 倍。守护者、Gate 和 Pinnacle 分别在 120、150、180 秒狂暴。',
-          'Rupture Level 55부터 수호자 생명력이 이전의 약 1.4–1.7배로 늘고 Gate 보스는 더 크게 늘어납니다. Pinnacle 생명력은 같은 레벨 수호자의 1.5배에서 2.5배로 증가합니다. 수호자는 120초, Gate는 150초, Pinnacle은 180초에 격노합니다.',
-        ),
+        patch112GuardianLife,
+        patch112GuardianGateEnrage,
+        patch112PinnacleLife,
         localized(
           'From Rupture Level 31 the stated target for a ready build is about one hit for normal monsters and five for magic ones. At Riven Tier 100 a random rare has about one twelfth of its old life; Sigil, Torment, Core and event monsters are unchanged. The first ten Ruptures unlock one by one, and enemies and Guardians in Levels 1–20 have more life.',
           'С Rupture Level 31 ориентир для готового билда: около одного удара по обычному монстру и пяти по магическому. На Riven Tier 100 у случайного редкого примерно 1/12 прежнего здоровья; монстры Sigil, Torment, Core и событий не ослаблены. Первые десять разломов открываются по одному, а на уровнях 1–20 у монстров и Стражей больше здоровья.',
@@ -60,11 +85,12 @@ export const patch112 = {
       'Gold and loot|Золото и добыча|金币与掉落|골드와 전리품',
       [
         localized(
-          'Monsters and pots drop about 25% less gold, but Guardian gold is unchanged. Forge crafts cost triple, with the next craft on the same item costing 6% more. Gemwright skill gems cost about 1,700 gold early and 4,900 later.',
-          'Из монстров и горшков выпадает примерно на 25% меньше золота, награда Стража не изменилась. Крафт в Forge стоит втрое дороже, следующее действие на предмете дороже на 6%. Камни у Gemwright стоят около 1 700 золота в начале и 4 900 позже.',
-          '怪物和罐子的金币约少 25%，守护者金币不变。Forge 制作价格变为三倍，同一物品每次后续制作再贵 6%。Gemwright 技能宝石前期约 1,700 金币，后期约 4,900。',
-          '몬스터와 항아리의 골드는 약 25% 줄고 수호자 골드는 그대로입니다. Forge 제작 비용은 세 배이며 같은 아이템의 후속 제작마다 6% 비싸집니다. Gemwright 스킬 젬은 초반 약 1,700골드, 후반 약 4,900골드입니다.',
+          'Monsters and pots drop about 25% less gold, but Guardian gold is unchanged. Gemwright skill gems cost about 1,700 gold early and 4,900 later.',
+          'Из монстров и горшков выпадает примерно на 25% меньше золота, награда Стража не изменилась. Камни у Gemwright стоят около 1 700 золота в начале и 4 900 позже.',
+          '怪物和罐子的金币约少 25%，守护者金币不变。Gemwright 技能宝石前期约 1,700 金币，后期约 4,900。',
+          '몬스터와 항아리의 골드는 약 25% 줄고 수호자 골드는 그대로입니다. Gemwright 스킬 젬은 초반 약 1,700골드, 후반 약 4,900골드입니다.',
         ),
+        patch112ForgeGold,
         localized(
           'Red items are rarer, around one an hour early on. The early first red and rewards at Rupture Levels 50, 100, 150, 200 and each Warden’s first kill remain. Hobb charges twice as much gold for reds. At Rupture Levels 10–99 unique monsters drop a rare one time in four instead of one in two.',
           'Красные предметы встречаются реже, в начале ориентир около одного в час. Ранний первый красный, награды на Rupture Level 50, 100, 150, 200 и за первое убийство каждого Warden остаются. У Hobb красные стоят вдвое дороже. На Rupture Level 10–99 с уникального монстра редкий предмет падает в одном случае из четырёх вместо одного из двух.',
