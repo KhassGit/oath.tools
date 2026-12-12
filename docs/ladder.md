@@ -4,6 +4,8 @@
 
 Open **Ladder**, choose a league, and select a hero to inspect their equipment, linked skills, passives, and ascendancy. In **Latest**, **Open in Builder** opens the character planner when the build is available. From a unique item's market listings, choose **Who wears it** to see matching heroes and their main skills.
 
+If the live rankings are unavailable, **Latest** shows the last saved ranking for the selected league and labels it below the ranking timestamp.
+
 ![Ladder character with item and build valuations](ladder-character-profile.png)
 
 ## Equipment valuation

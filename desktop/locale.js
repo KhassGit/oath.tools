@@ -378,6 +378,7 @@ RT источника мода (оценка)|Mod source RT (estimate)|词缀来
 Архив рынка отстаёт|Market history delayed|市场历史更新延迟|시장 기록 업데이트 지연
 Последний снимок рынка|Latest market snapshot|最新市场快照|최신 시장 스냅샷
 Последний снимок архива|Latest history snapshot|最新历史快照|최신 기록 스냅샷
+Текущий рейтинг недоступен. Показан сохранённый снимок.|Live rankings unavailable. Showing the saved capture.|实时排名暂不可用，正在显示已保存的快照。|실시간 순위를 불러올 수 없어 저장된 스냅샷을 표시합니다.
 Нет совпадений|No matches|没有结果|검색 결과 없음
 Проверка цены|Price check|估价|가격 확인
 Выбрать предмет|Choose item|选择物品|아이템 선택
