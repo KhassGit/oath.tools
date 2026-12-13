@@ -23,7 +23,7 @@ test('patch history sorts numerically by patch and hotfix, independent of input 
     ['103', '102.10', '102.2', '102', '99.12'],
   );
   assert.equal(fixtures[0].id, '102.2');
-  assert.equal(latestPatchNoteId, 'patch-112');
+  assert.equal(latestPatchNoteId, 'patch-113');
 });
 
 test('patch notes are separate, versioned and searchable offline', () => {
@@ -37,7 +37,7 @@ test('patch notes are separate, versioned and searchable offline', () => {
   assert.match(newest.sourceLabel, /developer announcement/);
   assert.ok(findGuides(patchNotes, 'patchNotes', '', 'Cast on Crit').includes(newest));
   assert.match(translate(newest.sections[0][1][0], 'ru'), /72%/);
-  assert.equal(findGuides(patchNotes, 'patchNotes', '', 'Inscribed Quartz')[0], newest);
+  assert.ok(findGuides(patchNotes, 'patchNotes', '', 'Inscribed Quartz').includes(newest));
   assert.match(newest.sourceLabel, /27176346/);
   assert.deepEqual(
     newest.sections.map(([heading]) => patchKind(heading)),
@@ -253,7 +253,7 @@ test('Patch 111 remains linked and keeps developer notes separate from game tabl
 
 test('Patch 112 is searchable offline in all four locales and separate from the archive comparison', () => {
   const note = patchNoteFor({ category: 'patchNotes', id: 'patch-112' });
-  assert.equal(patchNotes[0], note);
+  assert.ok(patchNotes.includes(note));
   assert.match(note.sourceLabel, /developer notes.*111 → 112.*separate/);
   assert.equal(note.fileComparison, undefined);
   for (const term of ['Oathkin', 'Affliction', 'Steadfast Heart', 'The Kindled Ward', 'Pinnacle']) {
@@ -274,6 +274,34 @@ test('Patch 112 is searchable offline in all four locales and separate from the 
       '150',
       '180',
     ]) {
+      assert.ok(
+        lines.some((line) => line.includes(term)),
+        `${locale}: ${term}`,
+      );
+    }
+  }
+});
+
+test('Patch 113 is the latest offline editorial note and its table comparison is separate', () => {
+  const note = patchNoteFor({ category: 'patchNotes', id: 'patch-113' });
+  assert.equal(patchNotes[0], note);
+  assert.match(note.sourceLabel, /developer notes.*112 → 113.*separate/);
+  assert.equal(note.fileComparison, undefined);
+  for (const term of [
+    'Homeward',
+    'Unholy Void',
+    'The Mirror Oath',
+    'Inscribed Quartz',
+    'Pinnacle Fragments',
+  ]) {
+    assert.ok(findGuides(patchNotes, 'patchNotes', '', term).includes(note), term);
+  }
+  for (const row of [note.title, note.summary, note.sourceLabel, ...note.sections.flat(2)]) {
+    assert.equal(row.split('|').filter(Boolean).length, 4);
+  }
+  for (const locale of ['en', 'ru', 'zh', 'ko']) {
+    const lines = note.sections.flatMap(([, rows]) => rows.map((row) => translate(row, locale)));
+    for (const term of ['Homeward', '35%', 'Unholy Void', '80%', '15%', 'Inscribed Quartz']) {
       assert.ok(
         lines.some((line) => line.includes(term)),
         `${locale}: ${term}`,
