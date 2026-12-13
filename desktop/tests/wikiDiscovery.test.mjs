@@ -164,9 +164,9 @@ test('Patch 104 drop cards separate exact boss rolls, Oathborn, and event condit
   assert.match(card('oathborn_stride_of_the_first_oath')[0].chance, /200,000/);
   assert.doesNotMatch(card('oathborn_heart_of_the_rupture')[0].chance, /200,000/);
 });
-test('Pinnacle cards and search read current installed rules rather than old Codex copy', () => {
+test('Offline Pinnacle cards and search combine source rules with Patch 113 odds', () => {
   const page = byId.get('codex-c30_Steps_16_Text');
-  assert.match(page.paragraphs[0], /RL 160.*33%.*divisible by 5/);
+  assert.match(page.paragraphs[0], /RL 160.*Patch 113 notes.*15%.*divisible by 5/);
   assert.doesNotMatch(page.paragraphs[0], /Catacomb/);
   assert.match(page.paragraphs[4], /Patch 104.*Catacomb Guardians at RL 160/);
   assert.match(page.paragraphs[1], /RL 170.*3 fragments/);
