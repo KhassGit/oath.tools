@@ -74,6 +74,7 @@ import PatchArchiveComparison from './guides/PatchArchiveComparison.vue';
 import {
   createPatchArchiveFeed,
   archiveAppliesToArticle,
+  fetchExactPatchArchive,
   fetchPreviousPatchArchives,
   parsePatchArchive,
   patchArchiveForArticle,
@@ -488,12 +489,44 @@ function selectBase(family, grip = '') {
 const showPatchHistory = computed(
   () => mode.value === 'database' && category.value === 'patchNotes',
 );
+const previousCardArchives = shallowRef([]);
+const previousArticleArchives = shallowRef([]);
+const wikiActive = ref(false);
 const articleArchive = computed(() =>
   patchArchiveForArticle(article.value, [
     archiveComparison.value,
+    ...previousArticleArchives.value,
+    ...previousCardArchives.value,
     ...bundledCardArchives,
     bundledArchive,
   ]),
+);
+const missingPastPatch = computed(() => {
+  const note = article.value;
+  if (
+    !wikiActive.value ||
+    mode.value !== 'database' ||
+    note?.category !== 'patchNotes' ||
+    note.hotfix !== 0 ||
+    articleArchive.value ||
+    note.patch <= newestBundledCardArchive.to.build ||
+    note.patch >= archiveComparison.value.to.build
+  )
+    return null;
+  return note.patch;
+});
+watch(
+  missingPastPatch,
+  (build, _, onCleanup) => {
+    if (build === null) return;
+    const controller = new AbortController();
+    onCleanup(() => controller.abort());
+    void fetchExactPatchArchive(build, { signal: controller.signal }).then((snapshot) => {
+      if (snapshot && !controller.signal.aborted)
+        previousArticleArchives.value = [...previousArticleArchives.value, snapshot].slice(-12);
+    });
+  },
+  { immediate: true },
 );
 const patchVisible = computed(
   () =>
@@ -501,10 +534,10 @@ const patchVisible = computed(
     (article.value ? article.value.category === 'patchNotes' : showPatchHistory.value),
 );
 const cardPatchTarget = computed(() => mode.value === 'database' && wikiPatchTarget(article.value));
-const previousCardArchives = shallowRef([]);
 const cardHistory = computed(() =>
   wikiCardPatchHistory(article.value, [
     archiveComparison.value,
+    ...previousArticleArchives.value,
     ...previousCardArchives.value,
     ...bundledCardArchives,
     bundledArchive,
@@ -521,9 +554,8 @@ watch([() => Boolean(cardPatchTarget.value), archiveComparison], ([show, newest]
     if (!controller.signal.aborted && snapshots.length) previousCardArchives.value = snapshots;
   });
 });
-let wikiActive = false;
 function syncPatchFeed() {
-  const visible = wikiActive && !document.hidden;
+  const visible = wikiActive.value && !document.hidden;
   for (const [feed, enabled] of [
     [patchFeed, patchVisible.value],
     [officialPatch, patchVisible.value],
@@ -534,7 +566,7 @@ function syncPatchFeed() {
   }
 }
 function activateWiki() {
-  wikiActive = true;
+  wikiActive.value = true;
   syncPatchFeed();
 }
 const patchFeedOnline = () => {
@@ -548,13 +580,13 @@ onMounted(() => {
 });
 onActivated(activateWiki);
 onDeactivated(() => {
-  wikiActive = false;
+  wikiActive.value = false;
   syncPatchFeed();
 });
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', syncPatchFeed);
   window.removeEventListener('online', patchFeedOnline);
-  wikiActive = false;
+  wikiActive.value = false;
   syncPatchFeed();
 });
 watch([patchVisible, cardPatchTarget], syncPatchFeed);

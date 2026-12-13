@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {
   archiveAppliesToArticle,
   createPatchArchiveFeed,
+  fetchExactPatchArchive,
   parsePatchArchive,
+  patchArchiveForArticle,
 } from '../guides/patchArchiveFeed.mjs';
 
 const origin = 'https://api.playbrokenoath.com/v1/static/b';
@@ -83,4 +85,60 @@ test('GitHub Raw plain JSON uses a separate offline cache; bad downloads leave i
   await new Promise((resolve) => setImmediate(resolve));
   second.deactivate();
   assert.deepEqual(second.snapshot(), fixture);
+});
+
+test('keeps an older patch comparison when the latest feed advances', async () => {
+  const older = { ...fixture, from: source(113), to: source(114) };
+  const newer = { ...fixture, from: source(114), to: source(115) };
+  const article = { patch: 114, hotfix: 0 };
+  assert.deepEqual(patchArchiveForArticle(article, [older]), older);
+  assert.equal(patchArchiveForArticle(article, [newer]), null);
+  const calls = [];
+  const exact = await fetchExactPatchArchive(114, {
+    fetchImpl: async (url, options) => {
+      calls.push(url);
+      assert.equal(options.redirect, 'error');
+      assert.equal(options.credentials, 'omit');
+      const response = Response.json(older);
+      Object.defineProperty(response, 'url', { value: url });
+      return response;
+    },
+  });
+  assert.deepEqual(calls, [
+    'https://raw.githubusercontent.com/KhassGit/oath.tools/wiki-patch-data/history/113-114.json',
+  ]);
+  assert.deepEqual(patchArchiveForArticle(article, [newer, exact]), older);
+  assert.equal(patchArchiveForArticle({ ...article, hotfix: 1 }, [newer, exact]), null);
+});
+
+test('rejects adjacent archive misses, incorrect revisions, redirects and cancellation', async () => {
+  const controller = new AbortController();
+  const older = { ...fixture, from: source(113), to: source(114) };
+  for (const [doc, status, otherUrl] of [
+    [older, 404],
+    [fixture, 200],
+    [{ ...older, to: { ...older.to, hotfix: 1 } }, 200],
+    [older, 200, 'https://example.invalid/113-114.json'],
+  ]) {
+    const result = await fetchExactPatchArchive(114, {
+      fetchImpl: async (url) => {
+        const response = Response.json(doc, { status });
+        Object.defineProperty(response, 'url', { value: otherUrl ?? url });
+        return response;
+      },
+    });
+    assert.equal(result, null);
+  }
+  assert.equal(
+    await fetchExactPatchArchive(114, {
+      signal: controller.signal,
+      fetchImpl: async (url) => {
+        controller.abort();
+        const response = Response.json(older);
+        Object.defineProperty(response, 'url', { value: url });
+        return response;
+      },
+    }),
+    null,
+  );
 });

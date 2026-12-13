@@ -125,6 +125,43 @@ export function patchArchiveForArticle(article, snapshots) {
   return snapshots.find((snapshot) => archiveAppliesToArticle(snapshot, article)) ?? null;
 }
 
+async function readAdjacentArchive(to, fetchImpl, signal) {
+  const timeout = AbortSignal.timeout(6000);
+  const request = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  request.throwIfAborted();
+  const url = new URL(`history/${to - 1}-${to}.json`, feedUrl);
+  const response = await fetchImpl(url.href, {
+    signal: request,
+    redirect: 'error',
+    credentials: 'omit',
+    cache: 'force-cache',
+  });
+  if (response.status === 404) return null;
+  if (!response.ok || (response.url && response.url !== url.href)) invalid();
+  const comparison = parsePatchArchive(
+    await readPatchJson(response, request, PATCH_ARCHIVE_MAX_BYTES),
+  );
+  request.throwIfAborted();
+  if (
+    comparison.from.build !== to - 1 ||
+    comparison.to.build !== to ||
+    (comparison.from.hotfix ?? 0) !== 0 ||
+    (comparison.to.hotfix ?? 0) !== 0
+  )
+    invalid();
+  return comparison;
+}
+
+// A Patch Notes page needs one specific comparison, not the skill history window.
+export async function fetchExactPatchArchive(to, { fetchImpl = globalThis.fetch, signal } = {}) {
+  if (!integer(to, 2)) return null;
+  try {
+    return await readAdjacentArchive(to, fetchImpl, signal);
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchPreviousPatchArchives(
   newest,
   bundled,
@@ -134,24 +171,9 @@ export async function fetchPreviousPatchArchives(
   let to = newest.from.build;
   // Request only exact pairs. A missing pair does not invalidate older verified pairs.
   for (let i = 0; i < 6 && to > bundled.to.build; i++, to--) {
-    const from = to - 1;
-    const timeout = AbortSignal.timeout(6000);
-    const request = signal ? AbortSignal.any([signal, timeout]) : timeout;
     try {
-      const url = new URL(`history/${from}-${to}.json`, feedUrl);
-      const response = await fetchImpl(url.href, {
-        signal: request,
-        redirect: 'error',
-        credentials: 'omit',
-        cache: 'force-cache',
-      });
-      if (response.status === 404) continue;
-      if (!response.ok) break;
-      const snapshot = parsePatchArchive(
-        await readPatchJson(response, request, PATCH_ARCHIVE_MAX_BYTES),
-      );
-      if (snapshot.from.build !== from || snapshot.to.build !== to) break;
-      versions.push(snapshot);
+      const snapshot = await readAdjacentArchive(to, fetchImpl, signal);
+      if (snapshot) versions.push(snapshot);
     } catch {
       break;
     }
