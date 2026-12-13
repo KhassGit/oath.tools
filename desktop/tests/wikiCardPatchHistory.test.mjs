@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { fetchPreviousPatchArchives, parsePatchArchive } from '../guides/patchArchiveFeed.mjs';
+import {
+  fetchPreviousPatchArchives,
+  parsePatchArchive,
+  patchArchiveForArticle,
+} from '../guides/patchArchiveFeed.mjs';
 import {
   earlierCardValue,
   wikiCardPatchHistory,
@@ -147,7 +151,7 @@ test('bundled skill history keeps earlier and latest rows without a network feed
   ).map(parsePatchArchive);
   assert.deepEqual(
     bundled.map((doc) => doc.to.build),
-    [104, 105, 106, 107, 108, 109, 110, 111],
+    [104, 105, 106, 107, 108, 109, 110, 111, 112, 113],
   );
   const gatheringStorm = wikiCardPatchHistory(
     { category: 'gems', group: 'support', id: 'living_storm' },
@@ -160,10 +164,23 @@ test('bundled skill history keeps earlier and latest rows without a network feed
   assert.deepEqual(
     history.map(({ to, changes: [row] }) => [to.build, row.field, row.after]),
     [
+      [113, 'EffectivenessLate', 415.575],
       [111, 'EffectivenessLate', 184.7],
       [108, 'EffectivenessLate', 102.617],
       [106, 'EffectivenessLate', 71.76],
       [105, 'EffectivenessLate', 62.4],
     ],
   );
+});
+
+test('Patch 113 has the exact bundled comparison with no network feed', () => {
+  const bundled = JSON.parse(
+    readFileSync(new URL('../guides/patch-archive-card-history.json', import.meta.url), 'utf8'),
+  ).map(parsePatchArchive);
+  const note = { patch: 113, hotfix: 0 };
+  const oldFeed = bundled.at(-2);
+  const match = patchArchiveForArticle(note, [oldFeed, ...bundled]);
+  assert.deepEqual([match.from.build, match.to.build, match.totalChanges], [112, 113, 33]);
+  assert.equal(match.truncated, false);
+  assert.equal(patchArchiveForArticle({ ...note, hotfix: 1 }, bundled), null);
 });

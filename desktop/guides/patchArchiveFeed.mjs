@@ -121,6 +121,10 @@ export function archiveAppliesToArticle(snapshot, article) {
   );
 }
 
+export function patchArchiveForArticle(article, snapshots) {
+  return snapshots.find((snapshot) => archiveAppliesToArticle(snapshot, article)) ?? null;
+}
+
 export async function fetchPreviousPatchArchives(
   newest,
   bundled,

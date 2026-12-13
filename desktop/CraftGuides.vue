@@ -76,6 +76,7 @@ import {
   archiveAppliesToArticle,
   fetchPreviousPatchArchives,
   parsePatchArchive,
+  patchArchiveForArticle,
 } from './guides/patchArchiveFeed.mjs';
 import bundledArchiveJson from './guides/patch-archive-102-103.json';
 import bundledCardArchiveJson from './guides/patch-archive-card-history.json';
@@ -302,7 +303,9 @@ const newestBundledCardArchive = bundledCardArchives.at(-1) || bundledArchive;
 const archivedFeedSnapshot = shallowRef(null);
 const archiveComparison = computed(() => {
   const snapshot = archivedFeedSnapshot.value;
-  return snapshot?.to.build >= bundledArchive.to.build ? snapshot : bundledArchive;
+  return snapshot?.to.build >= newestBundledCardArchive.to.build
+    ? snapshot
+    : newestBundledCardArchive;
 });
 const patchArchiveFeed = createPatchArchiveFeed({
   storage: localPatchStorage(),
@@ -484,6 +487,13 @@ function selectBase(family, grip = '') {
 }
 const showPatchHistory = computed(
   () => mode.value === 'database' && category.value === 'patchNotes',
+);
+const articleArchive = computed(() =>
+  patchArchiveForArticle(article.value, [
+    archiveComparison.value,
+    ...bundledCardArchives,
+    bundledArchive,
+  ]),
 );
 const patchVisible = computed(
   () =>
@@ -1538,8 +1548,8 @@ function dismissNav(event) {
             </header>
             <PatchNote :entry="article" :catalog="wikiDatabase" @read="follow" />
             <PatchArchiveComparison
-              v-if="archiveAppliesToArticle(archiveComparison, article)"
-              :snapshot="archiveComparison"
+              v-if="articleArchive"
+              :snapshot="articleArchive"
               :catalog="wikiDatabase"
               @read="follow"
             />
