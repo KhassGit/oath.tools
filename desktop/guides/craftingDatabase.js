@@ -120,7 +120,11 @@ export const database = [
       recipe: e.title.split('|')[0],
       keys: (e.aliases || []).join(' '),
       ...(e.id === PINNACLE_ID
-        ? { ...pinnacleGuide(bossLocations), category: 'bosses', group: 'pinnacleBosses' }
+        ? {
+            ...pinnacleGuide(bossLocations, { installedBuild: wikiStatus.localBossLocationsBuild }),
+            category: 'bosses',
+            group: 'pinnacleBosses',
+          }
         : {}),
       ...(e.id === RIVEN_LORDS_ID
         ? { category: 'bosses', group: 'rivenLords', aliases: ['Riven Lords', 'Владыки Ривен'] }

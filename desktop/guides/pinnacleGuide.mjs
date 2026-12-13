@@ -3,16 +3,23 @@ import { patch112PinnacleLife } from './patch112.mjs';
 
 export const PINNACLE_ID = 'codex-c30_Steps_16_Text';
 
-export function pinnacleGuide(locations) {
+// This is an editorial fallback from the supplied Patch 113 notes, not an extracted table.
+const fragmentNotesBuild = 113;
+const fragmentNotesChance = 0.15;
+
+export function pinnacleGuide(locations, { installedBuild } = {}) {
   const bosses = Object.entries(locations).filter(([, row]) => row.fragment && row.alias);
   const rule = bosses[0]?.[1];
   if (!rule) return {};
   const level = rule.fragmentLevel;
   const { need, unlock, fragmentChance, fragmentEvery, fragmentMilestoneFirst, atlasPinnacle } =
     rule;
+  const fromInstalled =
+    Number.isSafeInteger(installedBuild) && installedBuild >= fragmentNotesBuild;
+  const chance = fromInstalled ? fragmentChance : fragmentNotesChance;
   const regular = (locale) =>
-    Number.isFinite(fragmentChance) && fragmentChance >= 0 && fragmentChance <= 1
-      ? fragmentChance.toLocaleString(locale, { style: 'percent', maximumFractionDigits: 4 })
+    Number.isFinite(chance) && chance >= 0 && chance <= 1
+      ? chance.toLocaleString(locale, { style: 'percent', maximumFractionDigits: 4 })
       : null;
   const guaranteed =
     fragmentMilestoneFirst && Number.isSafeInteger(fragmentEvery) && fragmentEvery > 0;
@@ -30,7 +37,11 @@ export function pinnacleGuide(locations) {
     });
   const dropsEn = [
     'Kill Riven Guardians from RL ' + level + '.',
-    regular('en') && 'Regular kills, including repeats, have a ' + regular('en') + ' base chance.',
+    regular('en') &&
+      (fromInstalled ? 'Installed build ' + installedBuild + ': ' : 'Patch 113 notes: ') +
+        'regular kills, including repeats, have a ' +
+        regular('en') +
+        ' base chance.',
     guaranteed &&
       'The first clear at each eligible level divisible by ' + fragmentEvery + ' guarantees one.',
     'Pick up the fragment when it drops.',
@@ -38,7 +49,12 @@ export function pinnacleGuide(locations) {
   const dropsRu = [
     'Убивайте стражей Ривен с RL ' + level + '.',
     regular('ru') &&
-      'Базовый шанс за обычное убийство, в том числе повторное: ' + regular('ru') + '.',
+      (fromInstalled
+        ? 'Установленная сборка ' + installedBuild + ': '
+        : 'По заметкам патча 113: ') +
+        'базовый шанс за обычное убийство, в том числе повторное: ' +
+        regular('ru') +
+        '.',
     guaranteed &&
       'Первое прохождение каждого подходящего уровня, кратного ' +
         fragmentEvery +
@@ -94,7 +110,7 @@ export function pinnacleGuide(locations) {
           ]
         : []),
     ],
-    related: ['summit-eighth-sigil-slot', 'rupture-sigils', 'patch-112', 'patch-111'],
+    related: ['summit-eighth-sigil-slot', 'rupture-sigils', 'patch-113', 'patch-112', 'patch-111'],
   };
 }
 
