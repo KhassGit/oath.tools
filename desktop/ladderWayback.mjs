@@ -66,6 +66,16 @@ export function validateLadderSnapshot(payload, selected) {
   return payload;
 }
 
+export function requireMatchingLadderArchiveLeague(index, hero, league) {
+  // Early Wayback indexes have no league field. Their hero's explicit public
+  // build path proves the league; the immutable full object is verified separately.
+  if (
+    (index.league != null && index.league !== league) ||
+    !hero.build?.startsWith('builds/' + league + '/')
+  )
+    throw Error('Archive league mismatch');
+}
+
 export async function readLadderProfileView(heroId, readRankings) {
   const index = await readRankings();
   const hero = index.heroes.find((entry) => entry.hero === heroId);

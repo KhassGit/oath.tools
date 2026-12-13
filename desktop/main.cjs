@@ -19,6 +19,7 @@ const { createLoginStartup, isLoginStartupUninstall } = require('./personal/logi
 const { supportedLanguages, resolveUiLanguage } = require('./personal/systemLanguage.cjs');
 const { lotPreviewBounds } = require('./personal/lotPreviewBounds.cjs');
 const { hasBuildLink, shouldRunStartupUpdate } = require('./personal/startupLaunch.cjs');
+const { formatSharedLadderLink, parseSharedLadderLink } = require('./personal/ladderLinks.cjs');
 protocol.registerSchemesAsPrivileged([
   { scheme: gameArt.scheme, privileges: { standard: true, secure: true } },
 ]);
@@ -380,6 +381,13 @@ else {
       if (typeof id !== 'string' || !/^[a-f0-9]{16}$/.test(id)) throw Error('Invalid character ID');
       if (typeof source !== 'string' || !/^[a-z0-9-]+$/.test(source)) throw Error('Invalid league');
       require('electron').clipboard.writeText('oathtools://build/' + source + '/' + id);
+    });
+    ipcMain.handle('copy-shared-ladder-link', (event, route) => {
+      if (event.sender !== marketWindow?.webContents) return false;
+      const link = formatSharedLadderLink(route);
+      if (!link) return false;
+      require('electron').clipboard.writeText(link);
+      return true;
     });
     ipcMain.on('reload-wiki', (event) => {
       if (event.sender === marketWindow?.webContents) event.sender.reloadIgnoringCache();
@@ -978,6 +986,11 @@ else {
       }
     });
     const handleLaunch = (args) => {
+      const sharedLadder = args.map(parseSharedLadderLink).find(Boolean);
+      if (sharedLadder) {
+        openSection('ladder', sharedLadder);
+        return;
+      }
       const market = args
         .map((arg) =>
           /^oathtools:\/\/market\/([a-z0-9_]{1,160})\/(?:unique\/([a-z0-9_]{1,160})|(base))\/?$/i.exec(

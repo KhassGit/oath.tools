@@ -819,7 +819,7 @@ onMounted(() => {
         category.value = d.item.category;
         tab.value = 'market';
       } else if (d.section === 'market' && d.item) openWikiUnique(d.item, null);
-      else if (d.section === 'ladder' && d.item?.hero) linkedBuilds({ hero: d.item.hero });
+      else if (d.section === 'ladder' && d.item?.hero) linkedBuilds(d.item);
       else if (d.section === 'home') {
         hover.value = null;
         tab.value = 'home';
