@@ -49,6 +49,7 @@ function apply(data) {
     Object.assign(bosses, data.bossRewards);
     for (const key of Object.keys(locations)) delete locations[key];
     Object.assign(locations, data.bossLocations);
+    wikiStatus.localBossLocationsBuild = data.build;
     catalog.splice(0, catalog.length, ...data.dropCatalog);
     Object.assign(guardian, data.guardianRules);
     Object.assign(wikiStatus, assessWikiReview(data.inputDigest, acceptedInputs, formulaReviews));
