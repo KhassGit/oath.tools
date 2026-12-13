@@ -1,6 +1,8 @@
 import data from './gameIndex.json';
 import { itemIcon } from '../marketArt';
 import art from '../ladderArt.json';
+import { wikiStatus } from './wikiStatus.js';
+import { wikiSupportEntries } from './reviewedSupports.mjs';
 
 const records = (items, category, group) =>
   items.map((entry) => {
@@ -24,7 +26,11 @@ const records = (items, category, group) =>
   });
 export const gameEntries = [
   ...records(data.gems, 'gems', 'active'),
-  ...records(data.supports, 'gems', 'support'),
+  ...records(
+    wikiSupportEntries(data.supports, wikiStatus.localSupportCatalogBuild),
+    'gems',
+    'support',
+  ),
   ...records(data.bases, 'bases'),
 ];
 export const supportById = new Map(
