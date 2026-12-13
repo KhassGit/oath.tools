@@ -286,3 +286,19 @@ test('Shock glossary distinguishes the stack limit from each additional Shock’
     /Сильнейший учитывается полностью, каждый следующий даёт 25% своего эффекта/,
   );
 });
+
+test('Resistance guide gives the Patch 113 full penalty and raw cap in both languages', () => {
+  const page = byId.get('stat-Resist');
+  const penalty = page.paragraphs.at(-1);
+  assert.deepEqual(page.penaltyRows, [
+    ['1–10', '0', '75%'],
+    ['11–21', '−10', '85%'],
+    ['22–32', '−20', '95%'],
+    ['33–43', '−30', '105%'],
+    ['44–54', '−40', '115%'],
+    ['55+', '−55', '130%'],
+  ]);
+  assert.match(penalty.split('|')[0], /RL 55, Patch 113.*55-point penalty.*130%.*75%/);
+  assert.match(penalty.split('|')[1], /С RL 55 по патчу 113.*55 пунктов.*75%.*130%/);
+  assert.ok(page.related.includes('patch-113'));
+});

@@ -220,18 +220,23 @@ for (const page of characterStats) {
   page.rows.sort((a, b) => a[0].localeCompare(b[0]));
 }
 
-// Gameplay/scaling.json: ResistPenaltyPerLevels 11, ResistPenaltyPerStep 10,
-// ResistPenaltyMax 50, ResistCap 75 and ResistHardCap 85. The guide confirms full penalty at RL 55.
+// Patch 113 raised the full penalty at RL 55 to 55 percentage points.
 const resistance = characterStats.find((page) => page.stat === 'Resist');
+const fullPenalty = 55;
+const normalResistanceCap = 75;
 resistance.headings.push('Rupture penalty|Штраф в разломах');
 resistance.paragraphs.push(
-  'Every 11 Rupture Levels subtract 10 percentage points, up to 50 at RL 55. At RL 55 you need 125% before the penalty to reach the usual 75% cap. Bonuses to maximum resistance can raise the cap up to 85%.|Каждые 11 уровней разлома сопротивление снижается на 10 процентных пунктов. С RL 55 штраф достигает 50 пунктов: для обычного предела 75% нужно набрать 125% до штрафа. Бонусы к максимуму сопротивления могут поднять предел до 85%.',
+  'Below RL 55, each 11 Rupture Levels subtract 10 percentage points. From RL 55, Patch 113 applies a 55-point penalty: you need 130% before the penalty to reach the usual 75% cap. Bonuses to maximum resistance can raise the cap up to 85%.|До RL 55 каждые 11 уровней разлома снижают сопротивление на 10 процентных пунктов. С RL 55 по патчу 113 штраф составляет 55 пунктов: для обычного предела 75% нужно набрать 130% до штрафа. Бонусы к максимуму сопротивления могут поднять предел до 85%.',
 );
-resistance.penaltyRows = Array.from({ length: 6 }, (_, step) => [
-  step === 5 ? '55+' : (step === 0 ? 1 : step * 11) + '–' + (step * 11 + 10),
-  step ? '−' + step * 10 : '0',
-  75 + step * 10 + '%',
-]);
+resistance.penaltyRows = Array.from({ length: 6 }, (_, step) => {
+  const penalty = step === 5 ? fullPenalty : step * 10;
+  return [
+    step === 5 ? '55+' : (step === 0 ? 1 : step * 11) + '–' + (step * 11 + 10),
+    penalty ? '−' + penalty : '0',
+    normalResistanceCap + penalty + '%',
+  ];
+});
+resistance.related = [...(resistance.related || []), 'patch-113'];
 resistance.damageTables = [
   ['active', gameIndex.gems, 'Skill gems|Камни умений'],
   ['support', gameIndex.supports, 'Support gems|Камни поддержки'],
