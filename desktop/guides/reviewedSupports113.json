@@ -1,0 +1,65 @@
+[
+  {
+    "id": "pierce",
+    "name": "Pierce",
+    "desc": "Projectiles pierce 2 additional targets. A Slam's shockwave runs 2 rows further. 5% more damage.|Снаряды пронзают ещё 2 цели. Волна Slam проходит на 2 ряда дальше. На 5% больше урона.",
+    "tags": ["Projectile", "Slam"],
+    "stats": {
+      "Attribute": "Dex",
+      "Level": 8,
+      "ManaMultiplier": 1.1,
+      "GemwrightRL": 1
+    }
+  },
+  {
+    "id": "affliction_support",
+    "name": "Affliction",
+    "desc": "+35% chance to Ignite and +35% chance to Poison. 15% more Burning and Poison damage. Also works with Unholy Void.|+35% к шансу поджечь и отравить. На 15% больше урона горением и ядом. Также работает с Unholy Void.",
+    "tags": ["Attack", "Spell"],
+    "stats": {
+      "Attribute": "Int",
+      "Level": 12,
+      "ManaMultiplier": 1.15,
+      "ExcludeTags": ["Aura"],
+      "GemwrightRL": 12
+    }
+  },
+  {
+    "id": "melee_splash",
+    "name": "Melee Splash",
+    "desc": "Each blow splashes 55% of its damage onto enemies within 2 m of an enemy struck, once per blow. Minions' blows splash too.|Удар наносит 55% своего урона по площади в радиусе 2 м от цели, один раз за удар. Работает и с ударами миньонов.",
+    "tags": ["Melee", "Minion"],
+    "stats": {
+      "Attribute": "Str",
+      "Level": 4,
+      "ManaMultiplier": 1.15,
+      "ExcludeTags": ["Channelling"],
+      "GemwrightRL": 1
+    }
+  },
+  {
+    "id": "homeward",
+    "name": "Homeward",
+    "desc": "Projectiles return after their flight ends. Each enemy in their path can take one return hit per cast for 35% damage.|Снаряды возвращаются после окончания полёта. Каждый враг на пути может получить один обратный удар за применение с 35% урона.|投射物飞行结束后返回，每次施放中路径上的每个敌人最多受到一次回程命中，造成 35% 伤害。|투사체는 비행이 끝나면 돌아옵니다. 경로상의 적은 시전당 최대 한 번, 35% 피해의 귀환 공격을 받을 수 있습니다.",
+    "tags": ["Projectile"],
+    "stats": {
+      "Attribute": "Dex",
+      "Level": 12,
+      "ManaMultiplier": 1.1,
+      "ExcludeTags": ["Melee", "Orb", "Orbit", "Minion", "Channelling", "Movement"],
+      "GemwrightRL": 12
+    }
+  },
+  {
+    "id": "oathkin",
+    "name": "Oathkin",
+    "desc": "Using the linked bow attack summons an archer for 4 seconds. It fires that attack at 30% of your attack speed, with full damage per shot, while you move or use other skills.|Связанная атака луком призывает лучника на 4 секунды. Он стреляет этим навыком с 30% вашей скорости атаки и полным уроном за выстрел, пока вы двигаетесь или используете другие навыки.|使用相连的弓攻击会召唤弓手 4 秒；你移动或使用其他技能时，它以你 30% 的攻击速度用相连技能射击，每发造成完整伤害。|연결된 활 공격을 사용하면 궁수가 4초 동안 소환됩니다. 이동하거나 다른 스킬을 쓰는 동안 내 공격 속도의 30%로 연결 스킬을 발사하며, 한 발의 피해는 그대로입니다.",
+    "tags": ["Bow"],
+    "stats": {
+      "Attribute": "Dex",
+      "Level": 12,
+      "ManaMultiplier": 1.3,
+      "ExcludeTags": ["Channelling", "Movement", "Minion", "Totem", "Spell", "Aura"]
+    }
+  }
+]

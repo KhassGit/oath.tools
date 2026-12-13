@@ -302,3 +302,64 @@ test('Resistance guide gives the Patch 113 full penalty and raw cap in both lang
   assert.match(penalty.split('|')[1], /С RL 55 по патчу 113.*55 пунктов.*75%.*130%/);
   assert.ok(page.related.includes('patch-113'));
 });
+
+test('offline support cards include reviewed 113 data without a game install', () => {
+  for (const [id, name] of [
+    ['homeward', 'Homeward'],
+    ['oathkin', 'Oathkin'],
+    ['pierce', 'Pierce'],
+    ['affliction_support', 'Affliction'],
+    ['melee_splash', 'Melee Splash'],
+  ]) {
+    const card = byId.get(id);
+    assert.equal(card.group, 'support');
+    assert.match(card.supportSourceLabel, /Patch 113/);
+    assert.equal(findGuides(database, 'gems', 'support', name)[0]?.id, id);
+  }
+  assert.equal(byId.get('homeward').stats.GemwrightRL, 12);
+  assert.match(byId.get('homeward').desc, /one return hit per cast for 35%/);
+  assert.equal(byId.get('oathkin').stats.GemwrightRL, undefined);
+  assert.ok(byId.get('oathkin').stats.ExcludeTags.includes('Totem'));
+  assert.ok(byId.get('pierce').tags.includes('Slam'));
+  assert.match(byId.get('pierce').desc, /5% more/);
+  assert.doesNotMatch(byId.get('melee_splash').desc, /10% less/);
+  assert.match(byId.get('affliction_support').desc, /Unholy Void/);
+  assert.ok(byId.get('affliction_support').stats.ExcludeTags.includes('Aura'));
+  for (const [patch, id] of [
+    [112, 'oathkin'],
+    [113, 'homeward'],
+  ]) {
+    const section = patchNotes.find((note) => note.patch === patch);
+    assert.ok(
+      section.sections
+        .flat(2)
+        .some((line) =>
+          patchTermSegments(line.split('|')[0], database).some(
+            (segment) => segment.entry?.id === id,
+          ),
+        ),
+    );
+  }
+});
+
+test('accepted installed support catalog stays authoritative', async () => {
+  const { outputFiles } = await build({
+    entryPoints: [fileURLToPath(new URL('../guides/reviewedSupports.mjs', import.meta.url))],
+    bundle: true,
+    platform: 'node',
+    format: 'cjs',
+    write: false,
+  });
+  const module = { exports: {} };
+  runInThisContext('(function(module,exports){' + outputFiles[0].text + '})')(
+    module,
+    module.exports,
+  );
+  const old = [{ id: 'pierce', desc: 'installed 112' }];
+  const current = [{ id: 'homeward', desc: 'installed 113' }];
+  assert.deepEqual(
+    module.exports.wikiSupportEntries(old, 112).map(({ id, desc }) => [id, desc]),
+    [['pierce', 'installed 112']],
+  );
+  assert.equal(module.exports.wikiSupportEntries(current, 113)[0].desc, 'installed 113');
+});
