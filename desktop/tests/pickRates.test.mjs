@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildFacets, matchesPicks, pickCounts } from '../pickRates.mjs';
+import { buildFacets, createSupportIdResolver, matchesPicks, pickCounts } from '../pickRates.mjs';
 test('one vote per profile and only supports linked to the selected skill', () => {
   const f = buildFacets({
     gear_keys: [
@@ -61,4 +61,51 @@ test('known skills survive a missing equipment index without assuming gear is ab
   }
   const knownEmpty = buildFacets({ main_skill: skill, gear_keys: [] });
   assert.equal(matchesPicks(knownEmpty, [{ kind: 'item', id: 'helm', exclude: true }]), true);
+});
+
+test('known mixed-case supports use one facet without replacing their exact skill links', () => {
+  const canonicalize = createSupportIdResolver(['orbit', 'homeward', 'stormfrost_support', 'echo']);
+  const exact = [
+    'Orbit',
+    'elemental_focus',
+    'homeward',
+    'repeat_support',
+    'woeweaver',
+    'zap_support',
+  ];
+  const hero = {
+    main_skill: 'split_shot',
+    main_supports: [
+      'zap_support',
+      'orbit',
+      'homeward',
+      'repeat_support',
+      'woeweaver',
+      'stormfrost_support',
+    ],
+    skill_links: { split_shot: [...exact, 'orbit'], lightning_arrow: ['Echo', 'Unknown_A'] },
+  };
+  const f = buildFacets(hero, canonicalize);
+  const split = { kind: 'skill', id: 'split_shot' };
+  const lightning = { kind: 'skill', id: 'lightning_arrow' };
+  assert.deepEqual(
+    pickCounts([f], 'support', [split]).filter(([id]) => id === 'orbit'),
+    [['orbit', 1]],
+  );
+  assert.ok(matchesPicks(f, [split, { kind: 'support', id: 'orbit' }]));
+  assert.ok(matchesPicks(f, [split, { kind: 'support', id: 'Orbit' }]));
+  assert.ok(!matchesPicks(f, [split, { kind: 'support', id: 'Orbit', exclude: true }]));
+  assert.ok(!matchesPicks(f, [lightning, { kind: 'support', id: 'orbit' }]));
+  assert.ok(!matchesPicks(f, [split, { kind: 'support', id: 'stormfrost_support' }]));
+  assert.ok(matchesPicks(f, [split, { kind: 'support', id: 'homeward' }]));
+  assert.ok(matchesPicks(f, [lightning, { kind: 'support', id: 'Unknown_A' }]));
+  assert.ok(!matchesPicks(f, [lightning, { kind: 'support', id: 'unknown_a' }]));
+  assert.deepEqual(hero.skill_links.split_shot, [...exact, 'orbit']);
+  const summary = buildFacets(
+    { main_skill: 'split_shot', main_supports: ['Orbit', 'orbit'] },
+    canonicalize,
+  );
+  assert.deepEqual(pickCounts([summary], 'support', [split]), [['orbit', 1]]);
+  const ambiguous = createSupportIdResolver(['mystery', 'Mystery']);
+  assert.equal(ambiguous('MYSTERY'), 'MYSTERY');
 });
