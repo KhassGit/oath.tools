@@ -63,6 +63,7 @@ test('Latest does not reuse Guardian, simulated damage or gear without the same 
     ]) {
       assert.equal(Object.hasOwn(row, field), false, field);
     }
+    assert.equal(row.savedGearFields, undefined);
     assert.equal(row.simSource, null);
     assert.equal(row.sim_context, null);
   }
@@ -81,6 +82,7 @@ test('same-path standings lag keeps dated enrichment but owns measurements and n
   assert.equal(simContextState(row, shared.updated_at), 'matches');
   assert.equal(matchesPicks(buildFacets(row), [{ kind: 'unique', id: 'ring_unique' }]), true);
   assert.equal(row.profile_archive, undefined);
+  assert.deepEqual(row.savedGearFields, ['worn', 'gear_keys']);
   assert.equal(
     mergeLatestLadderRow(provenance, shared, { ...live, guardian_dps_median: 130 })
       .guardian_dps_median,
@@ -88,10 +90,22 @@ test('same-path standings lag keeps dated enrichment but owns measurements and n
   );
 });
 
+test('a replaced gear input is not labelled as saved alongside other saved inputs', () => {
+  const live = { ...standings, has_build: true, build: path, gear_keys: [['ring_base', null]] };
+  const row = mergeLatestLadderRow(provenance, shared, live);
+  assert.deepEqual(row.savedGearFields, ['worn']);
+  assert.equal(matchesPicks(buildFacets(row), [{ kind: 'unique', id: 'ring_unique' }]), false);
+  assert.equal(
+    mergeLatestLadderRow(provenance, shared, { ...live, worn: [] }).savedGearFields,
+    undefined,
+  );
+});
+
 test('the immutable/archive-only row retains its own measurement, build and provenance', () => {
   const row = withSimSource(provenance, shared);
   assert.equal(row.guardian_dps_median, 120);
   assert.equal(row.profile_archive, 'archived-checksum');
+  assert.equal(row.savedGearFields, undefined);
   assert.equal(simContextState(row), 'matches');
   assert.equal(matchesPicks(buildFacets(row), [{ kind: 'unique', id: 'ring_unique' }]), true);
 });

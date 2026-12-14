@@ -221,6 +221,8 @@ for (const line of `
 Источники дропа|Drop sources|掉落来源|드롭 출처
 Профили|Profiles|档案|프로필
 Срез экипировки|Gear snapshot|装备快照|장비 스냅샷
+Сохранённая экипировка|Saved gear|已保存装备|저장된 장비
+Фильтр использует сохранённую экипировку, а не проверку текущего билда.|This filter uses saved gear, not a check of the current build.|此筛选使用已保存的装备，不核对当前配装。|이 필터는 현재 빌드를 확인하지 않고 저장된 장비를 사용합니다.
 Профили загружены|Profiles loaded|已加载角色|불러온 프로필
 Полные архивные билды|Full archived builds|完整归档配装|전체 보관 빌드
 Замер DPS по Стражу|Measured Guardian DPS|实测守护者 DPS|수호자 실측 DPS

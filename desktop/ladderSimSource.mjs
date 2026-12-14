@@ -31,7 +31,13 @@ export function mergeLatestLadderRow(provenance, shared, live) {
             .map((key) => [key, shared[key]]),
         )
       : undefined;
-  return withSimSource(provenance, enrichment, live);
+  const row = withSimSource(provenance, enrichment, live);
+  // A mutable path ties the snapshot to this character, not to the current
+  // standings revision. Label only the matching inputs actually kept.
+  const savedGearFields = ['worn', 'gear_keys'].filter(
+    (field) => Array.isArray(enrichment?.[field]) && !Object.hasOwn(live, field),
+  );
+  return savedGearFields.length ? { ...row, savedGearFields } : row;
 }
 
 export function withSimSource(provenance, shared, live) {

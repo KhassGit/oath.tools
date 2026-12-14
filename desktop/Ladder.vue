@@ -862,6 +862,16 @@ watch(pageCount, (count) => {
   page.value = Math.min(page.value, Math.max(0, count - 1));
 });
 const visibleHeroes = computed(() => list.value.slice(page.value * 50, (page.value + 1) * 50));
+const gearPickActive = computed(() =>
+  pickRules.value.some(({ kind }) => kind === 'item' || kind === 'unique'),
+);
+function usesSavedGearFilter(row) {
+  return (
+    !viewingArchive.value &&
+    ((props.worn && row.savedGearFields?.includes('worn')) ||
+      (gearPickActive.value && row.savedGearFields?.includes('gear_keys')))
+  );
+}
 const leagueGearMarket = computed(() =>
   ladderLeague.value.id === props.marketLeagueId ? props.gearMarket : null,
 );
@@ -1464,6 +1474,14 @@ function shortStamp(value) {
                     >
                   </button>
                   <small class="hero-name" :title="h.hero">{{ characterLabel(h) }}</small>
+                  <small
+                    v-if="usesSavedGearFilter(h)"
+                    class="saved-gear-match"
+                    :title="
+                      t('Фильтр использует сохранённую экипировку, а не проверку текущего билда.')
+                    "
+                    >{{ t('Сохранённая экипировка') }}</small
+                  >
                 </td>
                 <td>{{ h.level ?? '—' }}</td>
                 <td>{{ formatRuptureProgress(h) }}</td>
@@ -3328,6 +3346,11 @@ summary {
   margin-top: 2px;
   overflow-wrap: anywhere;
   color: #b9c9d2;
+}
+.saved-gear-match {
+  display: block;
+  margin-top: 2px;
+  color: #e3c18b;
 }
 .character-label {
   display: inline-flex;
