@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { exactNoOfferMatch, offerAbsence } from '../marketCatalogMatch.mjs';
+import { exactNoOfferMatch, offerAbsence, offerAbsenceLabel } from '../marketCatalogMatch.mjs';
 
 const boots = [
   'chain_boots_7',
@@ -38,4 +38,8 @@ test('unavailable, capped and complete quote sources describe different evidence
   assert.equal(offerAbsence(0, false), 'unavailable');
   assert.equal(offerAbsence(date, true), 'sample');
   assert.equal(offerAbsence(date, false), 'snapshot');
+  for (const capped of [null, undefined, 'false', 0]) {
+    assert.equal(offerAbsence(date, capped), 'unknown');
+    assert.equal(offerAbsenceLabel(date, capped), 'Полнота списка предложений неизвестна');
+  }
 });

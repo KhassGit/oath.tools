@@ -3,12 +3,39 @@ export function marketObservationTime(time, now = Date.now()) {
   return instant <= now ? instant : NaN;
 }
 
+export function marketCoverage(capped) {
+  return typeof capped === 'boolean' ? capped : null;
+}
+
+function sourceTime(row) {
+  return row?.sourceTime ?? row?.time;
+}
+
+export function compareMarketTimes(a, b) {
+  const ms = Date.parse(a) - Date.parse(b);
+  if (ms !== 0) return ms;
+  // The official generation can include microseconds. Offset/UTC spellings
+  // are equivalent but two distinct generations inside one millisecond are not.
+  const fraction = (value) =>
+    /\.(\d+)(?:Z|[+-]\d{2}:?\d{2})$/i.exec(value)?.[1]?.replace(/0+$/, '') || '';
+  const left = fraction(a);
+  const right = fraction(b);
+  return left > right ? 1 : left < right ? -1 : 0;
+}
+
+export function preferMarketObservation(current, saved) {
+  if (!current) return false;
+  if (!saved) return true;
+  const order = compareMarketTimes(sourceTime(current), sourceTime(saved));
+  return order > 0 || (order === 0 && (saved.capped !== false || current.capped === false));
+}
+
 function snapshot(time, rows, capped, source, now, uniqueVariantRows) {
   return Number.isFinite(marketObservationTime(time, now)) && Array.isArray(rows)
     ? {
         time,
         rows,
-        capped: Boolean(capped),
+        capped: marketCoverage(capped),
         source,
         ...(Array.isArray(uniqueVariantRows) ? { uniqueVariantRows } : {}),
       }
@@ -33,7 +60,7 @@ export function selectMarketSnapshot(catalog, saved, leagueId, now = Date.now())
       now,
       catalog.uniqueVariantRows,
     );
-    if (current && (!stored || Date.parse(current.time) >= Date.parse(stored.time))) return current;
+    if (preferMarketObservation(current, stored)) return current;
   }
   return stored;
 }
@@ -67,11 +94,7 @@ export function historyWithLiveMarket(history, catalog, league, now) {
   )
     return unchanged;
   const at = marketObservationTime(catalog.date, now);
-  if (
-    !Number.isFinite(at) ||
-    Object.keys(history).some((time) => marketObservationTime(time, now) > at)
-  )
-    return unchanged;
+  if (!Number.isFinite(at)) return unchanged;
   const time = new Date(at).toISOString();
   const live = {
     time,
@@ -84,5 +107,23 @@ export function historyWithLiveMarket(history, catalog, league, now) {
     capped: catalog.capped,
     live: true,
   };
-  return { history: { ...history, [time]: live }, live };
+  const replaced = [];
+  for (const [key, row] of Object.entries(history)) {
+    const savedTime = sourceTime(row) ?? key;
+    if (!Number.isFinite(marketObservationTime(savedTime, now))) continue;
+    const order = compareMarketTimes(live.sourceTime, savedTime);
+    if (order < 0) return unchanged;
+    if (order === 0) {
+      if (
+        Array.isArray(row?.rows) &&
+        !preferMarketObservation(live, { ...row, sourceTime: savedTime })
+      )
+        return unchanged;
+      replaced.push(key);
+    }
+  }
+  const selectedHistory = { ...history };
+  for (const key of replaced) delete selectedHistory[key];
+  selectedHistory[time] = live;
+  return { history: selectedHistory, live };
 }
