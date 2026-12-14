@@ -15840,8 +15840,8 @@
           "label": "X% more Damage for every 1,000 Armour you have (adds with similar bonuses)",
           "description": "{v}% more Damage for every 1,000 Armour you have (adds with similar bonuses)",
           "key": ["ArmourMore", "Flat", [], false],
-          "lo": 1.0,
-          "hi": 1.4,
+          "lo": 0.5,
+          "hi": 0.7,
           "lo2": 0,
           "hi2": 0
         },
@@ -15864,8 +15864,8 @@
         {
           "label": "+X to maximum Life",
           "key": ["Life", "Flat", [], false],
-          "lo": 70,
-          "hi": 90,
+          "lo": 100,
+          "hi": 125,
           "lo2": 0,
           "hi2": 0
         }
@@ -19722,8 +19722,8 @@
           "label": "Your Ignites stack: X more on each enemy",
           "description": "Your Ignites stack: {v} more on each enemy",
           "key": ["IgniteStacks", "Flat", [], false],
-          "lo": 3,
-          "hi": 3,
+          "lo": 2,
+          "hi": 2,
           "lo2": 0,
           "hi2": 0
         },
@@ -19746,8 +19746,8 @@
         {
           "label": "+X to maximum Life",
           "key": ["Life", "Flat", [], false],
-          "lo": 40,
-          "hi": 60,
+          "lo": 55,
+          "hi": 85,
           "lo2": 0,
           "hi2": 0
         }
