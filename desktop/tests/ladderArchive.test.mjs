@@ -112,6 +112,59 @@ test('a newer same-day capture wins only when its exact league object has rankin
   assert.equal((await readRollingLadderArchive(league, [], () => filled)).snapshot, fallback);
 });
 
+test('AM3 probes a second closed date only if the newest is unusable', async () => {
+  const league = ladderLeagueChoices([], Date.parse('2027-01-01T13:00:00Z')).find(
+    (item) => item.id === 'am3-sc-trade',
+  );
+  const fallback = league.latestArchive;
+  const newest = { day: '2026-12-31', revision: 'd'.repeat(40), time: '2026-12-31T14:00:00Z' };
+  const second = { day: '2026-12-30', revision: 'e'.repeat(40), time: '2026-12-30T14:00:00Z' };
+  const third = { day: '2026-12-29', revision: 'f'.repeat(40), time: '2026-12-29T14:00:00Z' };
+  for (const failure of ['timeout', 'empty', 'wrong league', 'wrong time', 'both missing']) {
+    const reads = [];
+    const result = await readRollingLadderArchive(
+      league,
+      [newest, second, third],
+      async (selected, row, signal) => {
+        reads.push(row);
+        if (row === fallback) assert.equal(signal, undefined);
+        if (failure === 'both missing' && row !== fallback) throw Error('missing');
+        if (row === newest && failure === 'timeout') {
+          return new Promise((_resolve, reject) =>
+            signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
+          );
+        }
+        return validateLadderSnapshot(
+          {
+            time: row === newest && failure === 'wrong time' ? second.time : row.time,
+            league: row === newest && failure === 'wrong league' ? 'am3-hc-trade' : selected.id,
+            heroes: row === newest && failure === 'empty' ? [] : [{ hero: 'exact' }],
+          },
+          row,
+          selected.id,
+        );
+      },
+      { perReadMs: 8, budgetMs: 1000 },
+    );
+    assert.equal(result.snapshot, failure === 'both missing' ? fallback : second);
+    assert.deepEqual(
+      reads,
+      failure === 'both missing' ? [newest, second, fallback] : [newest, second],
+    );
+  }
+  const expired = await readRollingLadderArchive(
+    league,
+    [newest, second],
+    (_selected, row) => {
+      assert.equal(row, fallback);
+      return { heroes: [{ hero: 'exact' }] };
+    },
+    { budgetMs: 0 },
+  );
+  assert.equal(expired.snapshot, fallback);
+  assert.equal(ladderSnapshotChoice(league, [newest, second], newest.revision, second), newest);
+});
+
 test('AM3 immutable ranks reject a matching timestamp from the wrong league', () => {
   const time = '2026-12-14T08:18:00.428Z';
   const hc = { time, heroes: [], league: 'am3-hc-trade' };

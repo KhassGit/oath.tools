@@ -71,15 +71,30 @@ export function ladderSnapshotChoice(league, history, revision, archiveDefault) 
 
 // AM3 discovery uses an actual pre-close capture as a fallback, not as the
 // final result. Prefer a newer closed date only if its exact object opens.
-export async function readRollingLadderArchive(league, history, readRankings) {
+export async function readRollingLadderArchive(
+  league,
+  history,
+  readRankings,
+  { perReadMs = 6000, budgetMs = 12000 } = {},
+) {
   const fallback = league.latestArchive;
-  const newer = history.find((row) => Date.parse(row.time) > Date.parse(fallback.time));
-  if (newer) {
+  const newer = history
+    .filter((row) => Date.parse(row.time) > Date.parse(fallback.time))
+    .slice(0, 2);
+  const deadline = performance.now() + budgetMs;
+  for (const candidate of newer) {
+    const remaining = Math.ceil(deadline - performance.now());
+    if (remaining <= 0) break;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), Math.min(remaining, perReadMs));
     try {
-      const rankings = await readRankings(league, newer);
-      if (rankings.heroes.length) return { snapshot: newer, rankings };
+      const rankings = await readRankings(league, candidate, controller.signal);
+      if (!controller.signal.aborted && rankings.heroes.length)
+        return { snapshot: candidate, rankings };
     } catch {
-      // Keep the published fallback if the newer catalog entry cannot be read.
+      // Only a failed candidate opens the next exact closed snapshot.
+    } finally {
+      clearTimeout(timer);
     }
   }
   return { snapshot: fallback, rankings: await readRankings(league, fallback) };
