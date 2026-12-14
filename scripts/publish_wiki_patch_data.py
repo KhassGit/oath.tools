@@ -6,10 +6,17 @@ import math
 import re
 import sys
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 from functools import cache
 from pathlib import Path
 
-from build_wiki_patch_data import comparison, json_bytes, read_archive, read_document
+from build_wiki_patch_data import (
+    comparison,
+    endpoint,
+    json_bytes,
+    read_archive,
+    read_document,
+)
 from game_data_monitor import GAME, utc
 
 # Bootstrap once from the reviewed build bundled with the compatible app.
@@ -179,12 +186,19 @@ def history_name(pair):
 
 
 def stage_history(directory, pair, *, fetch=read_archive):
-    fetch_once = cache(fetch)
+    pairs = history_pairs(pair)
+    if len(pairs) > 1:
+        fetch = cache(fetch)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            # Fetch each build exactly once, keeping the usual two streams.
+            builds = range(pair[0], pair[1] + 1)
+            list(pool.map(lambda number: endpoint(number, fetch), builds))
+
     # Resolve all official comparisons before writing any file. An unavailable
     # intermediate archive must not silently advance a bounded batch.
     payloads = {
-        endpoints: json_bytes(comparison(*endpoints, fetch=fetch_once))
-        for endpoints in history_pairs(pair)
+        endpoints: json_bytes(comparison(*endpoints, fetch=fetch))
+        for endpoints in pairs
     }
     directory.mkdir()
     for endpoints, payload in payloads.items():

@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from collections import Counter
 from pathlib import Path
+from threading import Barrier, Lock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from publish_wiki_patch_data import (
@@ -75,6 +76,31 @@ class WikiPatchPublicationTest(unittest.TestCase):
             exact.unlink()
             with self.assertRaisesRegex(ValueError, "Wrong set"):
                 verify_history(directory, (112, 114))
+
+    def test_bounded_history_prefetches_at_most_two_builds(self):
+        overlap = Barrier(2, timeout=1)
+        lock = Lock()
+        active = peak = 0
+
+        def fetch(build, name):
+            nonlocal active, peak
+            with lock:
+                active += 1
+                peak = max(peak, active)
+            try:
+                # The first read in each of four builds must have a peer.
+                if name == "skills.json":
+                    overlap.wait()
+                return archive(build)[name]
+            finally:
+                with lock:
+                    active -= 1
+
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder) / "staged"
+            stage_history(directory, (112, 115), fetch=fetch)
+            verify_history(directory, (112, 115))
+        self.assertEqual(peak, 2)
 
     def test_unavailable_intermediate_archive_does_not_stage_latest(self):
         def fetch(build, name):
