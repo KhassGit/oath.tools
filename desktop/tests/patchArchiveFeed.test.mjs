@@ -4,6 +4,7 @@ import {
   archiveAppliesToArticle,
   createPatchArchiveFeed,
   fetchExactPatchArchive,
+  missingExactArticlePatch,
   parsePatchArchive,
   patchArchiveForArticle,
 } from '../guides/patchArchiveFeed.mjs';
@@ -141,4 +142,17 @@ test('rejects adjacent archive misses, incorrect revisions, redirects and cancel
     }),
     null,
   );
+});
+
+test('an exact adjacent archive takes precedence over an aggregate ending at the same build', () => {
+  const aggregate = { ...fixture, from: source(113), to: source(115) };
+  const exact = { ...fixture, from: source(114), to: source(115) };
+  const note = { category: 'patchNotes', patch: 115, hotfix: 0 };
+  assert.equal(patchArchiveForArticle(note, [aggregate, exact]), exact);
+  assert.equal(patchArchiveForArticle(note, [aggregate]), aggregate);
+  assert.equal(missingExactArticlePatch(note, aggregate, 113, 115), 115);
+  assert.equal(missingExactArticlePatch(note, exact, 113, 115), null);
+  assert.equal(missingExactArticlePatch({ ...note, patch: 114 }, null, 113, 115), 114);
+  assert.equal(missingExactArticlePatch({ ...note, patch: 116 }, null, 113, 115), null);
+  assert.equal(missingExactArticlePatch({ ...note, hotfix: 1 }, null, 113, 115), null);
 });

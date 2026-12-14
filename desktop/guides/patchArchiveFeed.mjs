@@ -121,8 +121,26 @@ export function archiveAppliesToArticle(snapshot, article) {
   );
 }
 
+function isAdjacentArchive(snapshot) {
+  return snapshot?.from.build === snapshot?.to.build - 1;
+}
+
 export function patchArchiveForArticle(article, snapshots) {
-  return snapshots.find((snapshot) => archiveAppliesToArticle(snapshot, article)) ?? null;
+  const matches = snapshots.filter((snapshot) => archiveAppliesToArticle(snapshot, article));
+  return matches.find(isAdjacentArchive) ?? matches[0] ?? null;
+}
+
+export function missingExactArticlePatch(article, selected, bundledBuild, latestBuild) {
+  if (
+    article?.category !== 'patchNotes' ||
+    article.hotfix !== 0 ||
+    !integer(article.patch, 2) ||
+    isAdjacentArchive(selected) ||
+    article.patch <= bundledBuild ||
+    article.patch > latestBuild
+  )
+    return null;
+  return article.patch;
 }
 
 async function readAdjacentArchive(to, fetchImpl, signal) {
