@@ -384,9 +384,9 @@ function sharedIndex(snapshot) {
     heroes: snapshot.heroes.map((row) => withSimSource(snapshot.sim_provenance, row)),
   };
 }
-async function readRankings(league, row) {
+async function readRankings(league, row, signal) {
   if (row) {
-    const snapshot = await leagueFile(ladderSnapshotUrl(league.id, row.revision), 86400000);
+    const snapshot = await leagueFile(ladderSnapshotUrl(league.id, row.revision), 86400000, signal);
     return sharedIndex(validateLadderSnapshot(snapshot, row, league.rollingArchive && league.id));
   }
   if (league.snapshot) return sharedIndex(await leagueFile(league.snapshot, 86400000));
