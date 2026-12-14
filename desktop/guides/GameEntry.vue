@@ -132,7 +132,9 @@ const labels = {
     <p v-if="entry.desc">
       <CraftKeywords :text="msg(entry.desc)" :current="entry" @read="$emit('read', $event)" />
     </p>
-    <small v-if="entry.supportSourceLabel">{{ msg(entry.supportSourceLabel) }}</small>
+    <small v-if="entry.descriptionSourceLabel || entry.supportSourceLabel">{{
+      msg(entry.descriptionSourceLabel || entry.supportSourceLabel)
+    }}</small>
     <section
       v-if="entry.category === 'gems' && entry.id === 'herald_of_rot'"
       class="herald-effects"

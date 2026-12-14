@@ -82,7 +82,7 @@ function apply(data) {
   if (currentCatalog) {
     index.gems = data.gems;
     index.supports = data.supports;
-    wikiStatus.localSupportCatalogBuild = data.build;
+    wikiStatus.localGemCatalogBuild = data.build;
     wiki.find((r) => r.id === 'oathwords').rows = data.words;
   }
   combat.monsters.monsters = data.monsters;

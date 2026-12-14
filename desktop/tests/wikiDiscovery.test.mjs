@@ -7,6 +7,7 @@ import { runInThisContext } from 'node:vm';
 import { build } from 'esbuild';
 import { findGuides } from '../guides/catalog.mjs';
 import { contextualKeywordId } from '../guides/wikiDiscovery.mjs';
+import { wikiActiveEntries } from '../guides/reviewedActiveSkills.mjs';
 
 // Load the same complete catalog that CraftGuides uses, including item source
 // pages created at runtime. esbuild handles the same JSON imports as Vite.
@@ -383,6 +384,32 @@ test('accepted installed support catalog stays authoritative', async () => {
   assert.equal(installed.desc, orbit.desc);
   assert.deepEqual(installed.tags, orbit.tags);
   assert.match(installed.supportSourceLabel, /Build 115/);
+});
+
+test('offline Golems and Rending Slam show the reviewed 114 descriptions without replacing stats', () => {
+  for (const kind of ['bone', 'flame', 'ice', 'storm', 'venom']) {
+    const card = byId.get('summon_' + kind + '_golem');
+    const [en, ru, zh, ko] = card.desc.split('|');
+    assert.match(en, /one of each kind/);
+    assert.match(en, /same kind grant only one blessing/);
+    assert.match(ru, /по одному голему каждого вида/);
+    assert.match(zh, /每种/);
+    assert.match(ko, /종류마다/);
+    assert.match(card.descriptionSourceLabel, /Patch 114/);
+  }
+  assert.match(byId.get('summon_venom_golem').desc, /up to 2% more damage/);
+  assert.doesNotMatch(byId.get('summon_venom_golem').desc, /7[.,]5%/);
+  const slam = byId.get('rending_slam');
+  assert.match(slam.desc, /Adds 3.5% of maximum Life to base damage/);
+  assert.match(slam.descriptionSourceLabel, /Patch 114/);
+  const stats = { Effectiveness: 8 };
+  const existing = [{ id: 'rending_slam', desc: 'installed value', stats }];
+  const untouched = { id: 'another_gem', desc: 'baseline' };
+  const [patched, unaffected] = wikiActiveEntries([...existing, untouched]);
+  assert.equal(patched.stats, stats);
+  assert.equal(unaffected, untouched);
+  assert.equal(wikiActiveEntries(existing, 112), existing);
+  assert.equal(wikiActiveEntries(existing, 115), existing);
 });
 
 test('Ninth Bell preserves its Blood Regent route without stale effective odds', () => {
