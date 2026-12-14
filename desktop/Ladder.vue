@@ -865,6 +865,11 @@ const visibleHeroes = computed(() => list.value.slice(page.value * 50, (page.val
 const leagueGearMarket = computed(() =>
   ladderLeague.value.id === props.marketLeagueId ? props.gearMarket : null,
 );
+const liveGearGeneration = computed(() =>
+  viewingArchive.value || !index.value?.time
+    ? null
+    : JSON.stringify([ladderLeague.value.id, index.value.time, index.value.equipmentTime]),
+);
 const gearValues = useLadderValues(
   heroes,
   computed(() =>
@@ -878,6 +883,7 @@ const gearValues = useLadderValues(
   ),
   () => leagueGearMarket.value,
   loadBuild,
+  liveGearGeneration,
 );
 watch([cls, query, order, activeMinimums], () => (page.value = 0));
 watch([index, showTorment], ([rankings, present]) => {

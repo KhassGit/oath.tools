@@ -116,23 +116,35 @@ export function selectGearMarket(quote, history, book, now) {
     : null;
 }
 
-export function useLadderValues(heroes, requested, market, loadBuild) {
-  const gear = ref(new Map());
+const liveGearKey = (row) => JSON.stringify([row.build, row.updated_at]);
+
+export function useLadderValues(heroes, requested, market, loadBuild, liveGeneration) {
+  const cache = ref({ generation: null, keys: new Map() });
   const prices = computed(() => market()?.prices);
   watch(
-    requested,
-    async (rows, _, onCleanup) => {
+    [requested, liveGeneration],
+    async ([rows, generation], _, onCleanup) => {
       let cancelled = false;
       onCleanup(() => {
         cancelled = true;
       });
-      const pending = rows.filter((h) => h.has_build && !h.gear_keys && !gear.value.has(h.build));
+      if (cache.value.generation !== generation) cache.value = { generation, keys: new Map() };
+      if (!generation) return;
+      const keys = cache.value.keys;
+      const pending = rows.filter(
+        (row) =>
+          row.has_build &&
+          typeof row.build === 'string' &&
+          !Array.isArray(row.gear_keys) &&
+          !keys.has(liveGearKey(row)),
+      );
       async function worker() {
         while (!cancelled && pending.length) {
-          const h = pending.shift();
+          const row = pending.shift();
           try {
-            const payload = await loadBuild(h);
-            gear.value.set(h.build, payload.build.items.map(itemGearKey));
+            const payload = await loadBuild(row);
+            if (!cancelled && liveGeneration.value === generation)
+              keys.set(liveGearKey(row), payload.build.items.map(itemGearKey));
           } catch {
             /* A missing public build has no gear estimate. */
           }
@@ -142,26 +154,29 @@ export function useLadderValues(heroes, requested, market, loadBuild) {
     },
     { immediate: true },
   );
-  return computed(() =>
-    Object.fromEntries(
-      heroes.value.map((h) => {
-        const items =
-          gear.value.get(h.build) ??
-          h.gear_keys?.map((row, i) => gearKey([...row, h.gear_forge?.[i]])) ??
-          [];
-        const quoted = items.map((k) => prices.value?.get(k)).filter(Boolean);
+  return computed(() => {
+    const generation = liveGeneration.value;
+    const keys = generation && cache.value.generation === generation ? cache.value.keys : null;
+    return Object.fromEntries(
+      heroes.value.map((row) => {
+        // Embedded gear belongs to this ranking row. In Wayback a missing
+        // row is unknown, never a request for the mutable live profile.
+        const items = Array.isArray(row.gear_keys)
+          ? row.gear_keys.map((item, i) => gearKey([...item, row.gear_forge?.[i]]))
+          : (keys?.get(liveGearKey(row)) ?? []);
+        const quoted = items.map((key) => prices.value?.get(key)).filter(Boolean);
         return [
-          h.hero,
+          row.hero,
           {
             total: items.length,
             count: quoted.length,
-            unknownVariant: quoted.some((p) => p.unknownVariant),
-            value: quoted.reduce((sum, p) => sum + p.value, 0),
+            unknownVariant: quoted.some((price) => price.unknownVariant),
+            value: quoted.reduce((sum, price) => sum + price.value, 0),
           },
         ];
       }),
-    ),
-  );
+    );
+  });
 }
 
 export function compareGearValues(a, b, values, ascending) {
