@@ -1,3 +1,5 @@
+import { sameLadderTimestamp } from './ladderWayback.mjs';
+
 // These are the fields added by the equipment and simulation collectors.
 const buildEnrichment = [
   'worn',
@@ -84,15 +86,17 @@ export function simDpsScale(row) {
 export function simContextState(row, displayedProfileTime) {
   const inputs = row?.sim_context;
   if (!inputs) return 'unknown';
-  const recordedAt = Date.parse(inputs.profile_updated_at);
+  const recordedAt = inputs.profile_updated_at;
   const hasLoadedProfile = displayedProfileTime !== undefined;
-  const displayedAt = Date.parse(hasLoadedProfile ? displayedProfileTime : row?.updated_at);
+  const displayedAt = hasLoadedProfile ? displayedProfileTime : row?.updated_at;
   const bothLevelsKnown =
     Number.isSafeInteger(inputs.rupture_level) && Number.isSafeInteger(row?.rupture_level);
   if (bothLevelsKnown && inputs.rupture_level !== row.rupture_level) return 'different';
-  if (!Number.isFinite(recordedAt) || !Number.isFinite(displayedAt)) return 'unknown';
+  if (!Number.isFinite(Date.parse(recordedAt)) || !Number.isFinite(Date.parse(displayedAt)))
+    return 'unknown';
   // A ranking row can be refreshed without an equipment export. A mismatch
   // with the row timestamp alone cannot establish that the equipment changed.
-  if (recordedAt !== displayedAt) return hasLoadedProfile ? 'different' : 'unknown';
+  if (!sameLadderTimestamp(recordedAt, displayedAt))
+    return hasLoadedProfile ? 'different' : 'unknown';
   return bothLevelsKnown ? 'matches' : 'unknown';
 }

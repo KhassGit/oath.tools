@@ -73,17 +73,19 @@ export async function readLadderProfileView(heroId, readRankings) {
   return hero ? { index, hero } : null;
 }
 
-export function isExactLadderProfile(profile, hero, league) {
-  const historical = Date.parse(hero.updated_at);
+export function sameLadderTimestamp(first, second) {
+  const at = Date.parse(first);
   const fraction = (value) =>
     /\.(\d+)(?:Z|[+-]\d{2}:?\d{2})$/i.exec(value)?.[1]?.replace(/0+$/, '') || '';
+  return Number.isFinite(at) && at === Date.parse(second) && fraction(first) === fraction(second);
+}
+
+export function isExactLadderProfile(profile, hero, league) {
   return Boolean(
     profile?.build &&
     profile.hero === hero.hero &&
     profile.league === league &&
-    Number.isFinite(historical) &&
-    historical === Date.parse(profile.updated_at) &&
-    fraction(hero.updated_at) === fraction(profile.updated_at),
+    sameLadderTimestamp(hero.updated_at, profile.updated_at),
   );
 }
 
