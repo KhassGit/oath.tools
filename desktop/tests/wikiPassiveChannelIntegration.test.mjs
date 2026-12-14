@@ -1,11 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import wiki from '../wiki-data.cjs';
 import exporter from '../../scripts/wiki-passive-snapshot.cjs';
 
+const baseline = JSON.parse(
+  readFileSync(new URL('../guides/passiveStatSourcesVersion.json', import.meta.url)),
+);
 const origin = 'http://127.0.0.1:8898/fixture/';
 const tree = {
   nodes: [
@@ -21,15 +25,18 @@ const tree = {
 };
 const index = (hotfix) => ({
   schema: 2,
-  game_build: 102,
-  patch: '102',
-  hotfix,
+  game_build: baseline.build,
+  patch: String(baseline.build),
+  hotfix: baseline.hotfix + hotfix,
   build_pending: false,
-  game_data_updated_at: '2026-12-04T16:17:59Z',
+  game_data_updated_at: baseline.updated,
   data_hash: '0123456789abcdef',
   files: ['passive_tree.json'],
 });
-const version = { schema: 1, game_data: { game_build: 102, patch: '102' } };
+const version = {
+  schema: 1,
+  game_data: { game_build: baseline.build, patch: String(baseline.build) },
+};
 const fixtures = (hotfix) => async (url) =>
   Response.json(
     url.endsWith('index.json') ? index(hotfix) : url.endsWith('version.json') ? version : tree,
@@ -65,10 +72,10 @@ test('default uses official API only; injected channel preserves public source a
   };
   const defaultWiki = await routes(dir, fetcher)();
   assert.equal(touched, 0);
-  assert.equal(defaultWiki.hotfix, 1);
+  assert.equal(defaultWiki.hotfix, baseline.hotfix + 1);
   assert.equal(defaultWiki.channelSnapshot, undefined);
   const channelWiki = await routes(dir, fetcher, origin)();
-  assert.equal(channelWiki.hotfix, 2);
+  assert.equal(channelWiki.hotfix, baseline.hotfix + 2);
   assert.equal(channelWiki.channelSnapshot, true);
   assert.equal(channelWiki.nodes[0].id, 'north');
   assert.equal(channelWiki.passives.Life[0][4], 12);
@@ -76,11 +83,11 @@ test('default uses official API only; injected channel preserves public source a
   direct = false;
   const offline = await routes(dir, fetcher, origin)();
   assert.equal(offline.channelSnapshot, true);
-  assert.equal(offline.hotfix, 2);
+  assert.equal(offline.hotfix, baseline.hotfix + 2);
   assert.equal(offline.cached, true);
   direct = true;
   directHotfix = 3;
   const newest = await routes(dir, fetcher, origin)();
-  assert.equal(newest.hotfix, 3);
+  assert.equal(newest.hotfix, baseline.hotfix + 3);
   assert.equal(newest.channelSnapshot, undefined);
 });
