@@ -134,7 +134,7 @@ test('only the exact verified Oathborn tooltip adds a per-Guardian drop rate', (
   );
   assert.match(byId.get('oathborn').paragraphs.join(' '), /Stride of the First Oath.*1 in 200,000/);
 });
-test('Patch 104 drop cards separate exact boss rolls, Oathborn, and event conditions', () => {
+test('drop cards distinguish unconfirmed Pinnacle chase odds, other rolls and event conditions', () => {
   const card = (id) => byId.get('unique-' + id).dropRoutes;
   const spark = card('u200_shard_of_the_fourth_spark');
   assert.deepEqual(
@@ -142,7 +142,7 @@ test('Patch 104 drop cards separate exact boss rolls, Oathborn, and event condit
     ['Void Archon'],
   );
   assert.match(spark[0].conditions[0], /Rupture Level 170\+/);
-  assert.match(spark[0].chance, /^1 in 300\|/);
+  assert.match(spark[0].chance, /^Current chance not confirmed\|/);
   const oldMissing = card('chainbreaker');
   assert.ok(oldMissing.some((row) => row.chance));
   const stone = card('u200_oathstone_of_the_nameless_king_chain_reaction_iron_resolve');
@@ -242,7 +242,7 @@ test('The Pinnacle uses linked unique rows with mode, requirement and chance', (
   assert.match(uber[3], /60%.*exclusive reward roll/);
   const [shard] = rowsFor('u200_shard_of_the_fourth_spark');
   assert.match(shard[1], /Void Archon/);
-  assert.match(shard[3], /1 in 300.*eligible kill/);
+  assert.match(shard[3], /Current chance not confirmed.*Separate Pinnacle chase roll/);
   assert.equal(rowsFor('oathborn_stride_of_the_first_oath').length, 0);
   assert.ok([...table.targets.values()].every((id) => byId.get(id)?.uniqueId));
 });
@@ -383,4 +383,21 @@ test('accepted installed support catalog stays authoritative', async () => {
   assert.equal(installed.desc, orbit.desc);
   assert.deepEqual(installed.tags, orbit.tags);
   assert.match(installed.supportSourceLabel, /Build 115/);
+});
+
+test('Ninth Bell preserves its Blood Regent route without stale effective odds', () => {
+  const name = 'Sentence of the Ninth Bell';
+  const page = byId.get('unique-u200_sentence_of_the_ninth_bell');
+  const route = page.dropRoutes.find(({ label }) => label === 'Blood Regent');
+  assert.match(route.conditions.join(' '), /Rupture Level 170\+/);
+  assert.match(route.chance, /Current chance not confirmed/);
+  assert.doesNotMatch(page.paragraphs.join(' '), /1[,.]?420/);
+  const catalogPage = byId.get('drop-catalog-Unique');
+  const target = catalogPage.rows.find((row) => row[0].includes(name));
+  assert.match(target[3], /Current chance not confirmed/);
+  const boss = database.find(
+    (entry) => entry.group === 'pinnacleBosses' && entry.aliases?.includes('Blood Regent'),
+  );
+  const bossRow = boss.rows.find((row) => row[0].includes(name));
+  assert.match(bossRow[3], /Current chance not confirmed/);
 });

@@ -1,4 +1,8 @@
-import { buildDropRoutes } from './dropCardRoutes.mjs';
+import {
+  buildDropRoutes,
+  isPinnacleChaseRate,
+  pinnacleChaseChanceUnknown,
+} from './dropCardRoutes.mjs';
 import { itemTypes } from './itemTypes.js';
 import { applyWikiDiscovery } from './wikiDiscovery.mjs';
 import { ailmentPages, dotDetails } from './ailments.js';
@@ -358,8 +362,14 @@ for (const [name, rows] of pools) {
   dropSourcePages.set(name, encounter);
 }
 const guardianRates = new Map();
+const pinnacleChaseSourcesByItem = new Map();
 for (const item of dropCatalog) {
   for (const rate of item.rates) {
+    if (isPinnacleChaseRate(rate)) {
+      if (!pinnacleChaseSourcesByItem.has(item.id))
+        pinnacleChaseSourcesByItem.set(item.id, new Set());
+      pinnacleChaseSourcesByItem.get(item.id).add(rate.source);
+    }
     if (rate.file !== 'Rifts/bosses.json') continue;
     if (!guardianRates.has(rate.source)) guardianRates.set(rate.source, new Map());
     guardianRates.get(rate.source).set(item.id, rate.chance);
@@ -392,7 +402,12 @@ for (const [name, location] of Object.entries(bossLocations)) {
       let chance = chase ? chase * 100 + '%' : '—';
       if (odds) {
         const denominator = Number(odds.slice(2).replaceAll(',', ''));
-        chance = odds + ' (' + Number((100 / denominator).toPrecision(3)) + '%)';
+        const sourceId =
+          source === 'Any Pinnacle boss' ? 'Pinnacle' : alias?.toLowerCase().replaceAll(' ', '_');
+        const affected = ids.some((id) => pinnacleChaseSourcesByItem.get(id)?.has(sourceId));
+        chance = affected
+          ? pinnacleChaseChanceUnknown
+          : odds + ' (' + Number((100 / denominator).toPrecision(3)) + '%)';
       } else if (ids.includes(location.own)) {
         chance =
           location.chance * 100 +
@@ -559,9 +574,11 @@ for (const [group, label] of Object.entries(rateGroups)) {
       ]
         .filter(Boolean)
         .join(' · ');
-      const chance = rate.oneIn
-        ? '1/' + rate.oneIn + ' (' + Number((100 / rate.oneIn).toPrecision(4)) + '%)'
-        : rate.chance * 100 + '%';
+      const chance = isPinnacleChaseRate(rate)
+        ? pinnacleChaseChanceUnknown
+        : rate.oneIn
+          ? '1/' + rate.oneIn + ' (' + Number((100 / rate.oneIn).toPrecision(4)) + '%)'
+          : rate.chance * 100 + '%';
       rows.push([item.name, requirement, String(item.weight ?? '—'), chance]);
     }
     if (group === 'Unique')
@@ -701,10 +718,11 @@ for (const item of cubeItems.uniques) {
     page.paragraphs[2] =
       [...new Set(sources.map((s) => s.replace(/ · (?:RL |RT |1\/).*$/, '')))].join(', ') ||
       page.paragraphs[2];
-  if (rates.length) {
+  const verifiedRates = rates.filter((rate) => !isPinnacleChaseRate(rate));
+  if (verifiedRates.length) {
     page.headings.push('Verified drop rolls|Подтверждённые броски');
     page.paragraphs.push(
-      rates
+      verifiedRates
         .map((r) =>
           [
             r.source.replaceAll('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
