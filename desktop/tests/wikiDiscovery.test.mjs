@@ -412,6 +412,13 @@ test('offline Golems and Rending Slam show the reviewed 114 descriptions without
   assert.equal(wikiActiveEntries(existing, 115), existing);
 });
 
+test('Deep Quench documents the Patch 114 exception for grown Riven values', () => {
+  const quench = byId.get('forge_quench');
+  assert.match(quench.outcome, /Patch 114, Riven-tier lines keep their grown values/);
+  assert.match(quench.outcome, /Крафтовые моды остаются/);
+  assert.equal(quench.outcome.split('|').length, 4);
+});
+
 test('Ninth Bell preserves its Blood Regent route without stale effective odds', () => {
   const name = 'Sentence of the Ninth Bell';
   const page = byId.get('unique-u200_sentence_of_the_ninth_bell');
