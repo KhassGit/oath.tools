@@ -150,8 +150,8 @@ def publication(path):
     after = build(data["to"]["build"])
     if before >= after:
         raise ValueError("Archive comparison did not advance")
-    for endpoint, number in (("from", before), ("to", after)):
-        item = data[endpoint]
+    for side, number in (("from", before), ("to", after)):
+        item = data[side]
         if (
             set(item) != {"build", "url", "hotfix"}
             or item["hotfix"] is not None
