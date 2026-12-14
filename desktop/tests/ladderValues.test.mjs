@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { effectScope, nextTick, ref } from 'vue';
 import {
+  compareGearValues,
   datedUniqueQuote,
   gearKey,
   gearMedians,
   itemGearKey,
   selectGearMarket,
+  useLadderValues,
 } from '../pricecheck/useLadderValues.mjs';
 
 test('ladder gear values keep variants separate and require a conversion quote', () => {
@@ -25,7 +28,6 @@ test('ladder gear values keep variants separate and require a conversion quote',
   );
   assert.equal(gearMedians(snapshot, {}).size, 1);
 });
-import { compareGearValues } from '../pricecheck/useLadderValues.mjs';
 
 test('value ordering ranks every hero before pagination and leaves missing prices last', () => {
   const heroes = Array.from({ length: 105 }, (_, i) => ({ hero: String(i), rank: i + 1 }));
@@ -103,4 +105,91 @@ test('current and saved quotes do not lend a regular price to an Emberforged uni
     gearMedians({ legacy: { ...archive, uniqueVariantRows: undefined } }).has(itemGearKey(normal)),
     false,
   );
+});
+
+const drain = async () => {
+  await nextTick();
+  await new Promise(setImmediate);
+};
+const exampleRow = {
+  hero: 'example',
+  build: 'builds/am3-sc-trade/necromancer/abc.json',
+  updated_at: '2026-12-14T08:03:00Z',
+  has_build: true,
+};
+const liveRing = { base: 'ring', unique: 'live', rarity: 'Unique', forged: 0 };
+const archiveRing = { base: 'ring', unique: 'archive', rarity: 'Unique', forged: 2 };
+const market = () => ({
+  prices: new Map([
+    [itemGearKey(liveRing), { value: 100 }],
+    [itemGearKey(archiveRing), { value: 30 }],
+  ]),
+});
+
+test('same-path Wayback uses embedded historical gear and never falls back to Latest', async (t) => {
+  const scope = effectScope();
+  t.after(() => scope.stop());
+  const heroes = ref([exampleRow]);
+  const generation = ref('am3-sc/latest/1');
+  let requests = 0;
+  const values = scope.run(() =>
+    useLadderValues(
+      heroes,
+      heroes,
+      market,
+      async () => {
+        requests++;
+        return { build: { items: [liveRing] } };
+      },
+      generation,
+    ),
+  );
+  await drain();
+  assert.equal(values.value.example.value, 100);
+
+  heroes.value = [
+    {
+      ...exampleRow,
+      gear_keys: [['ring', 'archive', 'Unique']],
+      gear_forge: [2],
+    },
+  ];
+  generation.value = null;
+  await drain();
+  assert.equal(values.value.example.value, 30);
+  assert.equal(values.value.example.count, 1);
+
+  heroes.value = [exampleRow];
+  await drain();
+  assert.equal(values.value.example.count, 0);
+  assert.equal(requests, 1);
+});
+
+test('late Latest responses cannot populate a new generation for the same public path', async (t) => {
+  const scope = effectScope();
+  t.after(() => scope.stop());
+  const heroes = ref([exampleRow]);
+  const generation = ref('am3-sc/latest/1');
+  const pending = [];
+  const values = scope.run(() =>
+    useLadderValues(
+      heroes,
+      heroes,
+      market,
+      () =>
+        new Promise((resolve) => {
+          pending.push(resolve);
+        }),
+      generation,
+    ),
+  );
+  assert.equal(pending.length, 1);
+  generation.value = 'am3-sc/latest/2';
+  await nextTick();
+  assert.equal(pending.length, 2);
+  pending[1]({ build: { items: [archiveRing] } });
+  await drain();
+  pending[0]({ build: { items: [liveRing] } });
+  await drain();
+  assert.equal(values.value.example.value, 30);
 });
