@@ -49,3 +49,60 @@ test('every catalog operation has a workshop', () => {
     [],
   );
 });
+
+const idol = { id: 'test-idol', slot: 'Idol', tags: [] };
+const mending = { id: 'idol-mending', recipe: 'Idol Mending', materialCosts: { core_ember: 2 } };
+const tier = (roll, weight = 1) => [roll, roll, 0, 0, 1, weight];
+const line = (id, tiers, side = 'Prefix') => ({ id, group: id, side, weight: 1, tiers });
+
+test('Idol Mending never draws a weaker tier from the same-side replacement pool', () => {
+  const prior = line('old', { 2: tier(40) });
+  const retained = { ...line('suffix', { 1: tier(50) }, 'Suffix'), tier: 1, roll: 50 };
+  const item = { ...freshItem(idol.id), rows: [{ ...prior, tier: 2, roll: 40 }, retained] };
+  const eligible = line('replacement', { 1: tier(60), 2: tier(45), 5: tier(20, 1000) });
+  const weaker = line('weaker', { 1: tier(60, 0), 5: tier(20) });
+  const pool = [prior, retained, eligible, weaker, line('wrong-side', { 1: tier(60) }, 'Suffix')];
+  for (const [draw, expected] of [
+    [0, 1],
+    [0.999, 2],
+  ]) {
+    const result = craftStep(item, mending, idol, pool, {}, () => draw);
+    assert.deepEqual(result.rows[0], retained);
+    assert.equal(result.rows[1].id, eligible.id);
+    assert.equal(result.rows[1].tier, expected);
+    assert.deepEqual(result.rows[1].tiers, eligible.tiers);
+    assert.equal(result.spent.core_ember, 2);
+    assert.equal(item.rows[0].id, prior.id);
+  }
+  assert.throws(() => craftStep(item, mending, idol, [prior, retained, weaker]), /in this sandbox/);
+  assert.deepEqual(item.spent, {});
+  assert.equal(item.steps.length, 0);
+});
+
+test('the Idol Mending tier floor does not constrain Dwarven Mending or ReplaceMod', () => {
+  const prior = { ...line('old', { 2: tier(40) }), tier: 2, roll: 40 };
+  const replacement = line('replacement', { 5: tier(20) });
+  const start = { ...freshItem(idol.id), rows: [prior] };
+  assert.equal(
+    craftStep(
+      start,
+      { recipe: 'Dwarven Mending' },
+      { ...idol, slot: 'DwarvenRune' },
+      [replacement],
+      {},
+      () => 0,
+    ).rows[0].tier,
+    5,
+  );
+  assert.equal(
+    craftStep(
+      start,
+      { category: 'forge', kind: 'ReplaceMod', costs: [] },
+      base,
+      [replacement],
+      { mod: prior.id },
+      () => 0,
+    ).rows[0].tier,
+    5,
+  );
+});

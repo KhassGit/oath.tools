@@ -54,6 +54,7 @@ watch(
   (id) => (recipeId.value = id),
 );
 const recipe = computed(() => props.recipes.find((r) => r.id === recipeId.value) || props.guide);
+const idolMending = computed(() => recipe.value.recipe === 'Idol Mending');
 const needsLine = computed(
   () =>
     [
@@ -142,6 +143,7 @@ function apply() {
   editing.value = false;
 }
 function estimate() {
+  if (idolMending.value) return;
   let hit = 0;
   const runs = 500;
   for (let i = 0; i < runs; i++) {
@@ -402,7 +404,11 @@ function changeBase(id) {
       }}</button><small aria-live="polite">{{
       preview === 'Item already has a crafted modifier'
         ? msg('Crafted slot occupied|Слот крафтового мода занят')
-        : preview
+        : preview === 'No same-or-better tier replacement in this sandbox'
+          ? msg(
+              'No same-or-better tier replacement in this sandbox|В симуляторе нет замены того же или более высокого тира|模拟器中没有同阶或更高阶的替换词缀|시뮬레이터에 같은 등급 이상의 대체 옵션이 없습니다',
+            )
+          : preview
     }}</small
     ><button
       v-if="
@@ -413,7 +419,14 @@ function changeBase(id) {
     >
       {{ msg('Choose Unmake|Выбрать Unmake') }} →
     </button>
-    <details>
+    <p v-if="idolMending">
+      {{
+        msg(
+          'Patch 114: tier cannot get worse. Exact replacement odds are unverified.|Патч 114: тир не понижается. Точные шансы замены не подтверждены.|补丁 114：词缀阶级不会降低。具体替换概率尚未验证。|패치 114: 등급이 낮아지지 않습니다. 정확한 교체 확률은 확인되지 않았습니다.',
+        )
+      }}
+    </p>
+    <details v-else>
       <summary>{{ msg('Target odds for the next step|Шанс цели на следующем шаге') }}</summary>
       <div class="fields">
         <SearchChoice

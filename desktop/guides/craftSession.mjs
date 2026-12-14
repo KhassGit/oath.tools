@@ -122,21 +122,31 @@ export function craftStep(input, recipe, base, mods, selection = {}, rng = Math.
     const a = m.tiers[t];
     return { ...m, tier: Number(t), roll: range(a[0], a[1], rng), roll2: range(a[2], a[3], rng) };
   };
-  function drawTier(m) {
-    const t = Object.entries(m.tiers).filter(([rank, a]) => Number(rank) > 0 && a[5] > 0);
-    return pick(t, (x) => x[1][5], rng)?.[0];
+  const drawableTiers = (m, maxTier = Infinity) =>
+    Object.entries(m.tiers).filter(
+      ([rank, tier]) => Number(rank) > 0 && Number(rank) <= maxTier && tier[5] > 0,
+    );
+  function drawTier(m, maxTier) {
+    return pick(drawableTiers(m, maxTier), (x) => x[1][5], rng)?.[0];
   }
-  function add(pool, crafted = false) {
+  function add(pool, crafted = false, maxTier) {
     const limit = item.rarity === 'Magic' ? 1 : 3;
     const valid = pool.filter(
       (m) =>
-        Object.keys(m.tiers).some((t) => Number(t) > 0) &&
+        (maxTier === undefined
+          ? Object.keys(m.tiers).some((t) => Number(t) > 0)
+          : m.weight > 0 && drawableTiers(m, maxTier).length > 0) &&
         !item.rows.some((r) => r.group === m.group) &&
         item.rows.filter((r) => r.side === m.side).length < limit,
     );
-    requireThat(valid.length, 'No compatible open affix');
+    requireThat(
+      valid.length,
+      maxTier === undefined
+        ? 'No compatible open affix'
+        : 'No same-or-better tier replacement in this sandbox',
+    );
     const m = pick(valid, (m) => m.weight, rng);
-    const row = rolled(m, drawTier(m));
+    const row = rolled(m, drawTier(m, maxTier));
     row.crafted = crafted;
     item.rows.push(row);
   }
@@ -277,7 +287,13 @@ export function craftStep(input, recipe, base, mods, selection = {}, rng = Math.
         if (!forge) requireThat(rare && item.rows.length, 'Requires a rare item with modifiers');
         const old = forge ? line() : item.rows.reduce((a, b) => (a.tier > b.tier ? a : b));
         item.rows.splice(item.rows.indexOf(old), 1);
-        add(mods.filter((m) => m.side === old.side && m.id !== old.id));
+        // Patch 114 excludes a downgrade for Idol Mending only. Keep the
+        // complete affix definition on the rolled line for later steps.
+        add(
+          mods.filter((m) => m.side === old.side && m.id !== old.id),
+          false,
+          op === 'Idol Mending' ? old.tier : undefined,
+        );
         break;
       }
       case 'RerollTiers':
