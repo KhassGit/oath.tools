@@ -151,7 +151,7 @@ test('bundled skill history keeps earlier and latest rows without a network feed
   ).map(parsePatchArchive);
   assert.deepEqual(
     bundled.map((doc) => doc.to.build),
-    [104, 105, 106, 107, 108, 109, 110, 111, 112, 113],
+    [104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114],
   );
   const gatheringStorm = wikiCardPatchHistory(
     { category: 'gems', group: 'support', id: 'living_storm' },
@@ -164,6 +164,7 @@ test('bundled skill history keeps earlier and latest rows without a network feed
   assert.deepEqual(
     history.map(({ to, changes: [row] }) => [to.build, row.field, row.after]),
     [
+      [114, 'EffectivenessLate', 311.68],
       [113, 'EffectivenessLate', 415.575],
       [111, 'EffectivenessLate', 184.7],
       [108, 'EffectivenessLate', 102.617],
@@ -178,9 +179,22 @@ test('Patch 113 has the exact bundled comparison with no network feed', () => {
     readFileSync(new URL('../guides/patch-archive-card-history.json', import.meta.url), 'utf8'),
   ).map(parsePatchArchive);
   const note = { patch: 113, hotfix: 0 };
-  const oldFeed = bundled.at(-2);
+  const oldFeed = bundled.find((comparison) => comparison.to.build === 112);
   const match = patchArchiveForArticle(note, [oldFeed, ...bundled]);
   assert.deepEqual([match.from.build, match.to.build, match.totalChanges], [112, 113, 33]);
   assert.equal(match.truncated, false);
   assert.equal(patchArchiveForArticle({ ...note, hotfix: 1 }, bundled), null);
+});
+
+test('Patch 114 comparison is bundled without changing the prior archive', () => {
+  const bundled = JSON.parse(
+    readFileSync(new URL('../guides/patch-archive-card-history.json', import.meta.url), 'utf8'),
+  ).map(parsePatchArchive);
+  const oldFeed = bundled.find((comparison) => comparison.to.build === 113);
+  const note = { patch: 114, hotfix: 0 };
+  const match = patchArchiveForArticle(note, [oldFeed, ...bundled]);
+  assert.deepEqual([match.from.build, match.to.build, match.totalChanges], [113, 114, 116]);
+  assert.equal(match.truncated, false);
+  assert.equal(patchArchiveForArticle({ ...note, hotfix: 1 }, bundled), null);
+  assert.equal(oldFeed.totalChanges, 33);
 });
