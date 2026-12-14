@@ -1,4 +1,5 @@
 import { computed, ref, watch } from 'vue';
+import { compareMarketTimes, marketCoverage, preferMarketObservation } from '../marketSnapshot.mjs';
 
 const positive = (n) => Number.isFinite(n) && n > 0;
 const newestSnapshot = (snapshots) =>
@@ -84,7 +85,7 @@ export function selectGearMarket(quote, history, book, now) {
   if (
     current &&
     !rate(current.exchange, 'rivenstone') &&
-    Date.parse(current.time) === Date.parse(saved?.time) &&
+    compareMarketTimes(current.time, saved?.time) === 0 &&
     rate(saved.exchange, 'rivenstone')
   ) {
     current.exchange = saved.exchange;
@@ -92,14 +93,13 @@ export function selectGearMarket(quote, history, book, now) {
   if (
     current?.rows.length &&
     !current.uniqueVariantRows &&
-    Date.parse(current.time) === Date.parse(saved?.time)
+    compareMarketTimes(current.time, saved?.time) === 0
   )
     current.uniqueVariantRows = saved.uniqueVariantRows;
   // Prefer the newest eligible observation, except when the scanner cannot convert
   // prices and an official saved observation in this league can.
   const source =
-    current &&
-    (!saved || Date.parse(current.time) >= Date.parse(saved.time)) &&
+    preferMarketObservation(current, saved) &&
     (!current.rows.length ||
       rate(current.exchange, 'rivenstone') ||
       !rate(saved?.exchange, 'rivenstone'))
@@ -109,7 +109,7 @@ export function selectGearMarket(quote, history, book, now) {
     ? {
         time: source.time,
         saved: source.source !== 'scanner',
-        capped: Boolean(source.capped),
+        capped: marketCoverage(source.capped),
         delayed: now - Date.parse(source.time) >= 2 * 3600000,
         prices: gearMedians({ source }, {}),
       }

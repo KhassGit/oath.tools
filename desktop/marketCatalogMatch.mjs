@@ -17,5 +17,14 @@ export function exactNoOfferMatch(row, query, itemName) {
 
 export function offerAbsence(quoteTime, capped) {
   if (!Number.isFinite(quoteTime) || quoteTime <= 0) return 'unavailable';
-  return capped ? 'sample' : 'snapshot';
+  return capped === true ? 'sample' : capped === false ? 'snapshot' : 'unknown';
+}
+
+export function offerAbsenceLabel(quoteTime, capped) {
+  return {
+    unavailable: 'Данные о предложениях недоступны',
+    sample: 'Нет предложений в выборке',
+    snapshot: 'Нет предложений в снимке',
+    unknown: 'Полнота списка предложений неизвестна',
+  }[offerAbsence(quoteTime, capped)];
 }

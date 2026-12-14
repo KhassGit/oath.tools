@@ -75,6 +75,16 @@ test('a newer confirmed empty observation is not bypassed and a future observati
   assert.equal(selectGearMarket(null, { future: { ...saved, time: at(6) } }, {}, now), null);
 });
 
+test('known-complete same-generation Ladder quotes keep their prices and label unknown honestly', () => {
+  const complete = { ...saved, capped: false };
+  const scanner = { ...saved, rows: [], source: 'scanner', capped: true };
+  assert.equal(price(selectGearMarket(scanner, { complete }, {}, now)), 3);
+  assert.equal(price(selectGearMarket({ ...scanner, capped: null }, { complete }, {}, now)), 3);
+  assert.equal(selectGearMarket(scanner, { complete }, {}, now).saved, true);
+  assert.equal(selectGearMarket({ ...scanner, capped: false }, { saved }, {}, now).prices.size, 0);
+  assert.equal(selectGearMarket({ ...scanner, capped: null }, {}, {}, now).capped, null);
+});
+
 test('current and saved quotes do not lend a regular price to an Emberforged unique', () => {
   const normal = { base: 'Onyx', unique: 'Lantern', rarity: 'Unique', forged: 0 };
   const emberforged = { ...normal, forged: 2 };

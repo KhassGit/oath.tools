@@ -163,3 +163,46 @@ test('market snapshots keep same-observation unique variant quotes separate', ()
     uniqueVariantRows,
   );
 });
+
+test('complete same-generation observations beat incomplete quotes and chart substitutions', () => {
+  const time = '2026-12-05T05:42:00.555680+00:00';
+  const displayTime = '2026-12-05T05:42:00.555Z';
+  const complete = { ...saved, time, capped: false };
+  const scanner = { ...live, date: '2026-12-05T08:42:00.55568+03:00', snapshotOrigin: 'live' };
+  const now = Date.parse(time) + 60_000;
+  for (const capped of [true, null, undefined]) {
+    const partial = { ...scanner, capped };
+    const archive = { [displayTime]: complete };
+    const quote = selectMarketSnapshot(partial, complete, leagueId, now);
+    assert.deepEqual(quote, complete);
+    assert.equal(marketItemQuote(quote, saved.rows[0]).median, 9);
+    assert.deepEqual(historyWithLiveMarket(archive, partial, leagueId, now), {
+      history: archive,
+      live: null,
+    });
+    const empty = { ...complete, rows: [] };
+    assert.deepEqual(selectMarketSnapshot(partial, empty, leagueId, now), empty);
+  }
+  const sample = { ...complete, capped: true };
+  const chart = historyWithLiveMarket({ [time]: sample }, scanner, leagueId, now);
+  assert.deepEqual(Object.keys(chart.history), [displayTime]);
+  assert.equal(chart.live.capped, false);
+  assert.deepEqual(chart.live.rows, []);
+  assert.equal(selectMarketSnapshot(scanner, sample, leagueId, now).capped, false);
+
+  const unknown = selectMarketSnapshot({ ...scanner, capped: null }, null, leagueId, now);
+  assert.equal(marketItemQuote(unknown, saved.rows[0]).capped, null);
+});
+
+test('a different microsecond is not the same market generation', () => {
+  const complete = { ...saved, time: '2026-12-05T05:42:00.555680Z', capped: false };
+  const scanner = { ...live, capped: true, snapshotOrigin: 'live' };
+  const archive = { '2026-12-05T05:42:00.555Z': complete };
+  const now = Date.parse(complete.time) + 60_000;
+  const older = { ...scanner, date: '2026-12-05T05:42:00.555679Z' };
+  const newer = { ...scanner, date: '2026-12-05T05:42:00.555681Z' };
+  assert.deepEqual(selectMarketSnapshot(older, complete, leagueId, now), complete);
+  assert.equal(historyWithLiveMarket(archive, older, leagueId, now).live, null);
+  assert.equal(selectMarketSnapshot(newer, complete, leagueId, now).time, newer.date);
+  assert.equal(historyWithLiveMarket(archive, newer, leagueId, now).live.sourceTime, newer.date);
+});

@@ -1284,6 +1284,9 @@ function shortStamp(value) {
         <span v-if="leagueGearMarket.capped">{{
           locale === 'ru' ? 'Неполная выборка' : 'Partial market sample'
         }}</span>
+        <span v-else-if="leagueGearMarket.capped === null">{{
+          t('Полнота списка предложений неизвестна')
+        }}</span>
       </p>
       <p v-else-if="selectedSnapshot" class="snapshot-note">
         {{
@@ -1606,6 +1609,9 @@ function shortStamp(value) {
             }}</span>
             <span v-if="leagueGearMarket.capped">{{
               locale === 'ru' ? 'Неполная выборка' : 'Partial market sample'
+            }}</span>
+            <span v-else-if="leagueGearMarket.capped === null">{{
+              t('Полнота списка предложений неизвестна')
             }}</span>
           </div>
         </div>

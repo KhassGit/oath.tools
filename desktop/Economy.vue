@@ -23,7 +23,7 @@ import UniqueFacts from './guides/UniqueFacts.vue';
 import { uniquePages } from './guides/craftingDatabase.js';
 import MarketDropInfo from './MarketDropInfo.vue';
 import MarketItemCard from './MarketItemCard.vue';
-import { exactNoOfferMatch, offerAbsence } from './marketCatalogMatch.mjs';
+import { exactNoOfferMatch, offerAbsenceLabel } from './marketCatalogMatch.mjs';
 import { useListingAge } from './useListingAge.js';
 import RecentMarketOffers from './RecentMarketOffers.vue';
 import {
@@ -642,13 +642,7 @@ const slots = computed(() =>
   [...new Set(marketCandidates.value.map((r) => r[3]).filter(Boolean))].sort(),
 );
 const quoteTime = computed(() => Date.parse(quoteSnapshot.value?.time));
-const noOfferText = computed(() => {
-  return {
-    unavailable: 'Данные о предложениях недоступны',
-    sample: 'Нет предложений в выборке',
-    snapshot: 'Нет предложений в снимке',
-  }[offerAbsence(quoteTime.value, quoteSnapshot.value?.capped)];
-});
+const noOfferText = computed(() => offerAbsenceLabel(quoteTime.value, quoteSnapshot.value?.capped));
 const periodEnd = computed(() => (archived.value ? Date.parse(last.value) : refreshTime.value));
 function change(r) {
   if (dailyCharts.value)
@@ -1320,6 +1314,9 @@ onMounted(() => {
             </span>
             <span v-if="quoteSnapshot.capped" class="market-meta-pill market-meta-warning">
               {{ t('Лимит API') }}
+            </span>
+            <span v-else-if="quoteSnapshot.capped === null" class="market-meta-pill">
+              {{ t('Полнота списка предложений неизвестна') }}
             </span>
           </div>
           <p v-else-if="!loading" class="market-empty-quote" role="status">
