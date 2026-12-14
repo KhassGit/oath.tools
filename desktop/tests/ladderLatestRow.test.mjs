@@ -109,3 +109,19 @@ test('the immutable/archive-only row retains its own measurement, build and prov
   assert.equal(simContextState(row), 'matches');
   assert.equal(matchesPicks(buildFacets(row), [{ kind: 'unique', id: 'ring_unique' }]), true);
 });
+
+test('Sim DPS provenance does not match distinct saved profiles within a millisecond', () => {
+  const updated_at = '2026-12-14T08:05:46.569896Z';
+  const recorded = '2026-12-14T08:05:46.569895Z';
+  assert.equal(Date.parse(updated_at), Date.parse(recorded));
+  const row = {
+    ...shared,
+    updated_at,
+    sim_context: { ...shared.sim_context, profile_updated_at: recorded },
+  };
+  assert.equal(simContextState(row), 'unknown');
+  assert.equal(simContextState(row, updated_at), 'different');
+  assert.equal(simContextState(row, '2026-12-14T11:05:46.5698950+03:00'), 'matches');
+  assert.equal(simContextState(row, 'unknown'), 'unknown');
+  assert.equal(simContextState({ ...row, rupture_level: 199 }, recorded), 'different');
+});
