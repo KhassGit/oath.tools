@@ -5,7 +5,7 @@ import { namedDropExamples } from '../guides/namedDropExamples.mjs';
 
 test('named drop examples use the catalog that supplied the Wiki tables', () => {
   const [bundledEn, bundledRu] = namedDropExamples(bundled).split('|');
-  assert.match(bundledEn, /1\/150 .*Last Jarl at RL 170\+/);
+  assert.match(bundledEn, /Last Jarl at RL 170\+; current chance not confirmed/);
   assert.match(bundledRu, /1\/4400 .*Riven Guardian на Riven Tier 50\+/);
 
   const installed = structuredClone(bundled);
@@ -14,7 +14,8 @@ test('named drop examples use the catalog that supplied the Wiki tables', () => 
   aegis.rates[0].oneIn = 40;
   pebble.rates[0].oneIn = 6600;
   const [en, ru] = namedDropExamples(installed).split('|');
-  assert.match(en, /1\/40 \(2\.5%\).*Last Jarl at RL 170\+/);
+  assert.match(en, /Last Jarl at RL 170\+; current chance not confirmed/);
+  assert.doesNotMatch(en, /1\/40\b/);
   assert.match(ru, /1\/6600 \(0,01515\s?%\).*Riven Guardian на Riven Tier 50\+/);
   assert.doesNotMatch(en + ru, /1\/(150|4400)\b/);
 });

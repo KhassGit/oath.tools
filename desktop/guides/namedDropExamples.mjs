@@ -1,3 +1,5 @@
+import { isPinnacleChaseRate } from './dropCardRoutes.mjs';
+
 const examples = [
   ['u200_aegis_of_the_unbowed_saint', 'last_jarl', 'Last Jarl', 'minRL', 'RL'],
   ['u200_mardoths_last_pebble', 'RivenGuardian', 'Riven Guardian', 'minRT', 'Riven Tier'],
@@ -29,6 +31,11 @@ export function namedDropExamples(catalog) {
         maximumFractionDigits: 5,
       });
     const requirement = `${level} ${rate[minKey]}+`;
+    if (isPinnacleChaseRate(rate)) {
+      en.push(`${item.name}: ${boss} at ${requirement}; current chance not confirmed.`);
+      ru.push(`${item.name}: ${boss} на ${requirement}; текущий шанс не подтверждён.`);
+      continue;
+    }
     en.push(`${item.name}: 1/${rate.oneIn} (${chance('en')}) from ${boss} at ${requirement}.`);
     ru.push(`${item.name}: 1/${rate.oneIn} (${chance('ru')}) с ${boss} на ${requirement}.`);
   }

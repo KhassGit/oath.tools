@@ -1,3 +1,4 @@
+import { isPinnacleChaseRate, pinnacleChaseChanceUnknown } from './dropCardRoutes.mjs';
 import { patch111PinnacleLife } from './patch111.mjs';
 import { patch112PinnacleLife } from './patch112.mjs';
 
@@ -141,15 +142,12 @@ export function pinnacleNamedRewards(catalog, alias) {
   if (!source) return [];
   return catalog.flatMap((item) =>
     (item.rates || [])
-      .filter(
-        (rate) =>
-          rate.source === source && rate.file === 'Items/chase_sources113.json' && rate.oneIn,
-      )
+      .filter((rate) => rate.source === source && isPinnacleChaseRate(rate))
       .map((rate) => ({
         id: item.id,
         name: item.name,
         level: rate.minRL,
-        oneIn: rate.oneIn,
+        chance: pinnacleChaseChanceUnknown,
       })),
   );
 }

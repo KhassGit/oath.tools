@@ -218,7 +218,7 @@ const labels = {
         ><h3>{{ msg('Pinnacle drops|Добыча вершинной битвы') }}</h3>
         <p v-for="r in pinnacleRewards" :key="r.id">
           <CraftKeywords :text="r.name" :current="entry" @read="$emit('read', $event)" /> · RL
-          {{ r.level }}+ · 1/{{ r.oneIn }}
+          {{ r.level }}+ · {{ msg(r.chance) }}
         </p></template
       >
     </section>

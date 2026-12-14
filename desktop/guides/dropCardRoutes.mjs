@@ -15,6 +15,21 @@ const number = (n, locale) => n.toLocaleString(locale);
 const ratio = (n) => bin('1 in ' + number(n, 'en'), '1 из ' + number(n, 'ru'));
 const unknown = 'Exact chance not confirmed|Точный шанс не подтверждён';
 
+// Patch 114 changed Pinnacle chase rewards without publishing item-specific effective odds.
+const pinnacleChaseSources = new Set([
+  'Pinnacle',
+  'ash_tyrant',
+  'blood_regent',
+  'last_jarl',
+  'void_archon',
+]);
+export const pinnacleChaseChanceUnknown =
+  'Current chance not confirmed|Текущий шанс не подтверждён|当前掉率未确认|현재 확률 미확인';
+
+export function isPinnacleChaseRate(rate) {
+  return rate?.file === 'Items/chase_sources113.json' && pinnacleChaseSources.has(rate.source);
+}
+
 function numericConditions({ minRL, belowRL, minRT }) {
   const conditions = [];
   if (minRL) {
@@ -41,14 +56,17 @@ export function buildDropRoutes(id, sourceLines, rates, bossLocations = {}) {
   const fixed = rates.map((rate) => ({
     label: routeNames[rate.source] || rate.source,
     conditions: [...numericConditions(rate), ...pinnacleMode(rate, bossLocations)],
-    chance: rate.oneIn
-      ? ratio(rate.oneIn)
-      : bin(
-          (rate.chance * 100).toLocaleString('en') + '%',
-          (rate.chance * 100).toLocaleString('ru') + '%',
-        ),
-    unit:
-      rate.file === 'Rifts/pinnacle91.json'
+    chance: isPinnacleChaseRate(rate)
+      ? pinnacleChaseChanceUnknown
+      : rate.oneIn
+        ? ratio(rate.oneIn)
+        : bin(
+            (rate.chance * 100).toLocaleString('en') + '%',
+            (rate.chance * 100).toLocaleString('ru') + '%',
+          ),
+    unit: isPinnacleChaseRate(rate)
+      ? 'Separate Pinnacle chase roll|Отдельный бросок редкой награды Pinnacle|巅峰稀有奖励独立判定|별도 피나클 희귀 보상 판정'
+      : rate.file === 'Rifts/pinnacle91.json'
         ? 'Boss exclusive reward roll|Бросок эксклюзивной награды босса'
         : 'Per eligible kill|За подходящее убийство',
   }));
