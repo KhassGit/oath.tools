@@ -342,6 +342,22 @@ test('offline support cards include reviewed 113 data without a game install', (
   }
 });
 
+test('offline Orbit uses the Patch 114 cast rule and preserves eligibility', () => {
+  const orbit = byId.get('orbit');
+  assert.match(orbit.supportSourceLabel, /Patch 114/);
+  assert.match(orbit.desc, /One cast circles at a time.*Recasting sends the oldest off/);
+  assert.match(orbit.desc, /Rime Orb/);
+  assert.doesNotMatch(orbit.desc, /Up to 24|Winter Orb/);
+  assert.deepEqual(orbit.tags, ['Projectile']);
+  assert.deepEqual(orbit.stats.ExcludeTags, [
+    'Channelling',
+    'Minion',
+    'Totem',
+    'Movement',
+    'Melee',
+  ]);
+});
+
 test('accepted installed support catalog stays authoritative', async () => {
   const { outputFiles } = await build({
     entryPoints: [fileURLToPath(new URL('../guides/reviewedSupports.mjs', import.meta.url))],
@@ -362,4 +378,9 @@ test('accepted installed support catalog stays authoritative', async () => {
     [['pierce', 'installed 112']],
   );
   assert.equal(module.exports.wikiSupportEntries(current, 113)[0].desc, 'installed 113');
+  const orbit = { id: 'orbit', desc: 'installed 115 Orbit', tags: ['Changed'] };
+  const [installed] = module.exports.wikiSupportEntries([orbit], 115);
+  assert.equal(installed.desc, orbit.desc);
+  assert.deepEqual(installed.tags, orbit.tags);
+  assert.match(installed.supportSourceLabel, /Build 115/);
 });
