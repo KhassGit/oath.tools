@@ -28,6 +28,9 @@ test('Bleeding caps use exact positive BleedStacks values, not damage or a zero-
 test('Ignite, Shock and Fortify have independent exact stack sources', () => {
   const ignite = table('ignite');
   assert.equal(ignite.rows.length, 5);
+  const mantle = ignite.rows.find((row) => ignite.targets.get(row) === 'unique-pyrewardens_mantle');
+  assert.match(mantle[2], /2 more on each enemy/);
+  assert.doesNotMatch(mantle[2], /3 more on each enemy/);
   assert(ignite.rows.some(([name, , mod]) => name === 'Oath of Many Fires' && mod === '+1 · Mage'));
   assert(!ignite.rows.some(([name]) => name === 'Kindled Flesh'));
   assert.equal(isStackLimitStat('ignite', 'Feed85Crit_IgniteStacks'), false);
@@ -60,4 +63,17 @@ test('ordinary modifiers stay searchable and mechanics without a known cap get n
     splitStackLimitGem('shock', { ...support, desc: 'A new unrelated description.' }).limit,
     undefined,
   );
+});
+
+test('the offline catalog uses reviewed 114 base rolls for both changed chests', () => {
+  const values = (id, stat) => {
+    const item = gear.uniques.find((row) => row.id === id);
+    const line = item.lines.find((row) => row.key[0] === stat);
+    return [line.lo, line.hi];
+  };
+  assert.deepEqual(values('pyrewardens_mantle', 'IgniteStacks'), [2, 2]);
+  assert.deepEqual(values('pyrewardens_mantle', 'Life'), [55, 85]);
+  assert.deepEqual(values('the_unyielding_vow', 'ArmourMore'), [0.5, 0.7]);
+  assert.deepEqual(values('the_unyielding_vow', 'Life'), [100, 125]);
+  assert.deepEqual(values('the_unyielding_vow', 'FortifyEffect'), [7, 10]);
 });
