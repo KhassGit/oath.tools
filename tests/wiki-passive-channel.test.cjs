@@ -6,9 +6,10 @@ const { join } = require('node:path');
 const { createServer } = require('node:http');
 const { createWikiPassiveChannel } = require('../desktop/wiki-passive-channel.cjs');
 const { sha256 } = require('../scripts/wiki-passive-snapshot.cjs');
+const baseline = require('../desktop/guides/passiveStatSourcesVersion.json');
 
 function snapshot(updated) {
-  const source = { build: 102, patch: '102', hotfix: 1, updated, indexHash: '0123456789abcdef' };
+  const source = { build: baseline.build, patch: String(baseline.build), hotfix: baseline.hotfix + 1, updated, indexHash: '0123456789abcdef' };
   const payload = Buffer.from(JSON.stringify({ schema: 1, source,
     passives: { Life: [['Example', 'North', 'flat', [], 7, 1]] },
     nodes: [{ id: 'example', name: 'Example', region: 'North', kind: 'Small' }],
@@ -23,8 +24,8 @@ test('loopback publisher: verify, cache, hotfix, refuse bad bytes and downgrade'
   const dir = await fs.mkdtemp(join(tmpdir(), 'oath-channel-test-'));
   t.after(() => fs.rm(dir, { recursive: true, force: true }));
   const file = join(dir, 'cache.json');
-  const first = snapshot('2026-12-04T16:17:59.000Z');
-  const next = snapshot('2026-12-04T16:18:00.000Z');
+  const first = snapshot(new Date(baseline.updated).toISOString());
+  const next = snapshot(new Date(Date.parse(baseline.updated) + 1000).toISOString());
   let current = first;
   let mode = '';
   const requests = [];
