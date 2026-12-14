@@ -153,3 +153,30 @@ test('public article geometry belongs to its accepted layout, never an old bundl
     null,
   );
 });
+
+test('the offline 114 snapshot links a current Life row to its matching card and geometry', () => {
+  const sources = read('passiveStatSources.json');
+  const graph = read('passiveMapLayout.json');
+  const [name, region, mode, tags, value] = sources.Life.find(
+    ([title]) => title === 'Feast of the Void',
+  );
+  assert.equal(version.build, 114);
+  assert.deepEqual(graph.source, version);
+  assert.equal(value, 29);
+
+  const targets = passiveSourceTargets(passiveWikiEntries(nodes, version));
+  const [current] = targets(
+    passiveSourceKey(name, region, 'Life', mode, tags, value),
+    name,
+    region,
+  );
+  assert.equal(current.id, 'passive-voidbound_n0');
+  assert.ok(
+    passiveMapForArticle({ nodeId: current.passiveNodeId, version: current.passiveVersion }, graph)
+      ?.selected,
+  );
+  assert.deepEqual(
+    targets(passiveSourceKey(name, region, 'Life', mode, tags, 23), name, region),
+    [],
+  );
+});

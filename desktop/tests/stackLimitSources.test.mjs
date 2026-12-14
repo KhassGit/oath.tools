@@ -27,8 +27,9 @@ test('Bleeding caps use exact positive BleedStacks values, not damage or a zero-
 
 test('Ignite, Shock and Fortify have independent exact stack sources', () => {
   const ignite = table('ignite');
-  assert.equal(ignite.rows.length, 6);
-  assert(ignite.rows.some(([name, , mod]) => name === 'Kindled Flesh' && mod === '+1 · Mage'));
+  assert.equal(ignite.rows.length, 5);
+  assert(ignite.rows.some(([name, , mod]) => name === 'Oath of Many Fires' && mod === '+1 · Mage'));
+  assert(!ignite.rows.some(([name]) => name === 'Kindled Flesh'));
   assert.equal(isStackLimitStat('ignite', 'Feed85Crit_IgniteStacks'), false);
   assert(!ignite.rows.some(([name]) => name === 'Litany of Dawn'));
 

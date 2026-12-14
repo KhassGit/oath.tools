@@ -4,13 +4,14 @@ const fs = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { makeSnapshot, stage, sha256 } = require('../scripts/wiki-passive-snapshot.cjs');
+const baseline = require('../desktop/guides/passiveStatSourcesVersion.json');
 
 const index = {
-  schema: 2, game_build: 102, patch: '102', hotfix: 1, build_pending: false,
-  game_data_updated_at: '2026-12-04T16:17:59Z', data_hash: '0123456789abcdef',
+  schema: 2, game_build: baseline.build, patch: String(baseline.build), hotfix: baseline.hotfix + 1, build_pending: false,
+  game_data_updated_at: baseline.updated, data_hash: '0123456789abcdef',
   files: ['passive_tree.json'],
 };
-const version = { schema: 1, game_data: { game_build: 102, patch: '102' } };
+const version = { schema: 1, game_data: { game_build: baseline.build, patch: String(baseline.build) } };
 const mods = [{ Stat: 'Life', Mode: 'flat', Tags: [], Value: 7, Path: 'LOCAL_SECRET' }];
 const nodes = [
   { Id: 'keystone', Name: 'Example', Kind: 'Keystone', Text: 'Trade-off', Region: 'North', Mods: mods },
@@ -43,7 +44,8 @@ test('allowlisted projection, immutable hash, deterministic ordering', async () 
 test('rejects pending, stale, oversized, unavailable or inconsistent inputs', async () => {
   await assert.rejects(makeSnapshot(feed({ first: { ...index, build_pending: true } })), /pending/);
   await assert.rejects(makeSnapshot(feed({ game: { schema: 1 } })), /disagree/);
-  await assert.rejects(makeSnapshot(feed({ first: { ...index, hotfix: 0 } })), /predates/);
+  await assert.rejects(makeSnapshot(feed({ first: { ...index, hotfix: baseline.hotfix,
+    game_data_updated_at: new Date(Date.parse(baseline.updated) - 1000).toISOString() } })), /predates/);
   await assert.rejects(makeSnapshot(feed({ last: { ...index, data_hash: '0000000000000000' } })), /changed/);
   await assert.rejects(makeSnapshot(feed({ tree: { nodes, extra: 'x'.repeat(4 * 1024 * 1024) } })), /size limit/);
   await assert.rejects(makeSnapshot(async () => { throw Error('timed out'); }), /timed out/);
@@ -67,7 +69,7 @@ test('stages payload first, preserves last valid manifest and rejects collisions
     tree: { nodes: nodes.map((node) => ({ ...node, Text: 'changed' })) },
   }));
   await assert.rejects(stage(dir, changedAtSameRevision), /overwrite/);
-  const newer = { ...index, game_data_updated_at: '2026-12-04T16:18:00Z' };
+  const newer = { ...index, game_data_updated_at: new Date(Date.parse(baseline.updated) + 1000).toISOString() };
   const advanced = await makeSnapshot(feed({ first: newer }));
   await stage(dir, advanced);
   const after = await fs.readFile(manifestPath);
