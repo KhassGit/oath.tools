@@ -75,6 +75,7 @@ import {
   createPatchArchiveFeed,
   archiveAppliesToArticle,
   fetchExactPatchArchive,
+  missingExactArticlePatch,
   fetchPreviousPatchArchives,
   parsePatchArchive,
   patchArchiveForArticle,
@@ -502,18 +503,13 @@ const articleArchive = computed(() =>
   ]),
 );
 const missingPastPatch = computed(() => {
-  const note = article.value;
-  if (
-    !wikiActive.value ||
-    mode.value !== 'database' ||
-    note?.category !== 'patchNotes' ||
-    note.hotfix !== 0 ||
-    articleArchive.value ||
-    note.patch <= newestBundledCardArchive.to.build ||
-    note.patch >= archiveComparison.value.to.build
-  )
-    return null;
-  return note.patch;
+  if (!wikiActive.value || mode.value !== 'database') return null;
+  return missingExactArticlePatch(
+    article.value,
+    articleArchive.value,
+    newestBundledCardArchive.to.build,
+    archiveComparison.value.to.build,
+  );
 });
 watch(
   missingPastPatch,
