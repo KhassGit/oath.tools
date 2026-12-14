@@ -29,7 +29,7 @@ Use **Settings → Shortcuts** to change the key. Use **Check for updates** in S
 - **Read recently missing listings.** Market and Price Check show when a listing was posted, when that time is known, separately from the first snapshot it was missing from. A missing listing is not a confirmed sale.
 - **Search inside the game.** [Send supported filters to the in-game market](docs/item-search.md#adding-a-modifier). Review anything the overlay couldn't transfer before submitting.
 
-Prices are **asking prices**, not completed sales. A capped snapshot is a sample, not the entire market. [Price check guide](docs/item-search.md) · [Market and currencies](docs/market.md) · [Price check screenshot](docs/market-style-price-check.png)
+Prices are **asking prices**, not completed sales. A capped snapshot is a sample, not the entire market. Market keeps the complete snapshot if a capped or unknown copy arrives for the same observation. [Price check guide](docs/item-search.md) · [Market and currencies](docs/market.md) · [Price check screenshot](docs/market-style-price-check.png)
 
 ## Farm HUD and Rift history
 
@@ -62,7 +62,7 @@ The bundled Wiki works without Steam or an internet connection. Its offline pass
 
 - **Compare Torment clears.** A sortable **Torment** column appears when the selected ranking contains a recorded clear. It does not change Rupture progress or the default ladder order.
 
-- **Compare current builds and recorded damage.** Latest takes Guardian DPS from current standings. Cached gear and simulation data are used only when the published build path still matches. Saved snapshots retain their own values. Wayback labels the Patch 110 Sim DPS scale change so older and newer numbers are not read as a balance change.
+- **Compare current builds and recorded damage.** Latest takes Guardian DPS from current standings. Cached gear and simulation data are used only when the published build path still matches. Equipment filters label matches based on saved gear. Saved snapshots retain their own values. Wayback labels the Patch 110 Sim DPS scale change so older and newer numbers are not read as a balance change.
 - **Read the right league.** Choose **Latest** for current rankings or a saved UTC date in **Wayback**. Sort by overall or class rank, or by Rupture level and tier. Filter by class, gems, supports, equipment and minimum build stats. The class percentages reflect the characters that match your filters. Leagues that do not publish names can be searched by public character ID.
 - **Inspect a build.** Open its equipment, idols, passive tree and skills. Estimated gear values use same-league asking prices and keep confirmed standard and Emberforged uniques separate. Wayback values use gear from the selected archived row, not the hero’s current profile. **Sim DPS** and **EHP** are estimates. Measured Guardian DPS is shown separately, and Sim DPS shows the source revision when recorded. Hover over **profile snapshot** to identify damage values from the saved game profile. When the build and simulation match, the detail page also shows the simulated damage mix by skill.
 - **Find builds by any known skill.** Use **All skills** to include secondary skills and known matches without indexed gear. Click a league record to open its leader in the current or selected historical view.
