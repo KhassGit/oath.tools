@@ -56,9 +56,10 @@ export function formatLadderSnapshotTime(value) {
     : '—';
 }
 
-export function validateLadderSnapshot(payload, selected) {
+export function validateLadderSnapshot(payload, selected, league) {
   if (
     payload?.time !== selected.time ||
+    (league && payload.league !== league) ||
     !Array.isArray(payload.heroes) ||
     payload.heroes.length > 10000
   )
