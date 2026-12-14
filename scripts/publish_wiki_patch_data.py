@@ -4,10 +4,19 @@ import argparse
 import json
 import math
 import re
+import sys
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
+from functools import cache
 from pathlib import Path
 
-from build_wiki_patch_data import read_document
+from build_wiki_patch_data import (
+    comparison,
+    endpoint,
+    json_bytes,
+    read_archive,
+    read_document,
+)
 from game_data_monitor import GAME, utc
 
 # Bootstrap once from the reviewed build bundled with the compatible app.
@@ -16,6 +25,7 @@ SEED = {"game_build": 102, "game_data_updated_at": "2026-12-04T16:17:59Z"}
 SCHEMA = "patch-data-v1"
 CAP = 256 * 1024
 MAX_ROWS = 200
+MAX_ADJACENT_GAP = 3
 TABLES = {
     "skills": {"skills.json", "late2.json"},
     "supports": {"supports.json"},
@@ -140,8 +150,8 @@ def publication(path):
     after = build(data["to"]["build"])
     if before >= after:
         raise ValueError("Archive comparison did not advance")
-    for endpoint, number in (("from", before), ("to", after)):
-        item = data[endpoint]
+    for side, number in (("from", before), ("to", after)):
+        item = data[side]
         if (
             set(item) != {"build", "url", "hotfix"}
             or item["hotfix"] is not None
@@ -163,10 +173,54 @@ def plan(version, index, current, baseline):
     return (before, after) if after > before else None
 
 
+def history_pairs(pair):
+    before, after = pair
+    delta = after - before
+    if 1 < delta <= MAX_ADJACENT_GAP:
+        return (pair, *((number, number + 1) for number in range(before, after)))
+    return (pair,)
+
+
+def history_name(pair):
+    return f"{pair[0]}-{pair[1]}.json"
+
+
+def stage_history(directory, pair, *, fetch=read_archive):
+    pairs = history_pairs(pair)
+    if len(pairs) > 1:
+        fetch = cache(fetch)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            # Fetch each build exactly once, keeping the usual two streams.
+            builds = range(pair[0], pair[1] + 1)
+            list(pool.map(lambda number: endpoint(number, fetch), builds))
+
+    # Resolve all official comparisons before writing any file. An unavailable
+    # intermediate archive must not silently advance a bounded batch.
+    payloads = {
+        endpoints: json_bytes(comparison(*endpoints, fetch=fetch))
+        for endpoints in pairs
+    }
+    directory.mkdir()
+    for endpoints, payload in payloads.items():
+        (directory / history_name(endpoints)).write_bytes(payload)
+
+
+def verify_history(directory, pair):
+    expected = {history_name(endpoints): endpoints for endpoints in history_pairs(pair)}
+    if {entry.name for entry in directory.iterdir()} != set(expected):
+        raise ValueError("Wrong set of staged archive comparisons")
+    for filename, endpoints in expected.items():
+        if publication(directory / filename) != endpoints:
+            raise ValueError(f"Wrong official build pair in {filename}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--previous", type=Path)
-    parser.add_argument("--verify", type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--verify", type=Path)
+    mode.add_argument("--stage-history", type=Path)
+    mode.add_argument("--verify-history", type=Path)
     parser.add_argument("--from-build", type=int)
     parser.add_argument("--to-build", type=int)
     args = parser.parse_args()
@@ -175,7 +229,25 @@ def main():
         version = read_document(GAME + "version.json", CAP)
         index = read_document(GAME + "game-data/index.json", CAP)
         pair = plan(version, index, prior, SEED)
-        if args.verify:
+        if args.stage_history:
+            if pair is None:
+                return
+            if pair[1] - pair[0] > MAX_ADJACENT_GAP:
+                print(
+                    "Archive gap exceeds the bound for adjacent comparisons; staging aggregate only.",
+                    file=sys.stderr,
+                )
+            stage_history(args.stage_history, pair)
+            verify_history(args.stage_history, pair)
+            print(*pair)
+        elif args.verify_history:
+            expected = build(args.from_build), build(args.to_build)
+            if expected != pair:
+                raise ValueError(
+                    "Official or published archive advanced during staging"
+                )
+            verify_history(args.verify_history, pair)
+        elif args.verify:
             expected = build(args.from_build), build(args.to_build)
             if publication(args.verify) != expected:
                 raise ValueError("Wrong official build pair in staged comparison")

@@ -19,6 +19,7 @@ on:
     paths:
       - '.github/workflows/wiki-patch-data.yml'
       - 'desktop/guides/patch-archive-card-history.json'
+      - 'scripts/publish_wiki_patch_data.py'
   schedule:
     - cron: '16,46 * * * *'
   workflow_dispatch:
@@ -64,7 +65,8 @@ jobs:
           else
             [ "$?" -eq 2 ]
           fi
-          pair=$(python3 scripts/publish_wiki_patch_data.py --previous "$previous")
+          staged="$RUNNER_TEMP/staged-wiki"
+          pair=$(python3 scripts/publish_wiki_patch_data.py --previous "$previous" --stage-history "$staged")
           if [ -z "$pair" ]; then
             echo "No newer comparable official archive."
             exit 0
@@ -72,18 +74,15 @@ jobs:
           [[ "$pair" =~ ^([0-9]{1,6})\ ([0-9]{1,6})$ ]]
           before=${BASH_REMATCH[1]}
           after=${BASH_REMATCH[2]}
-          file="$RUNNER_TEMP/staged-wiki/patch-data-v1.json"
-          mkdir -p "$(dirname "$file")"
-          python3 scripts/build_wiki_patch_data.py --from-build "$before" --to-build "$after" --out "$file"
-          python3 scripts/publish_wiki_patch_data.py --previous "$previous" --verify "$file" \
-            --from-build "$before" --to-build "$after"
-          node scripts/verify-wiki-patch-data.mjs "$file"
+          for file in "$staged"/*.json; do
+            node scripts/verify-wiki-patch-data.mjs "$file"
+          done
           printf 'before=%s\nafter=%s\n' "$before" "$after" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: steps.stage.outputs.after != ''
         with:
           name: verified-wiki-patch-data
-          path: ${{ runner.temp }}/staged-wiki/patch-data-v1.json
+          path: ${{ runner.temp }}/staged-wiki/
           if-no-files-found: error
           retention-days: 7
 
@@ -118,7 +117,7 @@ jobs:
           [[ "$BEFORE" =~ ^[0-9]{1,6}$ && "$AFTER" =~ ^[0-9]{1,6}$ ]]
           ref=refs/heads/wiki-patch-data
           previous="$RUNNER_TEMP/previous-wiki-patch-data.json"
-          file="$RUNNER_TEMP/verified-wiki/patch-data-v1.json"
+          staged="$RUNNER_TEMP/verified-wiki"
           exists=false
           if git ls-remote --exit-code origin "$ref" >/dev/null; then
             exists=true
@@ -127,23 +126,32 @@ jobs:
           else
             [ "$?" -eq 2 ]
           fi
-          python3 scripts/publish_wiki_patch_data.py --previous "$previous" --verify "$file" \
+          python3 scripts/publish_wiki_patch_data.py --previous "$previous" --verify-history "$staged" \
             --from-build "$BEFORE" --to-build "$AFTER"
-          node scripts/verify-wiki-patch-data.mjs "$file"
+          for file in "$staged"/*.json; do
+            node scripts/verify-wiki-patch-data.mjs "$file"
+          done
           if [ "$exists" = true ]; then
             git switch --detach FETCH_HEAD
           else
             git switch --orphan wiki-patch-data
           fi
           mkdir -p history
-          archived="history/$BEFORE-$AFTER.json"
-          if [ -e "$archived" ]; then
-            cmp "$archived" "$file"
-          else
-            cp "$file" "$archived"
-          fi
-          cp "$file" patch-data-v1.json
-          git add -- patch-data-v1.json "$archived"
+          for file in "$staged"/*.json; do
+            archived="history/${file##*/}"
+            if [ -e "$archived" ]; then
+              cmp "$archived" "$file"
+            fi
+          done
+          for file in "$staged"/*.json; do
+            archived="history/${file##*/}"
+            if [ ! -e "$archived" ]; then
+              cp "$file" "$archived"
+            fi
+            git add -- "$archived"
+          done
+          cp "$staged/$BEFORE-$AFTER.json" patch-data-v1.json
+          git add -- patch-data-v1.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Publish official archive comparison $BEFORE to $AFTER"
