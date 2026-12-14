@@ -2,10 +2,19 @@ import json
 import sys
 import tempfile
 import unittest
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from publish_wiki_patch_data import TABLES, plan, publication
+from publish_wiki_patch_data import (
+    TABLES,
+    history_pairs,
+    plan,
+    publication,
+    stage_history,
+    verify_history,
+)
+from test_build_wiki_patch_data import archive
 
 
 class WikiPatchPublicationTest(unittest.TestCase):
@@ -23,6 +32,61 @@ class WikiPatchPublicationTest(unittest.TestCase):
             "files": sorted(set().union(*TABLES.values())),
             "game_data_updated_at": "2026-12-05T12:36:20Z",
         }
+
+    def test_bounded_history_keeps_aggregate_and_consecutive_builds(self):
+        self.assertEqual(history_pairs((113, 114)), ((113, 114),))
+        self.assertEqual(
+            history_pairs((112, 115)), ((112, 115), (112, 113), (113, 114), (114, 115))
+        )
+        self.assertEqual(history_pairs((110, 115)), ((110, 115),))
+
+    def test_stage_and_verify_exact_adjacent_records_without_refetching(self):
+        calls = Counter()
+
+        def fetch(build, name):
+            calls[build, name] += 1
+            data = archive(build)[name]
+            if name == "skills.json":
+                data["skills"][0]["Cooldown"] = build
+            return data
+
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder) / "staged"
+            stage_history(directory, (112, 114), fetch=fetch)
+            verify_history(directory, (112, 114))
+            self.assertEqual(len(calls), 3 * len(set().union(*TABLES.values())))
+            self.assertEqual(set(calls.values()), {1})
+
+            exact = directory / "113-114.json"
+            payload = json.loads(exact.read_bytes())
+            self.assertEqual(payload["totalChanges"], 1)
+            self.assertEqual(
+                [(row["before"], row["after"]) for row in payload["changes"]],
+                [(113, 114)],
+            )
+            (directory / "other.json").touch()
+            with self.assertRaisesRegex(ValueError, "Wrong set"):
+                verify_history(directory, (112, 114))
+            (directory / "other.json").unlink()
+
+            exact.write_bytes((directory / "112-114.json").read_bytes())
+            with self.assertRaisesRegex(ValueError, "Wrong official build pair"):
+                verify_history(directory, (112, 114))
+            exact.unlink()
+            with self.assertRaisesRegex(ValueError, "Wrong set"):
+                verify_history(directory, (112, 114))
+
+    def test_unavailable_intermediate_archive_does_not_stage_latest(self):
+        def fetch(build, name):
+            if build == 113:
+                raise ValueError("archive unavailable")
+            return archive(build)[name]
+
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder) / "staged"
+            with self.assertRaisesRegex(ValueError, "archive unavailable"):
+                stage_history(directory, (112, 114), fetch=fetch)
+            self.assertFalse(directory.exists())
 
     def test_build_archive_baseline_and_hotfix_distinction(self):
         self.assertEqual(
