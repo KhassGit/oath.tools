@@ -67,6 +67,8 @@ const specific = {
   forge_heart:
     'Положи магический или редкий предмет в Forge и выбери Forgeheart. Его Forge Potential навсегда вырастет на четверть.',
 };
+const quench114 =
+  'Rerolls the tier and value of ordinary non-crafted modifiers. Crafted modifiers stay; in Patch 114, Riven-tier lines keep their grown values.|Заменяет тир и значение обычных некрафтовых модов. Крафтовые моды остаются, а с патча 114 строки Riven Tier сохраняют выросшие значения.|重掷普通非工艺词缀的阶级和数值。工艺词缀不变；补丁 114 中，裂隙阶词缀保留成长后的数值。|일반 비제작 옵션의 등급과 수치를 다시 굴립니다. 제작 옵션은 유지되며, 패치 114에서는 리븐 등급 옵션이 성장한 수치를 유지합니다.';
 export const forgeGuides = forge.recipes.map((r) => ({
   ...r,
   forgeGroup: r.group,
@@ -75,7 +77,8 @@ export const forgeGuides = forge.recipes.map((r) => ({
   recipe: r.name,
   title: r.name,
   imageSrc: coinIcon(r.costs[0][0]),
-  outcome: r.text + (specific[r.id] ? '|' + specific[r.id] : ''),
+  outcome:
+    r.id === 'forge_quench' ? quench114 : r.text + (specific[r.id] ? '|' + specific[r.id] : ''),
   ingredients: r.costs.map(([id, n]) => n + ' ' + materialNames.get(id)).join(' + '),
   keys: [
     r.unlock,

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { craftStep, freshItem, gearOps, cubeOps } from '../guides/craftSession.mjs';
+import { availableMods, craftStep, freshItem, gearOps, cubeOps } from '../guides/craftSession.mjs';
 const catalog = (name) =>
   JSON.parse(readFileSync(new URL('../guides/' + name + '.json', import.meta.url)));
 const forge = catalog('forgeReference').recipes;
@@ -105,4 +105,48 @@ test('the Idol Mending tier floor does not constrain Dwarven Mending or ReplaceM
     ).rows[0].tier,
     5,
   );
+});
+
+test('Deep Quench keeps a grown Riven roll after Crown of Steel without skipping ordinary rolls', () => {
+  const data = catalog('cubeItems');
+  const plate = data.bases.find((b) => b.id === 'plate_chest_1');
+  const start = { ...freshItem(plate.id), rarity: 'Magic' };
+  const mods = availableMods(data, start);
+  const life = mods.find((m) => m.id === 'life_large');
+  const suffix = mods.find((m) => m.id === 'fire_res');
+  const recipes = (id) => ({ ...forge.find((r) => r.id === id), category: 'forge' });
+  start.rows = [{ ...life, tier: 1, roll: 130, roll2: 0 }];
+  const grown = craftStep(
+    start,
+    recipes('forge_rivenstone'),
+    plate,
+    [life, suffix],
+    { mod: life.id },
+    () => 0.99,
+  );
+  assert.deepEqual(
+    grown.rows.map(({ tier, roll }) => [tier, roll]),
+    [[0, 167]],
+  );
+  const upgraded = craftStep(grown, recipes('forge_ascend'), plate, [life, suffix], {}, () => 0.99);
+  assert.equal(upgraded.rarity, 'Rare');
+  assert.deepEqual(upgraded.rows[0], grown.rows[0]);
+  const craftedChoice = mods.find(
+    (m) => m.side === 'Prefix' && m.id !== life.id && m.group !== life.group && m.tiers[3],
+  );
+  const crafted = {
+    ...craftedChoice,
+    tier: 3,
+    roll: craftedChoice.tiers[3][0],
+    roll2: craftedChoice.tiers[3][2],
+    crafted: true,
+  };
+  const input = { ...upgraded, rows: [...upgraded.rows, crafted] };
+  const rerolled = craftStep(input, recipes('forge_quench'), plate, [life, suffix], {}, () => 0);
+  assert.deepEqual(rerolled.rows[0], grown.rows[0]);
+  assert.equal(rerolled.rows[1].id, suffix.id);
+  assert.notDeepEqual(rerolled.rows[1], upgraded.rows[1]);
+  assert.deepEqual(rerolled.rows[2], crafted);
+  assert.equal(rerolled.spent.oathsteel - (input.spent.oathsteel || 0), 1);
+  assert.equal(input.potential - rerolled.potential, 6);
 });

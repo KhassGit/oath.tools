@@ -299,7 +299,9 @@ export function craftStep(input, recipe, base, mods, selection = {}, rng = Math.
       case 'RerollTiers':
       case 'Idol Tempering':
         requireThat((rare || magic) && item.rows.length, 'Requires an item with modifiers');
-        item.rows = item.rows.map((m) => (m.crafted ? m : rolled(m, drawTier(m))));
+        item.rows = item.rows.map((m) =>
+          m.crafted || (forge && op === 'RerollTiers' && m.tier === 0) ? m : rolled(m, drawTier(m)),
+        );
         break;
       case 'KeepPrefixes':
       case 'KeepSuffixes':
