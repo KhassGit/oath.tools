@@ -57,7 +57,7 @@ import {
 import inventorySizes from './guides/inventorySizes.json';
 import SlotPrice from './SlotPrice.vue';
 import LadderPicks from './LadderPicks.vue';
-import { buildFacets, matchesPicks } from './pickRates.mjs';
+import { buildFacets, createSupportIdResolver, matchesPicks } from './pickRates.mjs';
 import CharacterTree from './CharacterTree.vue';
 
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
@@ -242,7 +242,10 @@ const wikiPages = new Map(
     entry,
   ]),
 );
-const wiki = (kind, id) => wikiPages.get(kind + '/' + id);
+const supportId = createSupportIdResolver(
+  gameEntries.filter(({ group }) => group === 'support').map(({ id }) => id),
+);
+const wiki = (kind, id) => wikiPages.get(kind + '/' + (kind === 'support' ? supportId(id) : id));
 const root = 'https://api.playbrokenoath.com/v1/';
 
 const pretty = (id) =>
@@ -647,7 +650,11 @@ const wornName = (id) =>
 const pickRules = ref(
   ['skill', 'support']
     .filter((kind) => props.link?.[kind])
-    .map((kind) => ({ kind, id: props.link[kind], exclude: false })),
+    .map((kind) => ({
+      kind,
+      id: kind === 'support' ? supportId(props.link[kind]) : props.link[kind],
+      exclude: false,
+    })),
 );
 function reset() {
   minimums.value = {};
@@ -737,7 +744,9 @@ const baseHeroes = computed(() =>
         .includes(query.value.trim().toLowerCase()),
   ),
 );
-const facetIndex = computed(() => new Map(heroes.value.map((h) => [h.hero, buildFacets(h)])));
+const facetIndex = computed(
+  () => new Map(heroes.value.map((h) => [h.hero, buildFacets(h, supportId)])),
+);
 const filteredHeroes = computed(() =>
   pickRules.value.length
     ? baseHeroes.value.filter((h) => {
