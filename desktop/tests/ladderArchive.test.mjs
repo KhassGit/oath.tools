@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ladderLeagueChoices, ladderSnapshotChoice, useArchivedLadder } from '../ladderArchive.mjs';
+import { validateLadderSnapshot } from '../ladderWayback.mjs';
+import {
+  ladderLeagueChoices,
+  ladderSnapshotChoice,
+  readRollingLadderArchive,
+  useArchivedLadder,
+} from '../ladderArchive.mjs';
 
 test('an empty post-reset feed does not hide the former league index', () => {
   const old = { end: '2026-12-04T15:27:07Z' };
@@ -13,6 +19,8 @@ test('an empty post-reset feed does not hide the former league index', () => {
   assert.equal(useArchivedLadder(old, { heroes: [] }, { heroes: [] }, now), false);
 });
 
+const duringAM3 = Date.parse('2026-12-14T12:30:00Z');
+
 test('fresh and returning profiles can discover both finished public trade seasons', () => {
   const live = { id: 'am3-sc-trade', name: 'Current' };
   const privateLeague = { id: 'local:PRIVATE', private: true };
@@ -20,16 +28,19 @@ test('fresh and returning profiles can discover both finished public trade seaso
   const returning = [...fresh, { id: 'am2-sc-trade', name: 'Cached' }];
   const expected = ['am3-sc-trade', 'am2-sc-trade', 'am2-hc-trade', 'am1-sc-trade', 'am1-hc-trade'];
   assert.deepEqual(
-    ladderLeagueChoices(fresh).map(({ id }) => id),
+    ladderLeagueChoices(fresh, duringAM3).map(({ id }) => id),
     expected,
   );
-  assert.deepEqual(ladderLeagueChoices(returning), ladderLeagueChoices(fresh));
-  assert.equal(ladderLeagueChoices(fresh)[0], live);
+  assert.deepEqual(
+    ladderLeagueChoices(returning, duringAM3),
+    ladderLeagueChoices(fresh, duringAM3),
+  );
+  assert.equal(ladderLeagueChoices(fresh, duringAM3)[0], live);
   assert.deepEqual(fresh, [live, privateLeague]);
 });
 
 test('a finished league defaults to its immutable capture even when its calendar is unavailable', () => {
-  const [league] = ladderLeagueChoices([]);
+  const [league] = ladderLeagueChoices([], duringAM3);
   const pinned = ladderSnapshotChoice(league, [], '');
   assert.deepEqual(pinned, {
     day: '2026-12-10',
@@ -40,4 +51,71 @@ test('a finished league defaults to its immutable capture even when its calendar
   assert.equal(ladderSnapshotChoice(league, [earlier], earlier.revision), earlier);
   assert.equal(ladderSnapshotChoice(league, [], earlier.revision), undefined);
   assert.equal(ladderSnapshotChoice({ id: 'am3-sc-trade' }, [earlier], ''), undefined);
+});
+
+test('AM3 trade archives appear at the verified cutoff without touching live or private leagues', () => {
+  const close = Date.parse('2026-12-31T13:00:00Z');
+  const sc = { id: 'am3-sc-trade', name: 'Live', end: '2026-12-31T13:00:00Z' };
+  const hc = { id: 'am3-hc-trade', name: 'Live HC', end: '2026-12-31T13:00:00Z' };
+  const ssf = { id: 'am3-sc-ssf', name: 'Separate SSF' };
+  const v4 = { id: 'am4-sc-trade', name: 'Next live league' };
+  assert.deepEqual(ladderLeagueChoices([sc, hc, ssf], close - 1).slice(0, 3), [sc, hc, ssf]);
+  assert.ok(!ladderLeagueChoices([], close - 1).some((league) => league.id.startsWith('am3')));
+  const archived = ladderLeagueChoices([v4, ssf], close);
+  const added = archived.filter((league) => league.rollingArchive);
+  assert.deepEqual(
+    added.map((league) => league.id),
+    [sc.id, hc.id],
+  );
+  assert.ok(added.every((league) => league.latestArchive.day === '2026-12-14'));
+  assert.ok(added.every((league) => league.archived));
+  assert.deepEqual(archived.slice(0, 2), [v4, ssf]);
+  assert.equal(
+    ladderLeagueChoices([sc, hc], close).filter((league) => league.id === sc.id).length,
+    1,
+  );
+  const extended = { ...sc, end: '2027-01-01T13:00:00Z' };
+  assert.equal(
+    ladderLeagueChoices([extended], close).find((league) => league.id === sc.id),
+    extended,
+  );
+});
+
+test('a newer same-day capture wins only when its exact league object has rankings', async () => {
+  const league = ladderLeagueChoices([], Date.parse('2027-01-01T13:00:00Z')).find(
+    (item) => item.id === 'am3-sc-trade',
+  );
+  const fallback = league.latestArchive;
+  const newer = { ...fallback, revision: 'd'.repeat(40), time: '2026-12-14T11:00:00Z' };
+  const older = { ...fallback, revision: 'e'.repeat(40), time: '2026-12-14T07:00:00Z' };
+  const filled = { heroes: [{ hero: 'exact' }] };
+  const opened = await readRollingLadderArchive(league, [newer, older], (selected, row) => {
+    assert.equal(selected.id, league.id);
+    assert.equal(row, newer);
+    return filled;
+  });
+  assert.equal(opened.snapshot, newer);
+  assert.equal(ladderSnapshotChoice(league, [older], '', newer), newer);
+  assert.equal(ladderSnapshotChoice(league, [older], older.revision, newer), older);
+
+  for (const invalid of ['empty', 'unavailable']) {
+    const attempts = [];
+    const result = await readRollingLadderArchive(league, [newer], (_selected, row) => {
+      attempts.push(row.revision);
+      if (row === fallback) return filled;
+      if (invalid === 'unavailable') throw Error('missing object');
+      return { heroes: [] };
+    });
+    assert.equal(result.snapshot, fallback);
+    assert.deepEqual(attempts, [newer.revision, fallback.revision]);
+  }
+  assert.equal((await readRollingLadderArchive(league, [], () => filled)).snapshot, fallback);
+});
+
+test('AM3 immutable ranks reject a matching timestamp from the wrong league', () => {
+  const time = '2026-12-14T08:18:00.428Z';
+  const hc = { time, heroes: [], league: 'am3-hc-trade' };
+  assert.equal(validateLadderSnapshot(hc, { time }, 'am3-hc-trade'), hc);
+  assert.throws(() => validateLadderSnapshot(hc, { time }, 'am3-sc-trade'), /does not match/);
+  assert.equal(validateLadderSnapshot({ time, heroes: [] }, { time }).time, time);
 });

@@ -37,6 +37,7 @@ import {
   isArchivedLeague,
   ladderLeagueChoices,
   ladderSnapshotChoice,
+  readRollingLadderArchive,
   useArchivedLadder,
 } from './ladderArchive.mjs';
 import {
@@ -89,8 +90,18 @@ const ladderLeague = ref(
 );
 const snapshotDates = ref([]);
 const snapshotRevision = ref('');
+const archiveDefault = ref(null);
+const defaultSnapshot = computed(() => archiveDefault.value || ladderLeague.value?.latestArchive);
+const snapshotOptions = computed(() =>
+  snapshotDates.value.filter((entry) => entry.revision !== defaultSnapshot.value?.revision),
+);
 const selectedSnapshot = computed(() =>
-  ladderSnapshotChoice(ladderLeague.value, snapshotDates.value, snapshotRevision.value),
+  ladderSnapshotChoice(
+    ladderLeague.value,
+    snapshotDates.value,
+    snapshotRevision.value,
+    archiveDefault.value,
+  ),
 );
 const viewingArchive = computed(() =>
   Boolean(ladderLeague.value?.snapshot || selectedSnapshot.value),
@@ -102,7 +113,7 @@ async function loadSnapshotDates() {
   try {
     const payload = await leagueFile(ladderHistoryUrl(league.id), 300000);
     const entries = closedLadderDates(parseLadderHistory(payload, league.id)).filter(
-      (entry) => entry.day !== league.latestArchive?.day,
+      (entry) => league.rollingArchive || entry.day !== league.latestArchive?.day,
     );
     if (version === historyRequestVersion) {
       // Keep browsing an already open date even if today's pointer advances.
@@ -133,7 +144,7 @@ async function selectProfileSnapshot(event) {
   const league = ladderLeague.value;
   const heroId = hero.value?.hero;
   if (!heroId || revision === snapshotRevision.value) return;
-  const next = ladderSnapshotChoice(league, snapshotDates.value, revision);
+  const next = ladderSnapshotChoice(league, snapshotDates.value, revision, archiveDefault.value);
   if (revision && !next) return;
   clearProfileSnapshotSwitch();
   profileSnapshotPending.value = revision;
@@ -180,11 +191,12 @@ function switchLadder(event) {
   ladderLeague.value = league;
   snapshotDates.value = [];
   snapshotRevision.value = '';
-  loadSnapshotDates();
+  archiveDefault.value = null;
+  const calendar = loadSnapshotDates();
   index.value = hero.value = selectedBuild.value = null;
   reset();
   page.value = 0;
-  load();
+  load(calendar);
 }
 const index = ref(null),
   hero = ref(null),
@@ -375,7 +387,7 @@ function sharedIndex(snapshot) {
 async function readRankings(league, row) {
   if (row) {
     const snapshot = await leagueFile(ladderSnapshotUrl(league.id, row.revision), 86400000);
-    return sharedIndex(validateLadderSnapshot(snapshot, row));
+    return sharedIndex(validateLadderSnapshot(snapshot, row, league.rollingArchive && league.id));
   }
   if (league.snapshot) return sharedIndex(await leagueFile(league.snapshot, 86400000));
   const [shared, latest] = await Promise.allSettled([
@@ -402,13 +414,22 @@ async function readRankings(league, row) {
     covered: heroes.filter((h) => Array.isArray(h.worn)).length,
   };
 }
-async function load() {
+async function load(calendar) {
   const version = ++requestVersion;
   const league = ladderLeague.value;
   if (!league) return;
   const snapshot = selectedSnapshot.value;
   indexError.value = false;
   try {
+    if (league.rollingArchive && !snapshotRevision.value) {
+      await calendar;
+      if (version !== requestVersion) return;
+      const result = await readRollingLadderArchive(league, snapshotDates.value, readRankings);
+      if (version !== requestVersion) return;
+      archiveDefault.value = result.snapshot;
+      index.value = result.rankings;
+      return;
+    }
     const rankings = await readRankings(league, snapshot);
     if (version !== requestVersion) return;
     index.value = rankings;
@@ -999,13 +1020,14 @@ function refreshVisible() {
   }
 }
 onMounted(() => {
-  loadSnapshotDates();
-  load();
+  load(loadSnapshotDates());
   refreshTimer = setInterval(refreshVisible, 300000);
   document.addEventListener('visibilitychange', refreshVisible);
 });
 onUnmounted(() => {
   profileRequestVersion++;
+  requestVersion++;
+  historyRequestVersion++;
   clearTimeout(feedbackTimer);
   clearInterval(refreshTimer);
   document.removeEventListener('visibilitychange', refreshVisible);
@@ -1146,7 +1168,7 @@ function shortStamp(value) {
               <option value="archive">{{ archive.name }}</option>
             </optgroup>
           </select>
-          <label v-if="snapshotDates.length" class="lad-wayback">
+          <label v-if="snapshotOptions.length" class="lad-wayback">
             <span>{{ locale === 'ru' ? 'История' : 'Wayback' }}</span>
             <select
               :value="snapshotRevision"
@@ -1155,14 +1177,18 @@ function shortStamp(value) {
             >
               <option value="">
                 {{
-                  ladderLeague?.latestArchive
-                    ? formatLadderSnapshotTime(ladderLeague.latestArchive.time)
+                  defaultSnapshot
+                    ? formatLadderSnapshotTime(defaultSnapshot.time)
                     : locale === 'ru'
                       ? 'Последний'
                       : 'Latest'
                 }}
               </option>
-              <option v-for="entry in snapshotDates" :key="entry.revision" :value="entry.revision">
+              <option
+                v-for="entry in snapshotOptions"
+                :key="entry.revision"
+                :value="entry.revision"
+              >
                 {{ formatLadderSnapshotTime(entry.time) }}
               </option>
             </select>
@@ -1658,7 +1684,7 @@ function shortStamp(value) {
         </div>
 
         <div class="lad-profile-toolbar">
-          <div v-if="snapshotDates.length" class="lad-profile-snapshot">
+          <div v-if="snapshotOptions.length" class="lad-profile-snapshot">
             <label>
               <span>{{ t('Срез профиля') }}</span>
               <select
@@ -1669,15 +1695,15 @@ function shortStamp(value) {
               >
                 <option value="">
                   {{
-                    ladderLeague?.latestArchive
-                      ? formatLadderSnapshotTime(ladderLeague.latestArchive.time)
+                    defaultSnapshot
+                      ? formatLadderSnapshotTime(defaultSnapshot.time)
                       : locale === 'ru'
                         ? 'Последний'
                         : 'Latest'
                   }}
                 </option>
                 <option
-                  v-for="entry in snapshotDates"
+                  v-for="entry in snapshotOptions"
                   :key="entry.revision"
                   :value="entry.revision"
                 >
