@@ -109,3 +109,38 @@ test('known mixed-case supports use one facet without replacing their exact skil
   const ambiguous = createSupportIdResolver(['mystery', 'Mystery']);
   assert.equal(ambiguous('MYSTERY'), 'MYSTERY');
 });
+
+test('support exclusion needs saved links for every selected skill, not gear or a summary', () => {
+  const split = { kind: 'skill', id: 'split_shot' };
+  const lightning = { kind: 'skill', id: 'lightning_arrow' };
+  const noOrbit = { kind: 'support', id: 'orbit', exclude: true };
+  const summary = { main_skill: 'split_shot', main_supports: ['homeward'], gear_keys: [] };
+  for (const skill_links of [undefined, {}, { split_shot: null }]) {
+    const f = buildFacets({ ...summary, skill_links });
+    assert.equal(matchesPicks(f, [noOrbit]), false);
+    assert.equal(matchesPicks(f, [split, noOrbit]), false);
+    assert.equal(matchesPicks(f, [split, { kind: 'support', id: 'homeward' }]), true);
+  }
+  const exactOther = buildFacets({ ...summary, skill_links: { lightning_arrow: [] } });
+  assert.equal(matchesPicks(exactOther, [lightning, noOrbit]), true);
+  assert.equal(matchesPicks(exactOther, [split, noOrbit]), false);
+  assert.equal(matchesPicks(exactOther, [split, lightning, noOrbit]), false);
+  const exactBoth = buildFacets({
+    ...summary,
+    skill_links: { split_shot: [], lightning_arrow: ['homeward'] },
+  });
+  assert.equal(matchesPicks(exactBoth, [split, lightning, noOrbit]), true);
+  const present = buildFacets(
+    { ...summary, skill_links: { split_shot: ['Orbit'] } },
+    createSupportIdResolver(['orbit']),
+  );
+  assert.equal(matchesPicks(present, [split, noOrbit]), false);
+});
+
+test('keystone exclusion requires a saved keystone list, including a known empty list', () => {
+  const rule = { kind: 'key', id: 'still_blade', exclude: true };
+  const gear = { gear_keys: [['ring_base', 'ring_unique']] };
+  assert.equal(matchesPicks(buildFacets(gear), [rule]), false);
+  assert.equal(matchesPicks(buildFacets({ ...gear, keys: [] }), [rule]), true);
+  assert.equal(matchesPicks(buildFacets({ ...gear, keys: ['still_blade'] }), [rule]), false);
+});

@@ -1,5 +1,7 @@
 const skillKinds = ['skill', 'main', 'other'];
 const unchangedId = (id) => id;
+const selectedSkills = (rules) =>
+  rules.filter(({ kind, exclude }) => skillKinds.includes(kind) && !exclude).map(({ id }) => id);
 
 export function createSupportIdResolver(knownIds) {
   const byCaseFold = new Map();
@@ -23,6 +25,11 @@ export function buildFacets(hero, supportId = unchangedId) {
         ? hero.main_skill
         : null;
   const links = { ...(hero.skill_links || {}) };
+  const exactSkillLinks = new Set(
+    Object.entries(links)
+      .filter(([id, ids]) => valid(id) && Array.isArray(ids))
+      .map(([id]) => id),
+  );
   if (valid(hero.main_skill)) links[hero.main_skill] ??= hero.main_supports || [];
   const supports = (ids) =>
     Array.isArray(ids) ? [...new Set(ids.filter(valid).map(supportId))] : [];
@@ -36,6 +43,7 @@ export function buildFacets(hero, supportId = unchangedId) {
     hasGear,
     supportId,
     hasSkillLinks,
+    exactSkillLinks,
     hasKeys,
     links,
     skill: active,
@@ -52,20 +60,30 @@ export function buildFacets(hero, supportId = unchangedId) {
   };
 }
 export function matchesPicks(facets, rules) {
-  const supports = linkedSupports(facets, rules);
+  const skills = selectedSkills(rules);
+  const supports = supportsForSkills(facets, skills);
   return rules.every(({ kind, id, exclude }) => {
     const present = kind === 'support' ? supports.has(facets.supportId(id)) : facets[kind].has(id);
     if (!exclude) return present;
     if (present) return false;
     if (kind === 'item' || kind === 'unique') return facets.hasGear;
-    if (kind === 'key') return facets.hasGear || facets.hasKeys;
+    if (kind === 'key') return facets.hasKeys;
+    if (kind === 'support') {
+      // Equipment and the headline summary can find candidates, but they
+      // cannot prove that a support is absent from the chosen skill links.
+      return skills.length
+        ? skills.every((skill) => facets.exactSkillLinks.has(skill))
+        : facets.exactSkillLinks.size > 0;
+    }
     if (kind === 'main') return facets.hasGear || facets.main.size > 0;
     return facets.hasGear || facets.hasSkillLinks;
   });
 }
+function supportsForSkills(facets, skills) {
+  return skills.length ? new Set(skills.flatMap((id) => facets.links[id] || [])) : facets.support;
+}
 export function linkedSupports(facets, rules) {
-  const skills = rules.filter((r) => skillKinds.includes(r.kind) && !r.exclude);
-  return skills.length ? new Set(skills.flatMap((r) => facets.links[r.id] || [])) : facets.support;
+  return supportsForSkills(facets, selectedSkills(rules));
 }
 export function pickCounts(profiles, kind, rules = []) {
   const counts = new Map();
