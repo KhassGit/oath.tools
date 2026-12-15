@@ -131,3 +131,56 @@ test('missing history and overdue active history have distinct states', () => {
   assert.equal(marketArchiveState(snapshot, late, false), 'delayed');
   assert.equal(marketArchiveState(snapshot, late, true), 'available');
 });
+
+test('archive loader prefers complete copies only at the same exact observation', async (t) => {
+  const league = 'coverage-sc-trade';
+  const date = '2026-12-05T12:00:00.000Z';
+  const firstTime = '2026-12-05T12:00:00.000001Z';
+  const offsetTime = '2026-12-05T15:00:00.000001+03:00';
+  const laterTime = '2026-12-05T12:00:00.000002Z';
+  const oldDate = '2026-12-05T11:00:00.000Z';
+  const row = ['base', '', 'Normal', '', 'gold', 3, 2];
+  const point = (time, capped, rows) => ({ time, directQuotes: true, rows, capped });
+  const complete = point(firstTime, false, [row]);
+  const partial = point(offsetTime, true, []);
+  const unknown = point(offsetTime, undefined, []);
+  const later = point(laterTime, true, []);
+  const old = point(oldDate, false, [row]);
+  let phase = 0;
+  let now = Date.parse(date);
+  globalThis.window = { oath: { leagueState: () => ({ marketLeague: { id: league } }) } };
+  t.after(() => {
+    delete globalThis.window;
+  });
+  t.mock.method(Date, 'now', () => now);
+  const fetcher = t.mock.method(globalThis, 'fetch', async (url) => {
+    const daily = url.endsWith('/history.json');
+    const bodies = [
+      [{ old, complete, sameEndpointPartial: partial }, { partial }],
+      [{ unknown }, { partial }],
+      [{ later }, { complete }],
+      [{ partial }, { complete }],
+    ];
+    return { ok: true, json: async () => bodies[phase][daily ? 0 : 1] };
+  });
+  const next = async () => {
+    phase++;
+    now += 300000;
+    return loadHistory();
+  };
+
+  const a = await loadHistory();
+  assert.equal(a[date].sourceTime, firstTime, 'complete beats same-time capped copies');
+  assert.equal(a[date].capped, false);
+  assert.deepEqual(a[date].rows, [row]);
+  assert.ok(a[oldDate]);
+  const b = await next();
+  assert.deepEqual(b[date], a[date], 'equal-time unknown must not replace cached complete');
+  assert.equal(b[oldDate], undefined, 'fresh endpoint can remove old observations');
+  const c = await next();
+  assert.equal(c[date].sourceTime, laterTime, 'newer capped is not an older complete observation');
+  assert.equal(c[date].capped, true);
+  assert.deepEqual(c[date].rows, []);
+  assert.deepEqual(await next(), c, 'a one-microsecond stale refresh cannot erase the later point');
+  assert.equal(fetcher.mock.calls.length, 8, 'two requests per refresh, no additional reads');
+});

@@ -1,3 +1,5 @@
+import { compareMarketTimes, preferMarketObservation } from './marketSnapshot.mjs';
+
 const feeds = new Map();
 const root = 'https://raw.githubusercontent.com/KhassGit/oath.tools/market-history/';
 async function read(name) {
@@ -31,6 +33,12 @@ const newest = (records) =>
   Object.keys(records ?? {})
     .sort()
     .at(-1);
+function mergeSnapshots(target, source) {
+  for (const [key, point] of Object.entries(source ?? {})) {
+    if (preferMarketObservation(point, target[key])) target[key] = point;
+  }
+  return target;
+}
 export function marketArchiveState(last, now, archived) {
   if (!last || !Number.isFinite(Date.parse(last))) return 'unavailable';
   if (!archived && now - Date.parse(last) >= 2 * 3600000) return 'delayed';
@@ -50,7 +58,9 @@ function parseSnapshots(body) {
       if (Number.isFinite(row[5]) || Number.isFinite(row[6])) rows.push(row);
       else unusable.push(row);
     }
-    snapshots[date] = { ...day, sourceTime: day.time, time: date, rows, unusable };
+    const sourceTime = typeof day.time === 'string' ? day.time : date;
+    const point = { ...day, sourceTime, time: date, rows, unusable };
+    if (preferMarketObservation(point, snapshots[date])) snapshots[date] = point;
   }
   return snapshots;
 }
@@ -70,13 +80,19 @@ export function loadHistory() {
         const previous = entry.sources[index];
         if (result.status === 'rejected') return previous;
         const fresh = parseSnapshots(result.value);
-        const previousTime = newest(previous);
-        const freshTime = newest(fresh);
-        // A failed endpoint or a stale edge response must not erase the last good
-        // observations from that source. A valid newer empty quote still has a time.
-        return previousTime && (!freshTime || freshTime < previousTime) ? previous : fresh;
+        const previousTime = previous?.[newest(previous)]?.sourceTime;
+        const freshTime = fresh[newest(fresh)]?.sourceTime;
+        // A failed or regressing endpoint must not erase the last good data.
+        if (previousTime && (!freshTime || compareMarketTimes(freshTime, previousTime) < 0))
+          return previous;
+        // A successful refresh controls which keys stay. Keep better observations
+        // only at keys still present, not the entire older cache.
+        for (const [key, point] of Object.entries(fresh)) {
+          if (!preferMarketObservation(point, previous?.[key])) fresh[key] = previous[key];
+        }
+        return fresh;
       });
-      const snapshots = Object.assign({}, ...entry.sources);
+      const snapshots = entry.sources.reduce(mergeSnapshots, {});
       const failure = results.find((result) => result.status === 'rejected');
       if (failure && !Object.keys(snapshots).length) throw failure.reason;
       return snapshots;
