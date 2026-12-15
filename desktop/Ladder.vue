@@ -25,6 +25,7 @@ import { summarizeClasses, summarizeLadder } from './ladderSummary.mjs';
 import { classRank, compareClassRanks, publishedCharacterName } from './ladderIdentity.mjs';
 import LadderDamageMix from './LadderDamageMix.vue';
 import { ladderDamageMix } from './ladderDamageMix.mjs';
+import { ladderSavedDamage } from './ladderSavedDamage.mjs';
 import {
   liveBuildPath,
   mergeLatestLadderRow,
@@ -354,13 +355,11 @@ const beltPotions = computed(() => {
   );
 });
 const snapshotHelpDismissed = ref(false);
-const skillDamage = computed(() =>
-  Object.entries(build.value?.skill_damage || {})
-    .filter(([, v]) => Number.isFinite(v) && v > 0)
-    .sort((a, b) => b[1] - a[1]),
+const skillDamage = computed(() => ladderSavedDamage(build.value?.skill_damage));
+const damageShareFormat = computed(
+  () => new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 1 }),
 );
 const aspectLabel = (aspect) => aspect?.trim().replace(/^./, (c) => c.toUpperCase());
-const readable = (id) => id.replaceAll('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 const amount = (value) =>
   new Intl.NumberFormat(locale.value, { notation: 'compact', maximumFractionDigits: 2 }).format(
     value,
@@ -1125,7 +1124,7 @@ const detailSimContext = computed(() =>
 const simulatedSkills = computed(() =>
   build.value && !buildFallback.value && profileUpdated.value
     ? ladderDamageMix(hero.value, simContextState(hero.value, profileUpdated.value), [
-        ...skillDamage.value.map(([id]) => id),
+        ...skillDamage.value.map(({ id }) => id),
         hero.value?.sim_skill,
       ])
     : [],
@@ -2110,21 +2109,24 @@ function shortStamp(value) {
                   >
                     {{
                       t(
-                        'Значения урона по умениям из сохранённого игрового профиля. Это не симуляция Builder и не замер DPS по стражу.',
+                        'Доля от общего урона в сохранённом профиле. С каждым применением умения вес старых попаданий уменьшается. Это не замер DPS по стражу и не расчёт Builder.',
                       )
                     }}
                   </span>
                 </span>
               </h3>
-              <div v-for="[id, value] in skillDamage" :key="id" class="skill-row">
-                <i :style="icon('gem', id)" aria-hidden="true"></i><span>{{ readable(id) }}</span>
+              <div v-for="{ id, value, share } in skillDamage" :key="id" class="skill-row">
+                <i :style="icon('gem', id)" aria-hidden="true"></i><span>{{ label(id) }}</span>
                 <meter
                   min="0"
-                  :max="skillDamage[0][1]"
-                  :value="value"
-                  :aria-label="readable(id)"
+                  max="1"
+                  :value="share"
+                  :aria-label="label(id)"
+                  :aria-valuetext="damageShareFormat.format(share)"
                 ></meter>
-                <b :title="value.toLocaleString(locale)">{{ amount(value) }}</b>
+                <b :title="value.toLocaleString(locale)">
+                  {{ amount(value) }} · {{ damageShareFormat.format(share) }}
+                </b>
               </div>
             </section>
             <LadderDamageMix
