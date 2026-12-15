@@ -18,6 +18,7 @@ const scanUsageUrl = require('./personal/usage-endpoint.json').url;
 const { createLoginStartup, isLoginStartupUninstall } = require('./personal/loginStartup.cjs');
 const { supportedLanguages, resolveUiLanguage } = require('./personal/systemLanguage.cjs');
 const { lotPreviewBounds } = require('./personal/lotPreviewBounds.cjs');
+const { scannerRecovery } = require('./personal/scannerRecovery.cjs');
 const { hasBuildLink, shouldRunStartupUpdate } = require('./personal/startupLaunch.cjs');
 protocol.registerSchemesAsPrivileged([
   { scheme: gameArt.scheme, privileges: { standard: true, secure: true } },
@@ -819,13 +820,15 @@ else {
         return;
       }
       const deadline = Date.now() + 40000;
-      activeGameSearch = {
+      const searchWorker = worker;
+      const search = (activeGameSearch = {
         requestId: query.requestId,
         timer: setTimeout(() => finishNativeGameSearch(query.requestId, 'unavailable'), 40000),
-      };
+      });
       win.hide();
       setTimeout(() => {
-        if (!worker?.stdin.writable) {
+        if (app.isQuitting || activeGameSearch !== search) return;
+        if (worker !== searchWorker || !worker?.stdin.writable) {
           finishNativeGameSearch(query.requestId, 'unavailable');
           return;
         }
@@ -855,37 +858,24 @@ else {
         );
     });
     win.loadFile(path.join(__dirname, 'dist/index.html'));
-    worker = spawn(
-      path.join(process.resourcesPath, 'scanner', 'scanner.exe'),
-      replay ? ['--tooltip-file', replay.slice(15)] : [],
-      {
-        windowsHide: true,
-        stdio: ['pipe', 'pipe', 'ignore'],
-        env: {
-          ...process.env,
-          OATH_MARKET_LEAGUE: league.marketLeague?.trade ? league.marketLeague.id : 'offline',
-        },
-      },
-    );
     app.on('offer-sound', (volume) => {
       if (!win.isDestroyed()) win.webContents.send('offer-sound', volume);
     });
+    let hudWindowId;
+    function configureHud() {
+      if (hudWindowId !== undefined && worker?.stdin.writable)
+        worker.stdin.write(JSON.stringify({ type: 'hud-window', id: hudWindowId }) + '\n');
+    }
     app.on('hud-window', (id) => {
-      if (worker?.stdin.writable)
-        worker.stdin.write(JSON.stringify({ type: 'hud-window', id }) + '\n');
+      hudWindowId = id;
+      configureHud();
     });
-    captureKey();
     function failed(message) {
       send({ kind: 'status', message });
       if (!win.isDestroyed()) reveal(win);
     }
-    worker.on('error', (e) => failed('Не запустился модуль распознавания: ' + e.message));
-    worker.on('exit', () => {
-      if (!app.isQuitting) failed('Модуль распознавания остановился. Перезапусти оверлей.');
-    });
     let awaitingScan = false;
-    readline.createInterface({ input: worker.stdout }).on('line', (line) => {
-      if (app.isQuitting) return;
+    function scannerLine(line) {
       let data;
       try {
         data = JSON.parse(line);
@@ -976,7 +966,54 @@ else {
         win.show();
         win.focus();
       }
+    }
+    const startScanner = scannerRecovery({
+      spawn: () =>
+        spawn(
+          path.join(process.resourcesPath, 'scanner', 'scanner.exe'),
+          replay ? ['--tooltip-file', replay.slice(15)] : [],
+          {
+            windowsHide: true,
+            stdio: ['pipe', 'pipe', 'ignore'],
+            env: {
+              ...process.env,
+              OATH_MARKET_LEAGUE: league.marketLeague?.trade ? league.marketLeague.id : 'offline',
+            },
+          },
+        ),
+      connect(child, live) {
+        worker = child;
+        captureKey();
+        configureHud();
+        readline.createInterface({ input: child.stdout }).on('line', (line) => {
+          if (live()) scannerLine(line);
+        });
+      },
+      disconnect() {
+        worker = undefined;
+        if (awaitingScan) {
+          awaitingScan = false;
+          send({
+            kind: 'status',
+            message: 'Проверка прервалась. Модуль распознавания перезапускается.',
+          });
+        }
+        if (activeGameSearch) finishNativeGameSearch(activeGameSearch.requestId, 'unavailable');
+      },
+      failed: (error) =>
+        failed(
+          error
+            ? 'Не запустился модуль распознавания: ' + error.message
+            : 'Модуль распознавания снова остановился. Перезапусти оверлей.',
+        ),
+      stopping: () => app.isQuitting || win.isDestroyed(),
     });
+    if (testMode) {
+      // Keep package/replay runs deterministic: any child failure must remain visible.
+      startScanner(false);
+    } else {
+      startScanner();
+    }
     const handleLaunch = (args) => {
       const market = args
         .map((arg) =>
