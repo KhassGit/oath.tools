@@ -323,12 +323,24 @@ else {
     } catch {
       // Keep the default bindings when the saved settings cannot be read.
     }
+    function captureBindingProblem(key) {
+      if (typeof key !== 'string') return;
+      if (key.toLowerCase() === 'ctrl+c') return 'game-copy';
+      if (/(?:^|\+)F12$/i.test(key)) return 'windows-reserved';
+    }
+    function bindingSnapshot() {
+      const captureWarning = captureBindingProblem(bindings.capture);
+      return { ...bindings, captureWarning };
+    }
+    function activeCaptureKey() {
+      return testMode || captureBindingProblem(bindings.capture) ? '' : bindings.capture;
+    }
     function captureKey() {
       if (worker?.stdin.writable)
         worker.stdin.write(
           JSON.stringify({
             type: 'capture-key',
-            key: testMode ? '' : bindings.capture,
+            key: activeCaptureKey(),
             overlay: compactBounds ? 0 : win.getNativeWindowHandle().readUInt32LE(0),
             searchWindow: compactBounds ? 0 : win.getNativeWindowHandle().readUInt32LE(0),
           }) + '\n',
@@ -345,7 +357,7 @@ else {
       if (!bind(action, bindings[action])) bindings[action] = '';
     }
     ipcMain.handle('key-bindings', (_, change) => {
-      if (!change || testMode) return { ...bindings };
+      if (!change || testMode) return bindingSnapshot();
       const { action, key } = change;
       if (
         !Object.hasOwn(defaults, action) ||
@@ -355,6 +367,8 @@ else {
           !/^(?:(?:Ctrl|Alt|Shift)\+)+(?:[A-Z0-9]|F(?:[1-9]|1[0-9]|2[0-4]))$/.test(key))
       )
         return { error: true };
+      const reason = action === 'capture' && captureBindingProblem(key);
+      if (reason) return { error: true, reason };
       if (key && Object.entries(bindings).some(([a, k]) => a !== action && k === key))
         return { error: true };
       const old = active.get(action);
@@ -374,8 +388,8 @@ else {
       fs.writeFileSync(settingsPath + '.tmp', JSON.stringify(bindings));
       fs.renameSync(settingsPath + '.tmp', settingsPath);
       captureKey();
-      tray.setToolTip('oath.tools' + (bindings.capture ? ' · ' + bindings.capture : ''));
-      return { ...bindings };
+      tray.setToolTip('oath.tools' + (activeCaptureKey() ? ' · ' + activeCaptureKey() : ''));
+      return bindingSnapshot();
     });
     ipcMain.handle('copy-build-link', (_, id, source = league.id) => {
       if (typeof id !== 'string' || !/^[a-f0-9]{16}$/.test(id)) throw Error('Invalid character ID');
@@ -491,7 +505,7 @@ else {
     }
     let downloadedVersion = '';
     tray = new Tray(path.join(__dirname, 'dist/tray.png'));
-    tray.setToolTip('oath.tools' + (bindings.capture ? ' · ' + bindings.capture : ''));
+    tray.setToolTip('oath.tools' + (activeCaptureKey() ? ' · ' + activeCaptureKey() : ''));
     const trayLabels = {
       ru: ['Открыть прайсчек', 'Рынок', 'Ладдер', 'Скрыть окно', 'Выход'],
       en: ['Open price check', 'Market', 'Ladder', 'Hide window', 'Quit'],
