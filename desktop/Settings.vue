@@ -89,10 +89,17 @@ async function toggle() {
     historySync.value = await window.oath.historySyncStatus();
   }
 }
+function shortcutProblem(reason) {
+  if (reason === 'game-copy')
+    return t('Ctrl+C копирует предмет в игре. Выберите другое сочетание.');
+  if (reason === 'windows-reserved')
+    return t('Windows резервирует F12. Выберите другое сочетание.');
+  return t('Сочетание занято');
+}
 async function save(action, key, removeButton) {
   const result = await window.oath.bindings({ action, key });
   if (result.error) {
-    error.value = t('Сочетание занято');
+    error.value = shortcutProblem(result.reason);
     return;
   }
   if (removeButton && document.activeElement === removeButton) {
@@ -219,9 +226,9 @@ function record(e, action) {
           ×
         </button>
       </div>
-      <small v-if="error" role="alert">{{ error }}</small><button class="repo" @click="windowGit">
-        GitHub ↗
-      </button>
+      <small v-if="error || keys.captureWarning" role="alert">{{
+        error || shortcutProblem(keys.captureWarning)
+      }}</small><button class="repo" @click="windowGit">GitHub ↗</button>
       <button class="repo" @click="reportBug">{{ t('Сообщить об ошибке') }} ↗</button>
     </div>
   </div>
