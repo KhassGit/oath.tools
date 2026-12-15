@@ -1,0 +1,32 @@
+[
+  {
+    "id": "multiple_totems",
+    "name": "Multiple Totems",
+    "desc": "1 more Totem or Ballista at once while this skill places them, and each cast places 1 more. 20% shorter cooldown, 8% less damage. Totems and Ballistas of one skill share their damage: each past the first adds 50% of one's damage.|Одновременно на 1 тотем или баллисту больше от этого умения, и каждое применение ставит на 1 больше. Перезарядка на 20% короче, урон на 8% меньше. Тотемы и баллисты одного умения делят урон: каждый после первого добавляет 50% урона одного.|此技能可同时多放置 1 个图腾或弩炮，每次施放也多放置 1 个。冷却缩短 20%，伤害总降 8%。同一技能的图腾和弩炮共享伤害，首个之后每个额外贡献单个伤害的 50%。|이 스킬로 토템 또는 발리스타를 동시에 하나 더 유지하며, 한 번에 하나 더 설치합니다. 재사용 대기시간이 20% 짧아지고 피해가 8% 감폭됩니다. 같은 스킬의 토템과 발리스타는 피해를 공유해 첫 번째 이후 각각 하나의 피해의 50%를 더합니다."
+  },
+  {
+    "id": "maim",
+    "name": "Maim",
+    "desc": "Hits Maim for 4 s: the enemy moves 30% slower and takes 10% more Physical damage from hits by you, your minions and allies (not Bleed). 8% more Physical damage. Converted damage gains nothing. Damage Penetrates 20% Physical Damage Reduction.|Попадания накладывают Maim на 4 с: враг движется на 30% медленнее и получает на 10% больше физического урона от попаданий вас, ваших прислужников и союзников (не от кровотечения). На 8% больше физического урона. Конвертированный урон не усиливается. Урон пробивает 20% снижения физического урона.|命中施加 4 秒瘫痪：敌人移动速度降低 30%，受到来自你、召唤物和盟友的物理命中伤害提高 10%（不包括流血）。物理伤害总增 8%。转化伤害不受益。伤害穿透 20% 物理伤害减免。|적중하면 4초 동안 Maim을 적용합니다. 적의 이동 속도가 30% 느려지고 자신, 소환수, 아군의 물리 타격 피해를 10% 더 받습니다(출혈 제외). 물리 피해가 8% 증폭됩니다. 전환된 피해에는 적용되지 않습니다. 물리 피해 감소 20%를 관통합니다."
+  },
+  {
+    "id": "vicious_projectiles",
+    "name": "Barbed Shots",
+    "desc": "18% more Physical damage with projectiles and 100% increased Physical damage with projectile attacks, 10% less attack speed. Only the Physical part counts: converted damage gains nothing. Minions that shoot: half strength.|На 18% больше физического урона снарядами и на 100% увеличен физический урон атаками снарядами. На 10% меньше скорости атаки. Учитывается только физическая часть, конвертированный урон не усиливается. Для стреляющих прислужников эффект вдвое слабее.|投射物物理伤害总增 18%，投射物攻击物理伤害提高 100%，攻击速度总降 10%。只计算物理部分，转化伤害不受益。发射投射物的召唤物仅获得一半效果。|투사체 물리 피해 18% 증폭, 투사체 공격 물리 피해 100% 증가, 공격 속도 10% 감폭. 물리 부분만 적용되며 전환된 피해에는 적용되지 않습니다. 투사체를 발사하는 소환수에게는 절반 효과가 적용됩니다."
+  },
+  {
+    "id": "focused_volley",
+    "name": "Focused Volley",
+    "desc": "The linked bow skill fires 1 more arrow, and all its arrows fly in one line at your target. Each arrow after the first deals 35% of the one before it. 8% less damage.|Связанное умение лука выпускает на 1 стрелу больше. Все стрелы летят в линию к цели. Каждая стрела после первой наносит 35% урона предыдущей. На 8% меньше урона.|相连的弓技能多发射 1 支箭，所有箭沿同一条线飞向目标。首支之后每支箭造成前一支伤害的 35%。伤害总降 8%。|연결된 활 스킬이 화살을 하나 더 발사하며 모든 화살이 목표를 향해 한 줄로 날아갑니다. 첫 화살 이후 각 화살은 직전 화살 피해의 35%를 줍니다. 피해가 8% 감폭됩니다."
+  },
+  {
+    "id": "killer_instinct",
+    "name": "Killer Instinct",
+    "desc": "Minions from this skill gain +5% base critical strike chance, 100% increased critical strike chance and +30% Critical Strike Multiplier.|Прислужники этого умения получают +5% к базовому шансу критического удара, 100% увеличенный шанс критического удара и +30% к множителю критического удара.|此技能的召唤物获得 +5% 基础暴击率、100% 提高的暴击率和 +30% 暴击倍率。|이 스킬의 소환수는 기본 치명타 확률 +5%, 치명타 확률 100% 증가, 치명타 피해 배율 +30%를 얻습니다."
+  },
+  {
+    "id": "stormhound_pact",
+    "name": "Stormhound Pact",
+    "desc": "Critical strikes of the linked Lightning spell summon a Storm Wolf for 4 s (once a second, up to 2). Every 0.8 s it leaps at an enemy within 8 m for 110% of that hit as Lightning damage.|Криты связанного заклинания молнии призывают Storm Wolf на 4 с (раз в секунду, до 2 волков). Каждые 0,8 с он прыгает к врагу в радиусе 8 м, нанося 110% урона вызвавшего его попадания как урон молнией.|相连的闪电法术暴击会召唤 Storm Wolf 4 秒（每秒一次，最多 2 只）。它每 0.8 秒扑向 8 米内的敌人，造成触发命中伤害 110% 的闪电伤害。|연결된 번개 주문이 치명타를 적중시키면 Storm Wolf를 4초 동안 소환합니다(초당 한 번, 최대 두 마리). 0.8초마다 8m 이내 적에게 도약해 발동 타격의 110%를 번개 피해로 줍니다."
+  }
+]
