@@ -356,7 +356,74 @@ class MarketHistory(unittest.TestCase):
             NEW,
         )
 
+    def test_invalid_listing_id_uses_scheduled_cooldown_without_publishing(self):
+        started = dt.datetime.fromisoformat(NEW)
+        eligible = started + dt.timedelta(minutes=5)
+        for label, bad_id in (
+            ("missing", None),
+            ("null", None),
+            ("array", []),
+            ("object", {}),
+            ("blank", " "),
+            ("boolean", True),
+        ):
+            with self.subTest(id=label):
+                root = self.folder / label
+                state_file = root / history.STATE_FILE
+                self.fetch.side_effect = [index(OLD), page(OLD)]
+                self.assertEqual(
+                    history.collect_scheduled(
+                        root, LEAGUE, dt.datetime.fromisoformat(OLD)
+                    ),
+                    0,
+                )
+                saved = {
+                    p: p.read_bytes()
+                    for p in root.rglob("*")
+                    if p.is_file() and p != state_file
+                }
+                bad = page(key=bad_id)
+                if label == "missing":
+                    del bad["listings"][0]["id"]
+                self.fetch.reset_mock()
+                self.fetch.side_effect = [index(), bad]
+                self.assertEqual(
+                    history.collect_scheduled(root, LEAGUE, started),
+                    history.SOURCE_TEMP_FAILURE,
+                )
+                self.assertEqual(self.fetch.call_count, 2)
+                self.assertEqual(
+                    {
+                        p: p.read_bytes()
+                        for p in root.rglob("*")
+                        if p.is_file() and p != state_file
+                    },
+                    saved,
+                )
+                state = json.loads(state_file.read_bytes())
+                self.assertEqual(state["status"], "source-read-failed")
+                self.assertEqual(state["notBefore"], eligible.isoformat())
+                self.fetch.reset_mock()
+                self.assertEqual(
+                    history.collect_scheduled(
+                        root, LEAGUE, eligible - dt.timedelta(seconds=1)
+                    ),
+                    0,
+                )
+                self.fetch.assert_not_called()
+        self.sleep.assert_not_called()
+
     def test_later_page_retry_after_survives_an_earlier_page_timeout(self):
+        self.assert_later_page_retry_after_survives_earlier_failure(
+            TimeoutError("page 1")
+        )
+
+    def test_later_page_retry_after_survives_an_earlier_missing_listing_id(self):
+        bad = page()
+        del bad["listings"][0]["id"]
+        self.assert_later_page_retry_after_survives_earlier_failure(bad)
+
+    def assert_later_page_retry_after_survives_earlier_failure(self, failure):
         started = dt.datetime.fromisoformat(NEW)
         received = started + dt.timedelta(seconds=25)
         retry_at = received + dt.timedelta(seconds=1200)
@@ -389,7 +456,9 @@ class MarketHistory(unittest.TestCase):
                 )
             if path.endswith("/page-1.json"):
                 self.assertTrue(later_page_failed.wait(timeout=3))
-                raise TimeoutError("page 1")
+                if isinstance(failure, Exception):
+                    raise failure
+                return failure
             raise AssertionError(path)
 
         self.fetch.reset_mock()

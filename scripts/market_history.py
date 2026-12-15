@@ -160,7 +160,9 @@ def load_snapshot(
     with concurrent.futures.ThreadPoolExecutor(5) as pool:
         for page in pool.map(read_page, files):
             for row in page:
-                key = row["id"]
+                key = row.get("id") if isinstance(row, dict) else None
+                if type(key) is not int and not (isinstance(key, str) and key.strip()):
+                    raise SnapshotChanged("Missing or invalid market listing ID")
                 if key in listings:
                     raise SnapshotChanged("Duplicate listing in market snapshot")
                 listings[key] = row
