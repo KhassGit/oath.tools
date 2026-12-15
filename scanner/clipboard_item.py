@@ -506,6 +506,12 @@ def parse_item(
     )
 
 
+COPY_POLL_INTERVAL = 0.008
+COPY_MODIFIER_WAIT = 0.30
+COPY_TEXT_WAIT = 0.65
+INCOMPATIBLE_COPY_KEYS = (0x10, 0x12, 0x5B, 0x5C, 0x43)
+
+
 def fresh_text(user, binding, diagnostics=None, *, expected_hwnd):
     if diagnostics is None:
         diagnostics = {}
@@ -517,9 +523,18 @@ def fresh_text(user, binding, diagnostics=None, *, expected_hwnd):
     if not hwnd or hwnd != expected_hwnd:
         diagnostics["detail"] = "foreground-lost"
         return
-    if any(user.GetAsyncKeyState(k) & 0x8000 for k in (0x10, 0x12, 0x5B, 0x5C, 0x43)):
-        diagnostics["detail"] = "modifier-held"
-        return
+    modifier_deadline = time.monotonic() + COPY_MODIFIER_WAIT
+    # WM_HOTKEY arrives on keydown. Let Shift/Alt shortcuts release before
+    # sending Ctrl+C, without ever redirecting the copy to another window.
+    while any(user.GetAsyncKeyState(k) & 0x8000 for k in INCOMPATIBLE_COPY_KEYS):
+        if hwnd != user.GetForegroundWindow():
+            diagnostics["detail"] = "foreground-lost"
+            return
+        remaining = modifier_deadline - time.monotonic()
+        if remaining <= 0:
+            diagnostics["detail"] = "modifier-held"
+            return
+        time.sleep(min(COPY_POLL_INTERVAL, remaining))
     before = user.GetClipboardSequenceNumber()
     ctrl = bool(user.GetAsyncKeyState(0x11) & 0x8000)
     if hwnd != user.GetForegroundWindow():
@@ -547,7 +562,7 @@ def fresh_text(user, binding, diagnostics=None, *, expected_hwnd):
     kernel.GlobalSize.restype = ctypes.c_size_t
     pid = wintypes.DWORD()
     user.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
-    deadline = time.monotonic() + 0.25
+    deadline = time.monotonic() + COPY_TEXT_WAIT
     while time.monotonic() < deadline and hwnd == user.GetForegroundWindow():
         if user.GetClipboardSequenceNumber() != before and user.OpenClipboard(None):
             try:
@@ -560,19 +575,26 @@ def fresh_text(user, binding, diagnostics=None, *, expected_hwnd):
                     return
                 if not user.IsClipboardFormatAvailable(13):
                     diagnostics["detail"] = "clipboard-not-text"
-                    return
-                diagnostics["detail"] = "clipboard-unreadable"
-                handle = user.GetClipboardData(13)
-                size = kernel.GlobalSize(handle) if handle else 0
-                if 2 <= size <= 65536:
-                    addr = kernel.GlobalLock(handle)
-                    if addr:
-                        try:
-                            return ctypes.wstring_at(addr, size // 2).split("\0", 1)[0]
-                        finally:
-                            kernel.GlobalUnlock(handle)
+                else:
+                    diagnostics["detail"] = "clipboard-unreadable"
+                    handle = user.GetClipboardData(13)
+                    size = kernel.GlobalSize(handle) if handle else 0
+                    if 2 <= size <= 65536:
+                        addr = kernel.GlobalLock(handle)
+                        if addr:
+                            try:
+                                if hwnd != user.GetForegroundWindow():
+                                    diagnostics["detail"] = "foreground-lost"
+                                    return
+                                copied = ctypes.wstring_at(addr, size // 2).split(
+                                    "\0", 1
+                                )[0]
+                                if copied:
+                                    return copied
+                            finally:
+                                kernel.GlobalUnlock(handle)
             finally:
                 user.CloseClipboard()
-        time.sleep(0.008)
+        time.sleep(COPY_POLL_INTERVAL)
     if hwnd != user.GetForegroundWindow():
         diagnostics["detail"] = "foreground-lost"
