@@ -459,3 +459,19 @@ test('Ninth Bell preserves its Blood Regent route without stale effective odds',
   const bossRow = boss.rows.find((row) => row[0].includes(name));
   assert.match(bossRow[3], /Current chance not confirmed/);
 });
+
+test('Patch 114 links Raise Zombie in each language without changing its corpse wording', () => {
+  const skill = byId.get('summon_zombie');
+  assert.match(skill.desc, /gem level 20.*corpses/);
+  const note = patchNotes.find(({ id }) => id === 'patch-114');
+  const mention = note.sections
+    .flatMap(([, lines]) => lines)
+    .find((line) => line.startsWith('Raise Zombie'));
+  assert.equal(mention.split('|').length, 4);
+  for (const line of mention.split('|')) {
+    assert.equal(
+      patchTermSegments(line, database).filter(({ entry }) => entry?.id === skill.id).length,
+      1,
+    );
+  }
+});

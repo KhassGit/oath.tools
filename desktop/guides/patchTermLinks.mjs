@@ -67,6 +67,7 @@ export const patchTermTargets = [
   ['bestiary', 'bestiary-sunscar_colossus93', 'Sunscar Colossus'],
   ['gems', 'power_shot', 'Power Shot', 'Piercing Shot', '强力射击'],
   ['gems', 'split_shot', 'Split Shot', '分裂射击'],
+  ['gems', 'summon_zombie', 'Raise Zombie'],
   ['gems', 'arc', 'Chain Lightning', '连锁闪电'],
   ['gems', 'frost_nova', 'Frost Nova', '冰霜新星'],
   ['gems', 'fuse_arrow', 'Fuse Arrow'],

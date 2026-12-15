@@ -198,3 +198,32 @@ test('Patch 114 comparison is bundled without changing the prior archive', () =>
   assert.equal(patchArchiveForArticle({ ...note, hotfix: 1 }, bundled), null);
   assert.equal(oldFeed.totalChanges, 33);
 });
+
+test('Raise Zombie shows the exact nested 113 → 114 rows without changing the saved comparison', () => {
+  const skill = { ...listed, id: 'summon_zombie' };
+  const existing = archive(114, [{ ...row, before: 3.45, after: 13.8 }]);
+  const history = wikiCardPatchHistory(skill, [existing]);
+  const expected = [
+    ['Minion.Count', 1, 2],
+    ['Minion.DamageMult', 1.65, 2.6],
+    ['Minion.AttackEvery', 1, 0.85],
+  ];
+  assert.deepEqual(
+    history.map(({ from, to }) => [from.build, to.build]),
+    [[113, 114]],
+  );
+  assert.deepEqual(
+    history[0].changes.map(({ field, before, after }) => [field, before, after]),
+    expected,
+  );
+  assert.deepEqual(wikiCardPatchHistory(skill, []), history);
+  assert.equal(existing.changes.length, 1);
+  assert.deepEqual(wikiCardPatchHistory({ ...skill, group: 'support' }, []), []);
+  const future = archive(114, [{ ...history[0].changes[0], after: 3 }]);
+  const [merged] = wikiCardPatchHistory(skill, [future]);
+  assert.equal(merged.changes.length, 3);
+  assert.equal(merged.changes.find(({ field }) => field === 'Minion.Count').after, 3);
+  for (const change of history[0].changes) {
+    assert.equal(wikiPatchFieldLabel(change).split('|').filter(Boolean).length, 4);
+  }
+});

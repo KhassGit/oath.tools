@@ -1,3 +1,25 @@
+// Card-only supplement from the official b113 and b114 skills.json archives.
+// SHA-256 b113: ca97c7376516aa07719eb070e0249bcf2ffafec21357b5bef3c2d94ffed780de
+// SHA-256 b114: bb83c9b69cdeb887737570c51225a0ffb32e76e8903a233e40938ae65452ea37
+// Do not change the already published 113 → 114 comparison.
+const zombiePatch114 = {
+  from: { build: 113, hotfix: null },
+  to: { build: 114, hotfix: null },
+  truncated: false,
+  changes: [
+    ['Minion.Count', 1, 2],
+    ['Minion.DamageMult', 1.65, 2.6],
+    ['Minion.AttackEvery', 1, 0.85],
+  ].map(([field, before, after]) => ({
+    table: 'skills',
+    file: 'skills.json',
+    id: 'summon_zombie',
+    field,
+    before,
+    after,
+  })),
+};
+
 const fieldLabels = {
   Description: 'Description|Описание|描述|설명',
   Effectiveness: 'Weapon damage multiplier|Множитель урона оружия|武器伤害倍率|무기 피해 배율',
@@ -28,6 +50,12 @@ const fieldLabels = {
   Chains: 'Chains|Цепи|连锁次数|연쇄 횟수',
   Pierce: 'Pierce|Пронзание|穿透次数|관통 횟수',
   Projectiles: 'Projectiles|Снаряды|投射物数量|투사체 수',
+  'Minion.Count':
+    'Base summons per cast|Базовое число призывов за применение|每次施法的基础召唤数量|시전당 기본 소환 수',
+  'Minion.DamageMult':
+    'Minion damage coefficient|Коэффициент урона прислужника|召唤物伤害系数|소환수 피해 계수',
+  'Minion.AttackEvery':
+    'Minion attack interval|Интервал атак прислужника|召唤物攻击间隔|소환수 공격 간격',
   ConvertShare: 'Damage conversion share|Доля конверсии урона|伤害转换比例|피해 전환 비율',
 };
 
@@ -65,6 +93,26 @@ export function wikiCardPatchHistory(entry, snapshots) {
       (row) => row.table === target.table && row.id === target.id,
     );
     if (changes.length) matches.push({ ...snapshot, changes });
+  }
+  if (target.table === 'skills' && target.id === 'summon_zombie') {
+    const index = matches.findIndex(
+      ({ from, to }) =>
+        from.build === 113 && from.hotfix == null && to.build === 114 && to.hotfix == null,
+    );
+    if (index < 0) matches.push(zombiePatch114);
+    else {
+      const match = matches[index];
+      const fields = new Set(
+        match.changes.filter(({ file }) => file === 'skills.json').map(({ field }) => field),
+      );
+      matches[index] = {
+        ...match,
+        changes: [
+          ...match.changes,
+          ...zombiePatch114.changes.filter(({ field }) => !fields.has(field)),
+        ],
+      };
+    }
   }
   return matches.sort(
     (a, b) => b.to.build - a.to.build || (b.to.hotfix ?? -1) - (a.to.hotfix ?? -1),
