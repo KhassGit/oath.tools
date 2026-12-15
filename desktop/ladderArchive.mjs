@@ -16,18 +16,13 @@ const savedSeasons = [
   ['1', '2026-12-04', 'be1ba80824874e5aa6c6056d4eaab51c90d31e32', '09:58:00.419'],
 ];
 
-const am3End = '2026-12-31T13:00:00Z';
-const am3Fallbacks = {
-  'am3-sc-trade': {
-    day: '2026-12-14',
-    revision: 'e14f88a920105705a0710286c1209fffd1a05019',
-    time: '2026-12-14T08:18:00.428Z',
-  },
-  'am3-hc-trade': {
-    day: '2026-12-14',
-    revision: 'e14f88a920105705a0710286c1209fffd1a05019',
-    time: '2026-12-14T08:18:00.428Z',
-  },
+// The official leagues feed closed both AM3 trade leagues at this cutoff
+// when AM4 started. A cached planned end date must not delay the archive.
+const am3End = Date.parse('2026-12-15T15:17:34.173909Z');
+const am3Fallback = {
+  day: '2026-12-15',
+  revision: '213a2a4d53ea64ac544f2c635e71e9b24e7782ae',
+  time: '2026-12-15T05:43:00.455Z',
 };
 
 export function ladderLeagueChoices(options, now = Date.now()) {
@@ -46,16 +41,17 @@ export function ladderLeagueChoices(options, now = Date.now()) {
       }),
     ),
   );
-  for (const [id, latestArchive] of Object.entries(am3Fallbacks)) {
-    const knownEnd = Date.parse(options.find((league) => league.id === id)?.end);
-    if (now < Math.max(Date.parse(am3End), Number.isFinite(knownEnd) ? knownEnd : 0)) continue;
-    saved.set(id, {
-      id,
-      name: 'Alpha Online v3 · ' + (id.includes('-hc-') ? 'HC' : 'SC') + ' Trade',
-      archived: true,
-      rollingArchive: true,
-      latestArchive,
-    });
+  if (now >= am3End) {
+    for (const mode of ['sc', 'hc']) {
+      const id = 'am3-' + mode + '-trade';
+      saved.set(id, {
+        id,
+        name: 'Alpha Online v3 · ' + mode.toUpperCase() + ' Trade',
+        archived: true,
+        rollingArchive: true,
+        latestArchive: am3Fallback,
+      });
+    }
   }
   return [
     ...options.filter((league) => !league.private && !saved.has(league.id)),
