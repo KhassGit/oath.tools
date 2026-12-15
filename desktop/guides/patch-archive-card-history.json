@@ -4104,5 +4104,510 @@
     ],
     "totalChanges": 116,
     "truncated": false
+  },
+  {
+    "schema": "patch-data-v1",
+    "source": "official-game-archive",
+    "from": {
+      "build": 114,
+      "url": "https://api.playbrokenoath.com/v1/static/b114/game_data/",
+      "hotfix": null
+    },
+    "to": {
+      "build": 115,
+      "url": "https://api.playbrokenoath.com/v1/static/b115/game_data/",
+      "hotfix": null
+    },
+    "granularity": "archive-endpoints",
+    "changes": [
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "ember_bolt",
+        "field": "EffectivenessLate",
+        "before": 1.378,
+        "after": 4.7128,
+        "name": "Ember Bolt"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "frost_nova",
+        "field": "EffectivenessLate",
+        "before": 4.4865,
+        "after": 5.967,
+        "name": "Frost Nova"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "ground_slam",
+        "field": "EffectivenessLate",
+        "before": 50.0,
+        "after": 55.0,
+        "name": "Ground Slam"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "hallowed_slam",
+        "field": "EffectivenessLate",
+        "before": 34.0768,
+        "after": 36.9733,
+        "name": "Hallowed Slam"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "hammer_blow",
+        "field": "EffectivenessLate",
+        "before": 2.52,
+        "after": 5.0,
+        "name": "Hammer Blow"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "holy_slash",
+        "field": "EffectivenessLate",
+        "before": 9.0059,
+        "after": 12.74,
+        "name": "Holy Slash"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "judgement",
+        "field": "EffectivenessLate",
+        "before": 30.36,
+        "after": 45.54,
+        "name": "Judgement"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "judgement",
+        "field": "EffectivenessLateAt",
+        "before": 15,
+        "after": 20,
+        "name": "Judgement"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "ns103_ancestral_warrior",
+        "field": "EffectivenessLate",
+        "before": 16.25,
+        "after": 14.6,
+        "name": "Ancestral Warrior"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "orbiting_hammers",
+        "field": "EffectivenessLate",
+        "before": 32.2704,
+        "after": 56.4732,
+        "name": "Orbiting Hammers"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "pyre_of_faith",
+        "field": "SpellMin",
+        "before": 45.4606,
+        "after": 79.5561,
+        "name": "Pyre of Faith"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "pyre_of_faith",
+        "field": "SpellMax",
+        "before": 79.5563,
+        "after": 139.2235,
+        "name": "Pyre of Faith"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "quick_shot",
+        "field": "EffectivenessLate",
+        "before": 4.5,
+        "after": 8.0,
+        "name": "Quick Shot"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "shield_throw",
+        "field": "EffectivenessLate",
+        "before": 92.93,
+        "after": 153.3345,
+        "name": "Shield Throw"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "storm_whirl",
+        "field": "SpellMin",
+        "before": 25.8,
+        "after": 29.67,
+        "name": "Storm Whirl"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "storm_whirl",
+        "field": "SpellMax",
+        "before": 58.07,
+        "after": 66.78,
+        "name": "Storm Whirl"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "toll_of_dread",
+        "field": "Description",
+        "before": "Ring a toll: enemies in the area take Poison damage, 10% more per Dread on each of their Woes, then lose those Woes. Your Sentence on a foe it hits ends and gives its charge.",
+        "after": "Ring a toll: enemies in the area take Poison damage, 40% more per Dread on each of their Woes, then lose those Woes. Your Sentence on a foe it hits ends and gives its charge.",
+        "name": "Toll of Dread"
+      },
+      {
+        "table": "skills",
+        "file": "skills.json",
+        "id": "viper_fang",
+        "field": "EffectivenessLate",
+        "before": 2.592,
+        "after": 5.1,
+        "name": "Viper Fang"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "cast_when_hit",
+        "field": "Description",
+        "before": "Casts this spell, or a linked one, at the attacker each time the damage you take adds up to 10% of your maximum life. Once per 0.5 s, 50% of its mana cost; never spends your last 20% of mana. On a totem or Ballista, once per second at most.",
+        "after": "Casts this spell, or a linked one, at the attacker each time the damage you take adds up to 10% of your maximum life. Once per 0.5 s, 50% of its mana cost; never spends your last 20% of mana. On a totem or Ballista, once per second at most. A totem it places counts toward your totem limit.",
+        "name": "Cast when Hit"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "focused_volley",
+        "field": "Mods[Damage,More].Value",
+        "before": -15,
+        "after": -8,
+        "name": "Focused Volley"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "focused_volley",
+        "field": "Description",
+        "before": "The linked bow skill fires 1 more arrow, and all its arrows fly in one line at your target. Each arrow after the first deals 35% of the one before it. 15% less damage.",
+        "after": "The linked bow skill fires 1 more arrow, and all its arrows fly in one line at your target. Each arrow after the first deals 35% of the one before it. 8% less damage.",
+        "name": "Focused Volley"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "killer_instinct",
+        "field": "Mods[CritChance,Flat].Value",
+        "before": 2,
+        "after": 5,
+        "name": "Killer Instinct"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "killer_instinct",
+        "field": "Mods[CritMulti,Flat].Value",
+        "before": 7,
+        "after": 30,
+        "name": "Killer Instinct"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "killer_instinct",
+        "field": "Description",
+        "before": "Minions from this skill gain +2% base critical strike chance, 100% increased critical strike chance and +7% Critical Strike Multiplier.",
+        "after": "Minions from this skill gain +5% base critical strike chance, 100% increased critical strike chance and +30% Critical Strike Multiplier.",
+        "name": "Killer Instinct"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "maim",
+        "field": "Description",
+        "before": "Hits Maim for 4 s: the enemy moves 30% slower and takes 10% more Physical damage from hits by you, your minions and allies (not Bleed). 8% more Physical damage. Converted damage gains nothing.",
+        "after": "Hits Maim for 4 s: the enemy moves 30% slower and takes 10% more Physical damage from hits by you, your minions and allies (not Bleed). 8% more Physical damage. Converted damage gains nothing. Damage Penetrates 20% Physical Damage Reduction.",
+        "name": "Maim"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "multiple_totems",
+        "field": "Mods[Damage,More].Value",
+        "before": -10,
+        "after": -8,
+        "name": "Multiple Totems"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "multiple_totems",
+        "field": "Description",
+        "before": "1 more Totem or Ballista at once while this skill places them, and each cast places 1 more. 20% shorter cooldown, 10% less damage. Totems and Ballistas of one skill share their damage: each past the first adds 50% of one's damage.",
+        "after": "1 more Totem or Ballista at once while this skill places them, and each cast places 1 more. 20% shorter cooldown, 8% less damage. Totems and Ballistas of one skill share their damage: each past the first adds 50% of one's damage.",
+        "name": "Multiple Totems"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "oathkin",
+        "field": "Description",
+        "before": "Using the linked bow attack calls your Oathkin for 4 seconds: an archer of ember light at your back. It fires that skill at your target at 30% of your attack speed, at full damage, while you move or use other skills.",
+        "after": "Using the linked bow attack calls your Oathkin for 4 seconds: an archer of ember light at your back. It fires that skill at your target at 30% of your attack speed, at full damage, while you move or use other skills. Its shots fire once, without Repeat. It cannot link with Orbit.",
+        "name": "Oathkin"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "orbit",
+        "field": "Description",
+        "before": "Projectiles circle you for 1.5 s, then each flies at the nearest enemy. Spells gain +1 projectile. 40% less damage. One cast circles at a time, one more per +orbiting bonus. Recasting sends the oldest off. Repeat hits on one enemy from one cast deal 95% less damage (attacks 97% less). Not for Orbiting Hammers or Rime Orb.",
+        "after": "Projectiles circle you for 1.5 s, then each flies at the nearest enemy. Spells gain +1 projectile. 40% less damage. One cast circles at a time, one more per +orbiting bonus. Recasting sends the oldest off. Repeat hits on one enemy from one cast deal 95% less damage (attacks 97% less). Returning skills: a released orbit returns a share of its damage (10%) on the way home. Not for Orbiting Hammers or Rime Orb.",
+        "name": "Orbit"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "ruthless",
+        "field": "Description",
+        "before": "Every third blow is Ruthless: 60% more Physical damage on that hit (not on the Bleed or Poison it starts) and a heavy, bloody impact. Minions: every third blow of each minion.",
+        "after": "Every third Melee Attack is Ruthless: 60% more Physical damage on that hit (not on the Bleed or Poison it starts) and a heavy, bloody impact. Minions: every third attack of each minion.",
+        "name": "Ruthless"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "stormhound_pact",
+        "field": "Mods[Trigger,Trigger,Crit,Interval=0.8,Life=4,Lightning,Max=2,Pct=,Radius=,StormWolf].Tags.Pct",
+        "before": 24,
+        "after": 110,
+        "name": "Stormhound Pact"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "stormhound_pact",
+        "field": "Description",
+        "before": "Critical strikes of the linked Lightning spell summon a Storm Wolf for 4 s (once a second, up to 2). Every 0.8 s it leaps at an enemy within 8 m for 24% of that hit as Lightning damage.",
+        "after": "Critical strikes of the linked Lightning spell summon a Storm Wolf for 4 s (once a second, up to 2). Every 0.8 s it leaps at an enemy within 8 m for 110% of that hit as Lightning damage.",
+        "name": "Stormhound Pact"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "totem_support",
+        "field": "Description",
+        "before": "Casting places a totem (8 s) that casts the spell every 0.8 s, faster with cast speed. 35% less damage. Up to 4 spell totems, +1 per other totem skill out, plus your +maximum Totem lines. Only for Projectile, Chain, Nova and Skyfall spells, not Sparks, Orbiting Hammers, Living Orb or Rime Orb. Twofold Cast echoes deal 20% less damage; its Judgement strikes for 60% of your cast.",
+        "after": "Casting places a totem (8 s) that casts the spell every 0.8 s, faster with cast speed. 35% less damage. Up to 4 spell totems, +1 per other totem skill out, plus your +maximum Totem lines. Only for Projectile, Chain, Nova and Skyfall spells, not Sparks, Orbiting Hammers, Living Orb or Rime Orb. Twofold Cast echoes deal 20% less damage; its Judgement strikes for 60% of your cast. A totem a trigger places counts toward this limit and can push your others out.",
+        "name": "Spell Totem"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "vicious_projectiles",
+        "field": "Mods[Damage,More,Physical,Projectile].Value",
+        "before": 12,
+        "after": 18,
+        "name": "Barbed Shots"
+      },
+      {
+        "table": "supports",
+        "file": "supports.json",
+        "id": "vicious_projectiles",
+        "field": "Description",
+        "before": "12% more Physical damage with projectiles and 100% increased Physical damage with projectile attacks, 10% less attack speed. Only the Physical part counts: converted damage gains nothing. Minions that shoot: half strength.",
+        "after": "18% more Physical damage with projectiles and 100% increased Physical damage with projectile attacks, 10% less attack speed. Only the Physical part counts: converted damage gains nothing. Minions that shoot: half strength.",
+        "name": "Barbed Shots"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "hammer_of_judgement",
+        "field": "Mods[ArmourMore,Flat,Slam].Value",
+        "before": 0.375,
+        "after": 0.26,
+        "name": "Hammer of Judgement"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "hammer_of_judgement",
+        "field": "Text",
+        "before": "Every other Slam drops 3 Sky Swords where it lands, each for 55% of the Slam's hit. Slams deal 0.375% more damage per 1,000 Armour (adds with similar bonuses).",
+        "after": "Every other Slam drops 3 Sky Swords where it lands, each for 55% of the Slam's hit. Slams deal 0.26% more damage per 1,000 Armour (adds with similar bonuses).",
+        "name": "Hammer of Judgement"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "meta1_stillblade_k0",
+        "field": "Text",
+        "before": "+0.35% Critical Strike Multiplier per 10 Dexterity while wielding a Dagger, Claw or Fist Weapon.",
+        "after": "+0.35% Critical Strike Multiplier per 10 Dexterity while a Dagger, Claw or Fist Weapon is in your Main Hand.",
+        "name": "Still Blade"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "might_mage_str",
+        "field": "Mods[Str,Flat].Value",
+        "before": 30,
+        "after": 10,
+        "name": "Storm Lore"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "ng_t1_ks_energy_shield",
+        "field": "Mods[EnergyShieldMore,Flat].Value",
+        "before": 1.2,
+        "after": 0.96,
+        "name": "Ward of Wrath"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "ng_t1_ks_energy_shield",
+        "field": "Text",
+        "before": "1.2% more Damage per 1,000 maximum Energy Shield, with no limit (adds with similar bonuses).",
+        "after": "0.96% more Damage per 1,000 maximum Energy Shield, with no limit (adds with similar bonuses).",
+        "name": "Ward of Wrath"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "ng_t1_ks_evasion",
+        "field": "Mods[EvasionMore,Flat].Value",
+        "before": 0.45,
+        "after": 0.375,
+        "name": "Unseen Reprisal"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "ng_t1_ks_evasion",
+        "field": "Text",
+        "before": "0.45% more Damage per 1,000 Evasion, with no limit (adds with similar bonuses).",
+        "after": "0.375% more Damage per 1,000 Evasion, with no limit (adds with similar bonuses).",
+        "name": "Unseen Reprisal"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "ng_t1_ks_life",
+        "field": "Mods[LifeMore,Flat].Value",
+        "before": 1.0,
+        "after": 0.8,
+        "name": "Oathblood"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "ng_t1_ks_life",
+        "field": "Text",
+        "before": "1% more Damage per 1,000 maximum Life, with no limit (adds with similar bonuses).",
+        "after": "0.8% more Damage per 1,000 maximum Life, with no limit (adds with similar bonuses).",
+        "name": "Oathblood"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "oath_of_the_long_night",
+        "field": "Mods[CastSpeed,More].Value",
+        "before": -10,
+        "after": 0,
+        "name": "Oath of the Long Night"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "r140_ailkeep_pala",
+        "field": "Text",
+        "before": "Ignites from your Projectile and Brand crits keep 30% of the crit's extra damage.",
+        "after": "Ignites from your Projectile and Spark crits keep 30% of the crit's extra damage.",
+        "name": "Searing Verdict"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "r79_intstack_k0",
+        "field": "Mods[IntSpellMore,Flat].Value",
+        "before": 0.25,
+        "after": 0.35,
+        "name": "Boundless Mind"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "r79_intstack_k0",
+        "field": "Text",
+        "before": "0.25% more Spell damage per 10 Intelligence (adds with similar bonuses).",
+        "after": "0.35% more Spell damage per 10 Intelligence (adds with similar bonuses).",
+        "name": "Boundless Mind"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "r91_tankks_k0",
+        "field": "Mods[ArmourMore,Flat].Value",
+        "before": 0.5,
+        "after": 0.35,
+        "name": "Bastion's Reckoning"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "r91_tankks_k0",
+        "field": "Text",
+        "before": "0.5% more Damage per 1,000 Armour, with no limit (adds with similar bonuses).",
+        "after": "0.35% more Damage per 1,000 Armour, with no limit (adds with similar bonuses).",
+        "name": "Bastion's Reckoning"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "sanctified",
+        "field": "Text",
+        "before": "Gain 25% of Physical damage as extra Fire damage. 60% increased Damage with Holy Spells.",
+        "after": "Gain 25% of Physical damage as extra Fire damage. 60% increased and 50% more Damage with Holy Spells.",
+        "name": "Sanctified"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "siege_pact",
+        "field": "Mods[Damage,More,Totem].Value",
+        "before": 20,
+        "after": 16,
+        "name": "Siege Pact"
+      },
+      {
+        "table": "passives",
+        "file": "passive_tree.json",
+        "id": "siege_pact",
+        "field": "Text",
+        "before": "Ballistas and Totems deal 20% more damage.",
+        "after": "Ballistas and Totems deal 16% more damage.",
+        "name": "Siege Pact"
+      }
+    ],
+    "totalChanges": 54,
+    "truncated": false
   }
 ]
