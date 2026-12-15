@@ -151,7 +151,7 @@ test('bundled skill history keeps earlier and latest rows without a network feed
   ).map(parsePatchArchive);
   assert.deepEqual(
     bundled.map((doc) => doc.to.build),
-    [104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114],
+    [104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115],
   );
   const gatheringStorm = wikiCardPatchHistory(
     { category: 'gems', group: 'support', id: 'living_storm' },
@@ -197,6 +197,24 @@ test('Patch 114 comparison is bundled without changing the prior archive', () =>
   assert.equal(match.truncated, false);
   assert.equal(patchArchiveForArticle({ ...note, hotfix: 1 }, bundled), null);
   assert.equal(oldFeed.totalChanges, 33);
+});
+
+test('Patch 115 offline data records exact rows without treating its hotfix as known', () => {
+  const bundled = JSON.parse(
+    readFileSync(new URL('../guides/patch-archive-card-history.json', import.meta.url), 'utf8'),
+  ).map(parsePatchArchive);
+  const note = { patch: 115, hotfix: 0 };
+  const match = patchArchiveForArticle(note, bundled);
+  assert.deepEqual([match.from.build, match.to.build, match.totalChanges], [114, 115, 54]);
+  assert.equal(match.truncated, false);
+  assert.equal(patchArchiveForArticle({ ...note, hotfix: 1 }, bundled), null);
+  const viper = wikiCardPatchHistory({ ...listed, id: 'viper_fang' }, bundled)[0];
+  const row = viper.changes.find(({ field }) => field === 'EffectivenessLate');
+  assert.deepEqual([viper.to.build, row.before, row.after], [115, 2.592, 5.1]);
+  assert.equal(
+    match.changes.some((change) => change.id === 'unholy_void'),
+    false,
+  );
 });
 
 test('Raise Zombie shows the exact nested 113 → 114 rows without changing the saved comparison', () => {
