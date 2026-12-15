@@ -106,7 +106,8 @@ test('the immutable/archive-only row retains its own measurement, build and prov
   assert.equal(row.guardian_dps_median, 120);
   assert.equal(row.profile_archive, 'archived-checksum');
   assert.equal(row.savedGearFields, undefined);
-  assert.equal(simContextState(row), 'matches');
+  assert.equal(simContextState(row), 'unknown');
+  assert.equal(simContextState(row, shared.updated_at), 'matches');
   assert.equal(matchesPicks(buildFacets(row), [{ kind: 'unique', id: 'ring_unique' }]), true);
 });
 
@@ -124,4 +125,19 @@ test('Sim DPS provenance does not match distinct saved profiles within a millise
   assert.equal(simContextState(row, '2026-12-14T11:05:46.5698950+03:00'), 'matches');
   assert.equal(simContextState(row, 'unknown'), 'unknown');
   assert.equal(simContextState({ ...row, rupture_level: 199 }, recorded), 'different');
+});
+
+test('equal standings stamps cannot replace the profile the user actually opens', () => {
+  const selected = '2026-12-15T05:43:00.455000Z';
+  const earlier = '2026-12-14T08:18:00.428000Z';
+  const row = {
+    ...shared,
+    updated_at: selected,
+    sim_context: { ...shared.sim_context, profile_updated_at: selected },
+  };
+  assert.equal(simContextState(row), 'unknown');
+  assert.equal(simContextState(row, null), 'unknown');
+  assert.equal(simContextState(row, selected), 'matches');
+  assert.equal(simContextState(row, earlier), 'different');
+  assert.equal(simContextState({ ...row, rupture_level: row.rupture_level + 1 }), 'different');
 });

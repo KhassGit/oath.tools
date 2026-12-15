@@ -1119,7 +1119,9 @@ const detailSimTime = computed(() => {
   return Number.isFinite(Date.parse(value)) ? formatLadderSnapshotTime(value) : '';
 });
 const detailSimContext = computed(() =>
-  hero.value ? simContextLabel(hero.value, build.value ? profileUpdated.value : undefined) : '',
+  hero.value
+    ? simContextLabel(hero.value, build.value ? shownProfileUpdated.value : undefined)
+    : '',
 );
 const simulatedSkills = computed(() =>
   build.value && !buildFallback.value && profileUpdated.value
@@ -1681,7 +1683,9 @@ function shortStamp(value) {
           <div
             class="lad-profile-metric lad-profile-metric-sim"
             :title="
-              hero.sim_dps != null ? simNote(hero, build ? profileUpdated : undefined) : undefined
+              hero.sim_dps != null
+                ? simNote(hero, build ? shownProfileUpdated : undefined)
+                : undefined
             "
           >
             <span>{{ t('Расчётный DPS') }}</span>
