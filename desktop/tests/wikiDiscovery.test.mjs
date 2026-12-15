@@ -103,6 +103,20 @@ test('related links connect exact glossary, damage, gem and Atlas IDs, not match
   assert(!byId.get('ailment-bleed').keywordAliases?.includes('bleed stacks'));
 });
 
+test('Patch 115 rules are visible from the permanent Bleeding and Physical guides', () => {
+  const bleed = byId.get('ailment-bleed');
+  const physical = byId.get('damage-physical');
+  assert.match(bleed.paragraphs[2].split('|')[0], /separate stack, up to 25 on one enemy/);
+  assert.match(physical.paragraphs[1].split('|')[0], /each grant 10%.*Maim grants 20%.*not Bleed/);
+  for (const page of [bleed, physical]) {
+    assert.ok(page.related.includes('patch-115'));
+    assert.equal(page.paragraphs.at(-1).split('|').length, 4);
+  }
+  assert.ok(physical.related.includes('maim'));
+  assert.ok(findGuides(database, '', '', 'physical penetration').includes(physical));
+  assert.equal(byId.get('ailment-poison').paragraphs.length, 2);
+});
+
 test('Hotfix 102.1 links the four useful terms without linking incidental fixes', () => {
   const fixLines = patchNotes
     .find((note) => note.id === 'patch-102-hotfix-1')

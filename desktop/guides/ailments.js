@@ -26,6 +26,8 @@ const effects = [
     'Rend gives physical hits a 50% chance to cause Bleeding and grants 30% more Bleeding damage. With this support, slams and critical hits deal 50% of the next 4 seconds of Bleeding at once.|С поддержкой Rend физическое попадание вызывает кровотечение с шансом 50%, а кровотечение наносит на 30% больше урона. С этой поддержкой Slam и критическое попадание сразу наносят половину урона кровотечения за следующие 4 секунды.',
   ],
 ];
+const bleedStacking115 =
+  'Patch 115 notes: each hit that inflicts Bleeding adds a separate stack, up to 25 on one enemy. A Bleed tick is not another hit and does not add a stack.|По заметкам к патчу 115 каждое попадание, наложившее кровотечение, добавляет отдельный стак, до 25 на врага. Тик кровотечения не считается новым попаданием и не добавляет стак.|补丁 115 说明：每次施加流血的命中都独立添加一层，每个敌人最多 25 层。流血跳伤不是新的命中，不会添加层数。|패치 115 노트: 출혈을 부여하는 타격마다 별도 중첩이 생기며 적 하나에 최대 25회 쌓입니다. 출혈 틱은 새 타격이 아니어서 중첩을 추가하지 않습니다.';
 const dot = 'codex-dot';
 const damagingAilments = effects.map(([key, title, aliases, term, damage, example]) => ({
   id: 'ailment-' + key,
@@ -39,10 +41,12 @@ const damagingAilments = effects.map(([key, title, aliases, term, damage, exampl
   headings: [
     'Damage over time|Периодический урон',
     'Support gem interaction|Эффект камня поддержки',
+    ...(key === 'bleed' ? ['Stacking|Стаки|叠加|중첩'] : []),
   ],
   paragraphs: [
     'Ticks deal damage independently of hits. On-hit effects and leech require a hit.|Тики наносят урон отдельно от попаданий. Для срабатывания эффектов при попадании и похищения требуется попадание.',
     example,
+    ...(key === 'bleed' ? [bleedStacking115] : []),
   ],
   related: [dot, damage],
   damageTables: combatSourceTables(term, null, key),
