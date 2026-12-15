@@ -20,11 +20,12 @@ export function offerAbsence(quoteTime, capped) {
   return capped === true ? 'sample' : capped === false ? 'snapshot' : 'unknown';
 }
 
-export function offerAbsenceLabel(quoteTime, capped) {
+// Price aggregates do not prove that no matching listing exists.
+export function quoteAbsenceLabel(quoteTime, capped) {
   return {
     unavailable: 'Данные о предложениях недоступны',
-    sample: 'Нет предложений в выборке',
-    snapshot: 'Нет предложений в снимке',
-    unknown: 'Полнота списка предложений неизвестна',
+    sample: 'Нет цен в выборке',
+    snapshot: 'Нет цен в снимке',
+    unknown: 'Нет цен; полнота данных неизвестна',
   }[offerAbsence(quoteTime, capped)];
 }

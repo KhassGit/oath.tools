@@ -5,7 +5,7 @@ import { coinIcon, coinName, itemIcon } from './marketArt';
 import { locale, t } from './locale';
 import MarketSparkline from './MarketSparkline.vue';
 import { localTime } from './localTime.mjs';
-import { offerAbsenceLabel } from './marketCatalogMatch.mjs';
+import { quoteAbsenceLabel } from './marketCatalogMatch.mjs';
 const props = defineProps({
   row: { type: Array, default: undefined },
   name: { type: String, default: undefined },
@@ -67,7 +67,7 @@ const latest = computed(() =>
           <span v-if="!quote">{{ t('Данные о предложениях недоступны') }}</span>
           <span v-else-if="quote.median === null && quote.minimum === null">
             {{ coinName(row[4]) }} ·
-            {{ t(offerAbsenceLabel(Date.parse(quote.time), quote.capped)) }}
+            {{ t(quoteAbsenceLabel(Date.parse(quote.time), quote.capped)) }}
           </span>
         </div>
         <div class="period">

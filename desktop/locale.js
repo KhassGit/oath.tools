@@ -27,6 +27,9 @@ for (const line of `
 Данные о предложениях недоступны|Offer data unavailable|挂单数据不可用|매물 데이터 없음
 Нет предложений в выборке|No offers in sample|样本中没有挂单|표본에 매물 없음
 Нет предложений в снимке|No offers in snapshot|快照中没有挂单|스냅샷에 매물 없음
+Нет цен в снимке|No prices in snapshot|快照中没有价格|스냅샷에 가격 없음
+Нет цен в выборке|No prices in sample|样本中没有价格|표본에 가격 없음
+Нет цен; полнота данных неизвестна|No prices; coverage unknown|没有价格；数据覆盖范围未知|가격 없음; 데이터 범위 미확인
 Полнота списка предложений неизвестна|Offer coverage unknown|挂单覆盖范围未知|매물 집계 범위 미확인
 Лига|League|联赛|리그
 Разлом|Rupture|裂隙|균열

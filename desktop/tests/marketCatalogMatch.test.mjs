@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { exactNoOfferMatch, offerAbsence, offerAbsenceLabel } from '../marketCatalogMatch.mjs';
+import { readFileSync } from 'node:fs';
+import { exactNoOfferMatch, offerAbsence, quoteAbsenceLabel } from '../marketCatalogMatch.mjs';
 
 const boots = [
   'chain_boots_7',
@@ -37,9 +38,42 @@ test('unavailable, capped and complete quote sources describe different evidence
   assert.equal(offerAbsence(NaN, false), 'unavailable');
   assert.equal(offerAbsence(0, false), 'unavailable');
   assert.equal(offerAbsence(date, true), 'sample');
+  assert.equal(quoteAbsenceLabel(date, true), 'Нет цен в выборке');
   assert.equal(offerAbsence(date, false), 'snapshot');
+  assert.equal(quoteAbsenceLabel(date, false), 'Нет цен в снимке');
+  assert.equal(quoteAbsenceLabel(NaN, false), 'Данные о предложениях недоступны');
   for (const capped of [null, undefined, 'false', 0]) {
     assert.equal(offerAbsence(date, capped), 'unknown');
-    assert.equal(offerAbsenceLabel(date, capped), 'Полнота списка предложений неизвестна');
+    assert.equal(quoteAbsenceLabel(date, capped), 'Нет цен; полнота данных неизвестна');
+  }
+});
+
+test('AM3 Windwhisper has prices in other currencies without a Gloomsilver quote', () => {
+  // Public SC Trade observation at 12:11 UTC, commit 730a845 (trimmed to this unique).
+  const time = Date.parse('2026-12-15T12:11:00.572132+00:00');
+  const item = ['hunters_quiver', 'windwhisper', 'Unique', 'OffHand'];
+  const quoted = [
+    [...item, 'gold', 10000, 10000, 1, 1],
+    [...item, 'oathsteel', 3, 2, 4, 1],
+  ];
+  const placeholder = [...item, 'gloomsilver', null, null, 0];
+  assert.ok(quoted.every((row) => !exactNoOfferMatch(row, 'Windwhisper', 'Windwhisper')));
+  assert.equal(exactNoOfferMatch(placeholder, 'Windwhisper', 'Windwhisper'), true);
+  assert.equal(quoteAbsenceLabel(time, false), 'Нет цен в снимке');
+
+  const source = (file) => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+  // Both entry points show the quote bucket, not the Rivenstone display alias.
+  assert.match(source('Economy.vue'), /currency\.value === 'rivenstone' \? 'gloomsilver'/);
+  assert.match(source('Economy.vue'), /coinName\(r\[4\]\) \}\} · \{\{ t\(noQuoteText\)/);
+  assert.match(
+    source('MarketItemCard.vue'),
+    /coinName\(row\[4\]\) \}\} ·\s+\{\{ t\(quoteAbsenceLabel/,
+  );
+  for (const capped of [true, false, null]) {
+    const label = quoteAbsenceLabel(time, capped);
+    const line = source('locale.js')
+      .split('\n')
+      .find((entry) => entry.startsWith(label + '|'));
+    assert.equal(line?.split('|').filter(Boolean).length, 4);
   }
 });
