@@ -81,6 +81,85 @@ def fetch(build, filename):
 
 
 class OfficialBuildDeltaTest(unittest.TestCase):
+    def test_future_direct_summon_fields_keep_historical_export_and_ignore_other_fields(
+        self,
+    ):
+        def changed(build, filename):
+            data = fetch(build, filename)
+            if filename == "skills.json":
+                old = build % 2 == 0
+                minion = {
+                    "Count": 1 if old else 2,
+                    "DamageMult": 1.65 if old else 2.6,
+                    "AttackEvery": 1 if old else 0.85,
+                    "LevelDamage": 0.08 if old else 0.1,
+                    "Cap": 3 if old else 4,
+                    "SummonFx": "Old" if old else "New",
+                }
+                data["skills"].extend(
+                    [
+                        row(
+                            "zombie",
+                            "Zombie",
+                            Delivery="Summon",
+                            Tags=["Minion"],
+                            Minion=minion,
+                        ),
+                        row(
+                            "hybrid",
+                            "Hybrid",
+                            Delivery="Melee",
+                            Tags=["Minion"],
+                            Minion=minion,
+                        ),
+                        row(
+                            "rally",
+                            "Rally",
+                            Delivery="Summon",
+                            Tags=["Duration"],
+                            Minion=minion,
+                        ),
+                        row(
+                            "bad",
+                            "Bad",
+                            Delivery="Summon",
+                            Tags=["Minion"],
+                            Minion={
+                                "Count": "1" if old else 2,
+                                "DamageMult": 0 if old else 2,
+                                "AttackEvery": True if old else 1,
+                            },
+                        ),
+                    ]
+                )
+            return data
+
+        def rows(start, end):
+            return [
+                (r["id"], r["field"], r["before"], r["after"])
+                for r in comparison(start, end, fetch=changed)["changes"]
+                if r["field"].startswith("Minion.")
+            ]
+
+        self.assertEqual(
+            rows(113, 114),
+            [
+                (id, "Minion.LevelDamage", 0.1, 0.08)
+                for id in ("hybrid", "rally", "zombie")
+            ],
+        )
+        self.assertEqual(
+            rows(114, 115),
+            [
+                ("hybrid", "Minion.LevelDamage", 0.08, 0.1),
+                ("rally", "Minion.LevelDamage", 0.08, 0.1),
+                ("zombie", "Minion.LevelDamage", 0.08, 0.1),
+                ("zombie", "Minion.Count", 1, 2),
+                ("zombie", "Minion.DamageMult", 1.65, 2.6),
+                ("zombie", "Minion.AttackEvery", 1, 0.85),
+            ],
+        )
+
     def test_exact_endpoint_provenance_shapes_and_types(self):
         diff = comparison(102, 103, fetch=fetch)
         self.assertEqual(diff["schema"], "patch-data-v1")
