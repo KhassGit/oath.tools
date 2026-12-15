@@ -54,7 +54,7 @@ test('a finished league defaults to its immutable capture even when its calendar
 });
 
 test('AM3 trade archives appear at the verified cutoff without touching live or private leagues', () => {
-  const close = Date.parse('2026-12-31T13:00:00Z');
+  const close = Date.parse('2026-12-15T15:17:34.173909Z');
   const sc = { id: 'am3-sc-trade', name: 'Live', end: '2026-12-31T13:00:00Z' };
   const hc = { id: 'am3-hc-trade', name: 'Live HC', end: '2026-12-31T13:00:00Z' };
   const ssf = { id: 'am3-sc-ssf', name: 'Separate SSF' };
@@ -67,18 +67,23 @@ test('AM3 trade archives appear at the verified cutoff without touching live or 
     added.map((league) => league.id),
     [sc.id, hc.id],
   );
-  assert.ok(added.every((league) => league.latestArchive.day === '2026-12-14'));
+  assert.ok(added.every((league) => league.latestArchive.day === '2026-12-15'));
+  assert.ok(added.every((league) => league.latestArchive.time === '2026-12-15T05:43:00.455Z'));
+  assert.ok(
+    added.every(
+      (league) => league.latestArchive.revision === '213a2a4d53ea64ac544f2c635e71e9b24e7782ae',
+    ),
+  );
   assert.ok(added.every((league) => league.archived));
   assert.deepEqual(archived.slice(0, 2), [v4, ssf]);
   assert.equal(
     ladderLeagueChoices([sc, hc], close).filter((league) => league.id === sc.id).length,
     1,
   );
-  const extended = { ...sc, end: '2027-01-01T13:00:00Z' };
-  assert.equal(
-    ladderLeagueChoices([extended], close).find((league) => league.id === sc.id),
-    extended,
-  );
+  const stale = ladderLeagueChoices([v4, sc, hc], close);
+  assert.equal(stale[0], v4);
+  assert.ok(stale.find((league) => league.id === sc.id).rollingArchive);
+  assert.ok(stale.find((league) => league.id === hc.id).rollingArchive);
 });
 
 test('a newer same-day capture wins only when its exact league object has rankings', async () => {
@@ -86,8 +91,8 @@ test('a newer same-day capture wins only when its exact league object has rankin
     (item) => item.id === 'am3-sc-trade',
   );
   const fallback = league.latestArchive;
-  const newer = { ...fallback, revision: 'd'.repeat(40), time: '2026-12-14T11:00:00Z' };
-  const older = { ...fallback, revision: 'e'.repeat(40), time: '2026-12-14T07:00:00Z' };
+  const newer = { ...fallback, revision: 'd'.repeat(40), time: '2026-12-15T11:00:00Z' };
+  const older = { ...fallback, revision: 'e'.repeat(40), time: '2026-12-15T04:00:00Z' };
   const filled = { heroes: [{ hero: 'exact' }] };
   const opened = await readRollingLadderArchive(league, [newer, older], (selected, row) => {
     assert.equal(selected.id, league.id);
