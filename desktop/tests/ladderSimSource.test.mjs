@@ -37,7 +37,11 @@ test('a late standings update cannot silently present an older estimate as the c
     updated_at: '2026-12-05T11:00:00Z',
     sim_context: { profile_updated_at: '2026-12-05T11:00:00.000Z', rupture_level: 180 },
   };
-  assert.equal(simContextState(withSimSource(provenance, historical)), 'matches');
+  assert.equal(simContextState(withSimSource(provenance, historical)), 'unknown');
+  assert.equal(
+    simContextState(withSimSource(provenance, historical), historical.updated_at),
+    'matches',
+  );
   const current = withSimSource(provenance, historical, {
     main_skill: 'beta',
     rupture_level: 200,
