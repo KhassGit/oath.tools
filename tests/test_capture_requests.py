@@ -53,6 +53,24 @@ class PriceCheckRequests(unittest.TestCase):
         scan.assert_called_once()
         self.assertTrue(self.requests.request())
 
+    def test_expiry_notifies_once_and_never_completes_the_expired_token(self):
+        expired = Mock()
+        self.requests = CaptureRequests(
+            self.enqueue, now=lambda: self.now, on_expired=expired
+        )
+        old = self.prepare()
+        self.now += 1.01
+        scan = Mock()
+        self.requests.complete(old, scan)
+        self.requests.expire()
+        expired.assert_called_once_with(old)
+        scan.assert_not_called()
+        new = self.prepare()
+        self.requests.complete(old, scan)
+        self.requests.complete(new, scan)
+        scan.assert_called_once()
+        expired.assert_called_once_with(old)
+
     def test_scan_error_does_not_lock_the_hotkey(self):
         token = self.prepare()
         with self.assertRaises(RuntimeError):

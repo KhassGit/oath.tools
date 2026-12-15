@@ -264,6 +264,18 @@ const unreadModifierRows = computed(() =>
   ),
 );
 function receive(data) {
+  if (data.kind === 'capture-expired') {
+    scanFailure.value = null;
+    reportScan.value = null;
+    reportState.value = '';
+    diagnosticCopy.value = '';
+    evidence.value = null;
+    receiveSearchEvent({
+      kind: 'status',
+      message: 'Не удалось начать проверку предмета. Нажмите сочетание ещё раз.',
+    });
+    return;
+  }
   if (data.kind === 'market-refresh-state') {
     marketRefreshFailed.value = data.failed === true;
     return;

@@ -16,10 +16,11 @@ def wait_for_game_focus(focused, *, now=time.monotonic, sleep=time.sleep):
 
 
 class CaptureRequests:
-    def __init__(self, enqueue, now=time.monotonic, timeout=1.0):
+    def __init__(self, enqueue, now=time.monotonic, timeout=1.0, *, on_expired=None):
         self._enqueue = enqueue
         self._now = now
         self._timeout = timeout
+        self._on_expired = on_expired
         self._busy = threading.Lock()
         self._next_id = 0
         self._pending = None
@@ -48,8 +49,11 @@ class CaptureRequests:
     def expire(self):
         # Everything except request() runs on the scanner event-loop thread.
         if self._pending is not None and self._now() >= self._pending[1]:
+            token, _ = self._pending
             self._pending = None
             self._busy.release()
+            if self._on_expired is not None:
+                self._on_expired(token)
 
     def complete(self, token, scan):
         self.expire()

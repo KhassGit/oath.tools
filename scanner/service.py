@@ -1097,7 +1097,9 @@ def main():
     global market, market_origin, next_market_check
     ctypes.windll.shcore.SetProcessDpiAwareness(2)
     captures = CaptureRequests(
-        lambda: queue_in.put(("capture", None)), now=time.monotonic
+        lambda: queue_in.put(("capture", None)),
+        now=time.monotonic,
+        on_expired=lambda token: emit("capture-expired", id=token),
     )
     threading.Thread(
         target=p.hotkeys, args=(queue_in, stop, captures.request), daemon=True

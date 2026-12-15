@@ -19,6 +19,7 @@ const { createLoginStartup, isLoginStartupUninstall } = require('./personal/logi
 const { supportedLanguages, resolveUiLanguage } = require('./personal/systemLanguage.cjs');
 const { lotPreviewBounds } = require('./personal/lotPreviewBounds.cjs');
 const { scannerRecovery } = require('./personal/scannerRecovery.cjs');
+const { createCaptureHandoff } = require('./personal/captureHandoff.cjs');
 const { hasBuildLink, shouldRunStartupUpdate } = require('./personal/startupLaunch.cjs');
 protocol.registerSchemesAsPrivileged([
   { scheme: gameArt.scheme, privileges: { standard: true, secure: true } },
@@ -291,7 +292,16 @@ else {
       } else if (previewReady) preview.webContents.send('overlay-data', currentPreview);
     });
     for (const action of ['hide', 'blur', 'move', 'resize']) win.on(action, hidePreview);
+    const captureHandoff = createCaptureHandoff();
+    for (const event of ['show', 'minimize', 'restore', 'closed']) {
+      win.on(event, captureHandoff.cancel);
+    }
+    const hideOverlay = () => {
+      captureHandoff.cancel();
+      win.hide();
+    };
     const showOverlay = () => {
+      captureHandoff.cancel();
       reveal(win);
     };
     const fs = require('node:fs');
@@ -498,6 +508,7 @@ else {
       marketWindow.loadFile(path.join(__dirname, 'dist/index.html'), { query: { economy: '1' } });
     }
     function openSection(section, item, fromFavorites = false) {
+      captureHandoff.cancel();
       target = { kind: 'section', section, item, fromFavorites };
       if (marketWindow && !marketWindow.isDestroyed())
         marketWindow.webContents.send('overlay-data', target);
@@ -532,7 +543,7 @@ else {
           },
           { label: labels[1], click: () => openSection('market') },
           { label: labels[2], click: () => openSection('ladder') },
-          { label: labels[3], click: () => win.hide() },
+          { label: labels[3], click: () => hideOverlay() },
           { type: 'separator' },
           {
             label: downloadedVersion ? quitWithUpdate[language] || quitWithUpdate.en : labels[4],
@@ -599,7 +610,7 @@ else {
     }
     tray.on('click', () => openSection('home'));
     const hideSearch = () => {
-      if (!compactBounds && !app.isQuitting && !win.isDestroyed() && win.isVisible()) win.hide();
+      if (!compactBounds && !app.isQuitting && !win.isDestroyed() && win.isVisible()) hideOverlay();
     };
     // A native click in the game dismisses the compact price check.
     win.hookWindowMessage(0x8061, hideSearch);
@@ -702,14 +713,14 @@ else {
         searchWindow(action === 'wide-search');
       if (action === 'search-back' && _.sender === win.webContents) {
         searchWindow(false);
-        win.hide();
+        hideOverlay();
         if (marketWindow && !marketWindow.isDestroyed()) reveal(marketWindow);
         else openSection('home');
       }
       const target = BrowserWindow.fromWebContents(_.sender);
       if (target && (target === win || target === marketWindow)) {
         if (action === 'minimize-main') {
-          if (target === win && !compactBounds) win.hide();
+          if (target === win && !compactBounds) hideOverlay();
           else target.minimize();
         }
         if (action === 'fullscreen-main') {
@@ -731,8 +742,8 @@ else {
       if (action === 'game-patches')
         openSection('guides', { wiki: { mode: 'database', category: 'patchNotes' } });
       if (['ladder', 'guides', 'hud'].includes(action)) openSection(action);
-      if (action === 'hide') win.hide();
-      if (action === 'close') win.hide();
+      if (action === 'hide') hideOverlay();
+      if (action === 'close') hideOverlay();
     });
     ipcMain.on('open-destination', (event, route) => {
       if (
@@ -750,7 +761,7 @@ else {
               : route.section === 'guides' && route.wiki
                 ? { wiki: route.wiki }
                 : undefined;
-      win.hide();
+      hideOverlay();
       openSection(route.section, item, true);
     });
     ipcMain.on('market-item', (event, item) => {
@@ -839,7 +850,7 @@ else {
         requestId: query.requestId,
         timer: setTimeout(() => finishNativeGameSearch(query.requestId, 'unavailable'), 40000),
       });
-      win.hide();
+      hideOverlay();
       setTimeout(() => {
         if (app.isQuitting || activeGameSearch !== search) return;
         if (worker !== searchWorker || !worker?.stdin.writable) {
@@ -905,12 +916,22 @@ else {
         return;
       }
       if (data.kind === 'prepare-capture') {
-        if (win.isDestroyed() || !worker?.stdin.writable) return;
+        if (win.isDestroyed() || !worker?.stdin.writable || activeGameSearch) return;
         const wasVisible = win.isVisible() && !win.isMinimized();
+        captureHandoff.prepare(data.id, wasVisible);
         if (wasVisible) win.hide();
         worker.stdin.write(
           JSON.stringify({ type: 'capture-ready', id: data.id, waitForGame: wasVisible }) + '\n',
         );
+        return;
+      }
+      if (data.kind === 'capture-expired') {
+        const expired = captureHandoff.expire(data.id);
+        if (!expired || win.isDestroyed() || activeGameSearch) return;
+        latestScanFailure = null;
+        reportPayload = null;
+        send({ kind: 'capture-expired' });
+        if (expired.restore && !win.isVisible() && !win.isMinimized()) win.showInactive();
         return;
       }
       if (data.kind === 'market-lots' || data.kind === 'appraisal') {
@@ -926,6 +947,7 @@ else {
         return;
       }
       if (data.kind === 'scanning') {
+        captureHandoff.cancel();
         reportPayload = null;
         latestScanFailure = null;
         awaitingScan = true;
@@ -1005,6 +1027,7 @@ else {
       },
       disconnect() {
         worker = undefined;
+        captureHandoff.cancel();
         if (awaitingScan) {
           awaitingScan = false;
           send({
