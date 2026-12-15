@@ -38,7 +38,7 @@ for (const line of `
 Лучший расчётный DPS|Highest estimated DPS|最高预估 DPS|최고 추정 DPS
 Урон по умениям|Damage by skill|各技能伤害|스킬별 피해
 Данные профиля|profile snapshot|角色资料快照|프로필 스냅샷
-Значения урона по умениям из сохранённого игрового профиля. Это не симуляция Builder и не замер DPS по стражу.|Damage values per skill from the saved game profile. These are not Builder estimates or DPS measured against Guardians.|各技能的伤害数值来自已保存的游戏角色资料，不是构筑器的模拟值，也不是对守卫实测的 DPS。|저장된 게임 프로필의 스킬별 피해 수치입니다. 빌더의 추정치나 수호자 전투에서 측정한 DPS가 아닙니다.
+Доля от общего урона в сохранённом профиле. С каждым применением умения вес старых попаданий уменьшается. Это не замер DPS по стражу и не расчёт Builder.|Share of total damage in the saved profile. Each cast reduces the weight of older damage. This is not measured Guardian DPS or a Builder estimate.|占已保存角色资料中总伤害的比例。每次施放技能都会降低较早伤害的权重。这不是守卫实测 DPS，也不是构筑器的估算。|저장된 프로필의 전체 피해에서 차지하는 비율입니다. 스킬을 사용할 때마다 이전 피해의 가중치가 줄어듭니다. 수호자 실측 DPS나 빌더 추정치가 아닙니다.
 Снимок|Snapshot|快照|스냅샷
 Снимок другого билда или уровня разлома|Snapshot from a different build or Rupture level|不同构筑或裂隙等级的快照|다른 빌드 또는 균열 레벨의 스냅샷
 Версия билда для расчёта неизвестна|Build revision used for estimate is unknown|估算使用的构筑版本未知|추정에 사용된 빌드 버전 알 수 없음
