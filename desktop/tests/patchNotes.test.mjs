@@ -23,7 +23,7 @@ test('patch history sorts numerically by patch and hotfix, independent of input 
     ['103', '102.10', '102.2', '102', '99.12'],
   );
   assert.equal(fixtures[0].id, '102.2');
-  assert.equal(latestPatchNoteId, 'patch-114');
+  assert.equal(latestPatchNoteId, 'patch-115');
 });
 
 test('patch notes are separate, versioned and searchable offline', () => {
@@ -284,7 +284,7 @@ test('Patch 112 is searchable offline in all four locales and separate from the 
 
 test('Patch 113 remains searchable and its table comparison is separate', () => {
   const note = patchNoteFor({ category: 'patchNotes', id: 'patch-113' });
-  assert.equal(patchNotes[1], note);
+  assert.equal(note.patch, 113);
   assert.match(note.sourceLabel, /developer notes.*112 → 113.*separate/);
   assert.equal(note.fileComparison, undefined);
   for (const term of [
@@ -312,11 +312,38 @@ test('Patch 113 remains searchable and its table comparison is separate', () => 
 
 test('Patch 114 highlights ailment inheritance and delayed 113 entries in four locales', () => {
   const note = patchNoteFor({ category: 'patchNotes', id: 'patch-114' });
-  assert.equal(patchNotes[0], note);
+  assert.equal(note.patch, 114);
   assert.equal(note.hotfix, 0);
   assert.match(note.sourceLabel.split('|')[0], /table comparison is separate/);
   const lines = note.sections.flatMap(([, rows]) => rows);
   assert.ok(lines.every((line) => line.split('|').length === 4));
   assert.ok(lines.some((line) => /Poison, Bleeding and Ignite inherit/.test(line)));
   assert.ok(lines.some((line) => /Shield Throw buff.*take effect in 114/.test(line)));
+});
+
+test('Patch 115 is searchable offline with distinct declared mechanics and table history', () => {
+  const note = patchNoteFor({ category: 'patchNotes', id: 'patch-115' });
+  assert.equal(patchNotes[0], note);
+  assert.equal(note.hotfix, 0);
+  assert.match(translate(note.sourceLabel, 'en'), /114 → 115 table comparison is separate/);
+  const fields = [
+    note.title,
+    note.summary,
+    note.sourceLabel,
+    ...note.sections.flatMap(([title, rows]) => [title, ...rows]),
+  ];
+  for (const field of fields) {
+    assert.equal(field.split('|').filter((value) => value.trim()).length, 4);
+  }
+  for (const query of [
+    'Brutal Edge',
+    'Maim',
+    'Viper Fang',
+    'Toll of Dread',
+    'Tormented Oathbreak',
+  ]) {
+    assert.ok(findGuides(patchNotes, 'patchNotes', '', query).includes(note), query);
+  }
+  assert.match(translate(note.summary, 'ru'), /до 25 раз на врага/);
+  assert.match(translate(note.sections[0][1][0], 'en'), /Maim support penetrates 20%/);
 });

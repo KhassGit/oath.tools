@@ -10,6 +10,7 @@ import { patch111 } from './patch111.mjs';
 import { patch112 } from './patch112.mjs';
 import { patch113 } from './patch113.mjs';
 import { patch114 } from './patch114.mjs';
+import { patch115 } from './patch115.mjs';
 
 // Editorial summary of the in-game Guide (Broken Oath, UI/patch_notes_en.txt).
 // These are versioned historical notes, not a live game-version detector.
@@ -34,6 +35,13 @@ const release = (id, patch, hotfix, title, summary, sections, aliases = []) => (
 });
 
 export const patchNotes = [
+  {
+    ...release('patch-115', 115, 0, patch115.title, patch115.summary, patch115.sections, [
+      'Patch 115 notes',
+      'Патчноут 115',
+    ]),
+    sourceLabel: patch115.source,
+  },
   {
     ...release('patch-114', 114, 0, patch114.title, patch114.summary, patch114.sections, [
       'Patch 114 notes',
