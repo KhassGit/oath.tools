@@ -123,6 +123,7 @@ for (const line of `
 Нажми сочетание|Press shortcut|按下快捷键|단축키 입력
 Назначить|Assign|设置|지정
 Сочетание занято|Shortcut unavailable|快捷键不可用|사용할 수 없는 단축키
+Не удалось начать проверку предмета. Нажмите сочетание ещё раз.|Price Check did not start. Press the shortcut again.|未能开始估价。请再按一次快捷键。|가격 확인을 시작하지 못했습니다. 단축키를 다시 누르세요.
 Ctrl+C копирует предмет в игре. Выберите другое сочетание.|Ctrl+C copies the item in the game. Choose another shortcut.|Ctrl+C 用于在游戏中复制物品。请选择其他快捷键。|Ctrl+C는 게임에서 아이템을 복사합니다. 다른 단축키를 선택하세요.
 Windows резервирует F12. Выберите другое сочетание.|Windows reserves F12. Choose another shortcut.|Windows 保留了 F12。请选择其他快捷键。|F12는 Windows에서 예약한 키입니다. 다른 단축키를 선택하세요.
 Горячие клавиши|Shortcuts|快捷键|단축키
