@@ -3,6 +3,8 @@ import index from './gameIndex.json';
 import sockets from './socketItems.json';
 import passives from './passiveStatSources.json';
 import { passiveSourceKey } from './passiveWikiEntries.mjs';
+import { wikiSupportEntries } from './reviewedSupports.mjs';
+import { wikiStatus } from './wikiStatus.js';
 import { formatUniqueMod, hasDisplayableUniqueMod, uniqueItemTitle } from './formatUniqueMod.mjs';
 
 import {
@@ -124,7 +126,11 @@ export function combatSourceTables(term, type = null, stackMechanic = null) {
   );
   for (const [group, entries, title] of [
     ['active', index.gems, 'Skill gems|Камни умений'],
-    ['support', index.supports, 'Support gems|Камни поддержки'],
+    [
+      'support',
+      wikiSupportEntries(index.supports, wikiStatus.localGemCatalogBuild),
+      'Support gems|Камни поддержки',
+    ],
   ]) {
     table(
       title,
