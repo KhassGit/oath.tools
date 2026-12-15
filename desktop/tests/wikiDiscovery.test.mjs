@@ -268,6 +268,30 @@ test('Riven Lords show exact variant rows and a separate Primal pool roll', () =
   assert.ok(!table.rows.some((row) => row[2].includes('8%')));
 });
 
+test('Patch 114 and the permanent Riven Lord guide link both ways', () => {
+  const page = findGuides(database, 'bosses', 'rivenLords', 'Riven Lords')[0];
+  const note = patchNotes.find(({ id }) => id === 'patch-114');
+  const mentions = note.sections.flatMap(([, lines]) =>
+    lines.filter((line) => /Riven Lords?/.test(line)),
+  );
+  assert.equal(mentions.length, 2);
+  for (const mention of mentions) {
+    const locales = mention.split('|');
+    assert.equal(locales.length, 4);
+    for (const line of locales) {
+      assert.equal(
+        patchTermSegments(line, database).filter(({ entry }) => entry?.id === page.id).length,
+        1,
+      );
+    }
+  }
+  const callout = page.notes.find(([heading]) => heading.startsWith('Riven Lord fights'));
+  assert.equal(callout[0].split('|').length, 4);
+  assert.equal(callout[1].split('|').length, 4);
+  assert.match(callout[1].split('|')[0], /2 minutes.*90 seconds.*progress bar.*full clear/);
+  assert.ok(page.related.includes(note.id));
+});
+
 test('Rot is a contextual Herald burst keyword, not a global alias', () => {
   assert.equal(contextualKeywordId('rot', 'herald_of_rot'), 'codex-c30_herald_bursts');
   assert.equal(contextualKeywordId('rot', 'sentence_of_rot'), undefined);

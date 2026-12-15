@@ -841,7 +841,19 @@ if (Number.isFinite(bossRewards.lordPrimal)) {
       ' на бросок по пулу Primal. Это не шанс выпадения конкретного предмета. В таблице отдельно показаны подтверждённые шансы за подходящее убийство.',
   ];
 }
-rivenLordOverview.related = [...(rivenLordOverview.related || []), 'riven-atlas', GATE_BOSSES_ID];
+rivenLordOverview.notes = [
+  ...(rivenLordOverview.notes || []),
+  [
+    'Riven Lord fights · Patch 114|Бои с Владыками Ривен · патч 114|Riven Lord 战斗 · 补丁 114|Riven Lord 전투 · 패치 114',
+    'Riven Lords enrage after 2 minutes, up from 90 seconds. In Torment, the Riven Lord becomes available when the normal progress bar fills. A full clear is not required.|Владыки Ривен впадают в ярость через 2 минуты вместо 90 секунд. В Torment Владыка Ривен становится доступен при заполнении обычной шкалы прогресса. Полная зачистка не нужна.|Riven Lord 的狂暴时间从 90 秒延至 2 分钟。在 Torment 中，普通进度条填满后即可挑战 Riven Lord，无需全清。|Riven Lord는 90초 대신 2분 후 격노합니다. Torment에서는 일반 진행 막대가 차면 Riven Lord에게 도전할 수 있으며, 모든 몬스터를 처치할 필요는 없습니다.',
+  ],
+];
+rivenLordOverview.related = [
+  ...(rivenLordOverview.related || []),
+  'riven-atlas',
+  GATE_BOSSES_ID,
+  'patch-114',
+];
 
 const rewardConditions = {
   jackpot: ['jackpot', 'джекпот', '大奖', '잭팟'],

@@ -33,6 +33,7 @@ export const patchTermTargets = [
     '关门首领',
     '관문 보스',
   ],
+  ['bosses', 'codex-c30_hints_oath_goal168_Steps_0_Sub', 'Riven Lord', 'Riven Lords'],
   ['mechanics', 'riven-atlas', 'Riven Atlas', 'Атлас', 'Атласа', '裂隙地图集'],
   [
     'mechanics',
