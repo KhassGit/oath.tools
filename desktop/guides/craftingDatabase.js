@@ -100,6 +100,34 @@ export const database = [
             damageTables: combatSourceTables(/\bcrit(?:ical|ically|s)?\b/i),
           }
         : {}),
+      ...(e.id === 'codex-c30_faq_golems'
+        ? {
+            related: [...(e.related || []), 'summon_venom_golem'],
+            notes: e.notes.flatMap(([label, text]) => {
+              // Correct the imported legacy wording in the Wiki view, not the source file.
+              const summary = text
+                .replace(
+                  ' Venom: enemies take 7.5% more damage; your hits inside gain 20% Poison chance.',
+                  '',
+                )
+                .replace(
+                  ' Отрава: враги получают на 7,5% больше урона; ваши удары внутри получают 20% шанса Яда.',
+                  '',
+                );
+              if (summary === text) return [[label, text]];
+              return [
+                [
+                  'Venom Golem · skill description in build 114|Venom Golem · описание умения в билде 114|毒魔像 · 114 版本技能说明|맹독 골렘 · 빌드 114 스킬 설명',
+                  'Enemies near the golem take up to 2% more damage. Hits against them gain up to +20% Poison chance.|Враги рядом с големом получают до 2% больше урона. Попадания по ним получают до +20% к шансу наложить яд.|魔像附近的敌人承受的伤害最多总增 2%。对其命中时，中毒几率最多提高 20 个百分点。|골렘 주변 적은 받는 피해가 최대 2% 증폭됩니다. 이 적을 적중시키면 중독 확률이 최대 20%p 증가합니다.',
+                ],
+                [
+                  'In-game guide summary|Кратко из игрового справочника|游戏指南摘要|게임 가이드 요약',
+                  summary,
+                ],
+              ];
+            }),
+          }
+        : {}),
       ...(e.id === 'codex-increased-more'
         ? {
             notes: [

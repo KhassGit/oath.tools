@@ -436,6 +436,23 @@ test('offline Golems and Rending Slam show the reviewed 114 descriptions without
   assert.equal(wikiActiveEntries(existing, 115), existing);
 });
 
+test('Golem rings overview points to the Venom card and separates verified wording', () => {
+  const overview = byId.get('codex-c30_faq_golems');
+  assert.ok(overview.related.includes('summon_venom_golem'));
+  assert.ok(overview.related.includes('codex-c30_minion_limit'));
+  const [label, blessing] = overview.notes[0];
+  const [en, ru, zh, ko] = blessing.split('|');
+  assert.match(label, /build 114/);
+  assert.match(en, /up to 2% more damage.*up to \+20% Poison chance/);
+  assert.match(ru, /до 2% больше урона.*до \+20%/);
+  assert.match(zh, /2%.*20/);
+  assert.match(ko, /2%.*20%p/);
+  const summary = overview.notes[1][1];
+  assert.doesNotMatch(summary, /7[.,]5%/);
+  assert.match(summary, /12\.5%.*31%.*15%/);
+  assert.ok(findGuides(database, 'codex', '', 'Golem rings').some((row) => row.id === overview.id));
+});
+
 test('Deep Quench documents the Patch 114 exception for grown Riven values', () => {
   const quench = byId.get('forge_quench');
   assert.match(quench.outcome, /Patch 114, Riven-tier lines keep their grown values/);
