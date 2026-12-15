@@ -23,7 +23,7 @@ import UniqueFacts from './guides/UniqueFacts.vue';
 import { uniquePages } from './guides/craftingDatabase.js';
 import MarketDropInfo from './MarketDropInfo.vue';
 import MarketItemCard from './MarketItemCard.vue';
-import { exactNoOfferMatch, offerAbsenceLabel } from './marketCatalogMatch.mjs';
+import { exactNoOfferMatch, quoteAbsenceLabel } from './marketCatalogMatch.mjs';
 import { useListingAge } from './useListingAge.js';
 import RecentMarketOffers from './RecentMarketOffers.vue';
 import {
@@ -642,7 +642,7 @@ const slots = computed(() =>
   [...new Set(marketCandidates.value.map((r) => r[3]).filter(Boolean))].sort(),
 );
 const quoteTime = computed(() => Date.parse(quoteSnapshot.value?.time));
-const noOfferText = computed(() => offerAbsenceLabel(quoteTime.value, quoteSnapshot.value?.capped));
+const noQuoteText = computed(() => quoteAbsenceLabel(quoteTime.value, quoteSnapshot.value?.capped));
 const periodEnd = computed(() => (archived.value ? Date.parse(last.value) : refreshTime.value));
 function change(r) {
   if (dailyCharts.value)
@@ -1504,7 +1504,9 @@ onMounted(() => {
                 {{ change(r) == null ? '—' : (change(r) > 0 ? '+' : '') + fmt(change(r)) + '%' }}
               </td>
               <td>
-                <small v-if="exactNoOfferMatch(r, query, name(r))">{{ t(noOfferText) }}</small>
+                <small v-if="exactNoOfferMatch(r, query, name(r))">
+                  {{ coinName(r[4]) }} · {{ t(noQuoteText) }}
+                </small>
                 <template v-else>{{ r[7] }}</template>
               </td>
               <td>
