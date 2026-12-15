@@ -27,7 +27,7 @@ const discovery = {
       'стаки кровотечения',
       'макс стаки кровотечения',
     ],
-    links: ['rend'],
+    links: ['rend', 'patch-115'],
   },
   'ailment-poison': {
     search: ['poison stacks', 'poison stacking', 'стаки отравления', 'стаки яда'],
@@ -95,6 +95,14 @@ const discovery = {
   'codex-d1_collection_view': {
     search: ['The Collection', 'Collection tab', 'вкладка коллекции'],
     links: ['chase-reds'],
+  },
+  'damage-physical': {
+    search: [
+      'Physical penetration',
+      'physical damage reduction penetration',
+      'пробитие физического урона',
+    ],
+    links: ['maim', 'patch-115'],
   },
   'damage-chaos': {
     links: ['chaos'],

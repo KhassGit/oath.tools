@@ -164,6 +164,9 @@ export function combatSourceTables(term, type = null, stackMechanic = null) {
   );
   return tables;
 }
+const physicalPenetration115 =
+  'In the Patch 115 tables, Brutal Edge, Heavy Blows, Marrowcrack, Steady Iron and Weight of the Mountain each grant 10% Physical Damage Reduction penetration. Maim grants 20%; its separate debuff raises Physical hit damage taken, not Bleed damage. Penetration is not a flat damage multiplier.|По таблицам патча 115 Brutal Edge, Heavy Blows, Marrowcrack, Steady Iron и Weight of the Mountain дают по 10% пробития снижения физического урона. Maim даёт 20%; отдельный дебафф Maim усиливает получаемый физический урон от попаданий, а не кровотечение. Пробитие не равно прямому множителю урона.|补丁 115 数据表中，Brutal Edge、Heavy Blows、Marrowcrack、Steady Iron 和 Weight of the Mountain 各提供 10% 物理伤害减免穿透。Maim 提供 20%；它的另一项减益增加受到的物理命中伤害，不增加流血伤害。穿透不是固定伤害乘数。|패치 115 표에서 Brutal Edge, Heavy Blows, Marrowcrack, Steady Iron, Weight of the Mountain은 각각 물리 피해 감소 관통 10%를 줍니다. Maim은 20%를 주며, 별도 약화 효과는 받는 물리 타격 피해만 늘리고 출혈 피해는 늘리지 않습니다. 관통은 고정 피해 배율이 아닙니다.';
+
 export const damageTypes = types.map(([type, ru, status, description]) => {
   // The game also uses "fire" as a verb for shooting and triggering skills.
   const typeTerm = type === 'Fire' ? 'Fire(?!\\s+(?:\\d|a\\s+volley|at\\s+most))' : type;
@@ -179,8 +182,11 @@ export const damageTypes = types.map(([type, ru, status, description]) => {
     recipe: type + ' damage',
     keys: type + ' ' + ru + ' ' + status,
     imageSrc: './currency/oathshard.png',
-    headings: ['Mechanics and status effects|Механика и состояния'],
-    paragraphs: [description],
+    headings: [
+      'Mechanics and status effects|Механика и состояния',
+      ...(type === 'Physical' ? ['Penetration|Пробитие|穿透|관통'] : []),
+    ],
+    paragraphs: [description, ...(type === 'Physical' ? [physicalPenetration115] : [])],
     damageTables: combatSourceTables(term, type),
   };
 });
