@@ -39,7 +39,12 @@ export function mergeLatestLadderRow(provenance, shared, live) {
   const savedGearFields = ['worn', 'gear_keys'].filter(
     (field) => Array.isArray(enrichment?.[field]) && !Object.hasOwn(live, field),
   );
-  return savedGearFields.length ? { ...row, savedGearFields } : row;
+  const savedSkillLinks = Boolean(enrichment?.skill_links) && !Object.hasOwn(live, 'skill_links');
+  return {
+    ...row,
+    ...(savedGearFields.length ? { savedGearFields } : {}),
+    ...(savedSkillLinks ? { savedSkillLinks } : {}),
+  };
 }
 
 export function withSimSource(provenance, shared, live) {

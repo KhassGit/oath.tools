@@ -30,12 +30,14 @@ export function buildFacets(hero, supportId = unchangedId) {
       .filter(([id, ids]) => valid(id) && Array.isArray(ids))
       .map(([id]) => id),
   );
-  if (valid(hero.main_skill)) links[hero.main_skill] ??= hero.main_supports || [];
+  const headlineSkill = valid(hero.main_skill) ? hero.main_skill : null;
+  if (headlineSkill && !hero.savedSkillLinks) links[headlineSkill] ??= hero.main_supports || [];
   const supports = (ids) =>
     Array.isArray(ids) ? [...new Set(ids.filter(valid).map(supportId))] : [];
   for (const [skill, ids] of Object.entries(links)) links[skill] = supports(ids);
   const active = new Set(Object.keys(links).filter(valid));
   if (main) active.add(main);
+  if (headlineSkill) active.add(headlineSkill);
   const hasSkillLinks = Boolean(hero.skill_links);
   const hasKeys = Array.isArray(hero.keys);
   if (!hasGear && !active.size && !hasKeys) return null;
@@ -46,6 +48,8 @@ export function buildFacets(hero, supportId = unchangedId) {
     exactSkillLinks,
     hasKeys,
     links,
+    headlineSkill,
+    liveSupports: hero.savedSkillLinks ? supports(hero.main_supports) : [],
     skill: active,
     main: new Set(main ? [main] : []),
     other: new Set([...active].filter((id) => id !== main)),
@@ -61,9 +65,18 @@ export function buildFacets(hero, supportId = unchangedId) {
 }
 export function matchesPicks(facets, rules) {
   const skills = selectedSkills(rules);
-  const supports = supportsForSkills(facets, skills);
+  const [saved, live] = supportSources(facets, skills);
+  const included = rules
+    .filter(({ kind, exclude }) => kind === 'support' && !exclude)
+    .map(({ id }) => facets.supportId(id));
+  // A pair must be supported by one snapshot, never by a union across revisions.
+  const savedMatch = included.every((id) => saved.has(id));
+  if (!savedMatch && !included.every((id) => live.has(id))) return false;
   return rules.every(({ kind, id, exclude }) => {
-    const present = kind === 'support' ? supports.has(facets.supportId(id)) : facets[kind].has(id);
+    const present =
+      kind === 'support'
+        ? saved.has(facets.supportId(id)) || live.has(facets.supportId(id))
+        : facets[kind].has(id);
     if (!exclude) return present;
     if (present) return false;
     if (kind === 'item' || kind === 'unique') return facets.hasGear;
@@ -71,26 +84,34 @@ export function matchesPicks(facets, rules) {
     if (kind === 'support') {
       // Equipment and the headline summary can find candidates, but they
       // cannot prove that a support is absent from the chosen skill links.
-      return skills.length
-        ? skills.every((skill) => facets.exactSkillLinks.has(skill))
-        : facets.exactSkillLinks.size > 0;
+      return (
+        savedMatch &&
+        (skills.length
+          ? skills.every((skill) => facets.exactSkillLinks.has(skill))
+          : facets.exactSkillLinks.size > 0)
+      );
     }
     if (kind === 'main') return facets.hasGear || facets.main.size > 0;
     return facets.hasGear || facets.hasSkillLinks;
   });
 }
-function supportsForSkills(facets, skills) {
-  return skills.length ? new Set(skills.flatMap((id) => facets.links[id] || [])) : facets.support;
+function supportSources(facets, skills) {
+  const saved = skills.length
+    ? new Set(skills.flatMap((id) => facets.links[id] || []))
+    : facets.support;
+  const live = !skills.length || skills.includes(facets.headlineSkill) ? facets.liveSupports : [];
+  return [saved, new Set(live)];
 }
 export function linkedSupports(facets, rules) {
-  return supportsForSkills(facets, selectedSkills(rules));
+  const [saved, live] = supportSources(facets, selectedSkills(rules));
+  return new Set([...saved, ...live]);
 }
 export function pickCounts(profiles, kind, rules = []) {
   const counts = new Map();
   for (const facets of profiles)
     for (const id of kind === 'support' ? linkedSupports(facets, rules) : facets[kind])
       if (
-        !skillKinds.includes(kind) ||
+        (!skillKinds.includes(kind) && !(kind === 'support' && facets.liveSupports.length)) ||
         matchesPicks(facets, [...rules, { kind, id, exclude: false }])
       )
         counts.set(id, (counts.get(id) || 0) + 1);

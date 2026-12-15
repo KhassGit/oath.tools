@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mergeLatestLadderRow, simContextState, withSimSource } from '../ladderSimSource.mjs';
 import { summarizeLadder } from '../ladderSummary.mjs';
-import { buildFacets, matchesPicks } from '../pickRates.mjs';
+import { buildFacets, createSupportIdResolver, matchesPicks, pickCounts } from '../pickRates.mjs';
 
 const provenance = {
   script: { url: 'https://builder.lilshrimper.dev/app.js?v=725', sha256: 'a'.repeat(64) },
@@ -124,4 +124,44 @@ test('Sim DPS provenance does not match distinct saved profiles within a millise
   assert.equal(simContextState(row, '2026-12-14T11:05:46.5698950+03:00'), 'matches');
   assert.equal(simContextState(row, 'unknown'), 'unknown');
   assert.equal(simContextState({ ...row, rupture_level: 199 }, recorded), 'different');
+});
+
+test('Latest does not let saved links erase a live support or create a mixed-source pair', () => {
+  const skill = 'split_shot';
+  const recorded = { ...shared, main_skill: skill, skill_links: { [skill]: ['repeat'] } };
+  const live = {
+    ...standings,
+    has_build: true,
+    build: path,
+    main_skill: skill,
+    main_supports: ['Orbit', 'homeward'],
+  };
+  const resolve = createSupportIdResolver(['orbit', 'homeward', 'repeat']);
+  const facets = (row) => buildFacets(row, resolve);
+  const scope = { kind: 'skill', id: skill };
+  const orbit = { kind: 'support', id: 'orbit' };
+  const homeward = { kind: 'support', id: 'homeward' };
+  const repeat = { kind: 'support', id: 'repeat' };
+  const noOrbit = { ...orbit, exclude: true };
+  const latest = facets(mergeLatestLadderRow(provenance, recorded, live));
+  assert.equal(matchesPicks(latest, [scope, orbit]), true);
+  assert.equal(matchesPicks(latest, [scope, noOrbit]), false);
+  assert.equal(matchesPicks(latest, [noOrbit]), false);
+  assert.equal(matchesPicks(latest, [scope, orbit, homeward]), true);
+  assert.equal(matchesPicks(latest, [scope, orbit, repeat]), false);
+  assert.equal(matchesPicks(latest, [scope, repeat]), true);
+  assert.equal(
+    matchesPicks(latest, [scope, orbit, { kind: 'support', id: 'pierce', exclude: true }]),
+    false,
+  );
+  assert.deepEqual(pickCounts([latest], 'support', [scope, orbit]), [
+    ['homeward', 1],
+    ['orbit', 1],
+  ]);
+  const archive = facets(withSimSource(provenance, recorded));
+  assert.equal(matchesPicks(archive, [scope, orbit]), false);
+  assert.equal(matchesPicks(archive, [scope, noOrbit]), true);
+  const liveOnly = facets(mergeLatestLadderRow(provenance, undefined, live));
+  assert.equal(matchesPicks(liveOnly, [scope, orbit]), true);
+  assert.equal(matchesPicks(liveOnly, [scope, noOrbit]), false);
 });
