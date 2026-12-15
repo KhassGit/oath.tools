@@ -117,6 +117,17 @@ test('Patch 115 rules are visible from the permanent Bleeding and Physical guide
   assert.equal(byId.get('ailment-poison').paragraphs.length, 2);
 });
 
+test('combat support tables agree with the linked offline support cards', () => {
+  const table = byId.get('damage-physical').damageTables.find((group) => group.group === 'support');
+  for (const id of ['maim', 'vicious_projectiles']) {
+    const card = byId.get(id);
+    const rows = table.rows.filter((row) => table.targets.get(row) === id);
+    assert.deepEqual(rows, [[card.title, card.desc]], id);
+  }
+  assert.match(byId.get('maim').desc, /Penetrates 20% Physical Damage Reduction/);
+  assert.equal(byId.get('vicious_projectiles').title, 'Barbed Shots');
+});
+
 test('Hotfix 102.1 links the four useful terms without linking incidental fixes', () => {
   const fixLines = patchNotes
     .find((note) => note.id === 'patch-102-hotfix-1')
