@@ -29,7 +29,7 @@ Use **Settings → Shortcuts** to change the key. Use **Check for updates** in S
 - **Read recently missing listings.** Market and Price Check show when a listing was posted, when that time is known, separately from the first snapshot it was missing from. A missing listing is not a confirmed sale.
 - **Search inside the game.** [Send supported filters to the in-game market](docs/item-search.md#adding-a-modifier). Review anything the overlay couldn't transfer before submitting.
 
-Prices are **asking prices**, not completed sales. A capped snapshot is a sample, not the entire market. Market keeps the complete snapshot if a capped or unknown copy arrives for the same observation. [Price check guide](docs/item-search.md) · [Market and currencies](docs/market.md) · [Price check screenshot](docs/market-style-price-check.png)
+Prices are **asking prices**, not completed sales. An exact search can show no recorded prices in the selected quote currency even when the item has other listings. A capped snapshot is a sample, not the entire market. Market keeps the complete snapshot if a capped or unknown copy arrives for the same observation. [Price check guide](docs/item-search.md) · [Market and currencies](docs/market.md) · [Price check screenshot](docs/market-style-price-check.png)
 
 ## Farm HUD and Rift history
 
