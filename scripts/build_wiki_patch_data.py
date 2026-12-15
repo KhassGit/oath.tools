@@ -143,6 +143,29 @@ def field_diff(left, right, fields):
             yield field, a, b
 
 
+def minion_diff(left, right, from_build):
+    old, new = left.get("Minion"), right.get("Minion")
+    if not isinstance(old, dict) or not isinstance(new, dict):
+        return
+    yield from field_diff(old, new, ("LevelDamage",))
+    # Keep historical exports through 114 stable. Interpret the extra fields
+    # only for direct minion summons, not on-hit spawns or Grave Call.
+    if from_build < 114:
+        return
+    for skill in (left, right):
+        tags = skill.get("Tags")
+        if (
+            skill.get("Delivery") != "Summon"
+            or not isinstance(tags, list)
+            or "Minion" not in tags
+        ):
+            return
+    for field, a, b in field_diff(old, new, ("Count", "DamageMult", "AttackEvery")):
+        types = (int,) if field == "Count" else (int, float)
+        if all(type(value) in types and value > 0 for value in (a, b)):
+            yield field, a, b
+
+
 def trigger_parts(tags):
     identity, parameters = [], {}
     for tag in tags:
@@ -277,19 +300,15 @@ def comparison(from_build, to_build, *, fetch=read_archive, limit=MAX_CHANGES):
             a, b = left[key], right[key]
             if table == "skills":
                 add(table, key, b.get("Name"), field_diff(a, b, SKILL_FIELDS))
-                old_minion, new_minion = a.get("Minion"), b.get("Minion")
-                if isinstance(old_minion, dict) and isinstance(new_minion, dict):
-                    add(
-                        table,
-                        key,
-                        b.get("Name"),
-                        (
-                            (f"Minion.{field}", before, after)
-                            for field, before, after in field_diff(
-                                old_minion, new_minion, ("LevelDamage",)
-                            )
-                        ),
-                    )
+                add(
+                    table,
+                    key,
+                    b.get("Name"),
+                    (
+                        (f"Minion.{field}", before, after)
+                        for field, before, after in minion_diff(a, b, from_build)
+                    ),
+                )
             elif table == "late2":
                 # These parameters are mirrored in skills.json; use one source only.
                 names = new["skills"].get(key, {})
