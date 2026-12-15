@@ -1,8 +1,12 @@
 import reviewed from './reviewedSupports113.json';
+import reviewed115 from './reviewedSupports115.json';
 
 // Explanations from the supplied notes and exact comparison archives. Tags and gem
 // requirements cross-checked against the pinned 113 Builder import (77ece981).
 const updated = new Map(reviewed.map((entry) => [entry.id, entry]));
+const descriptions115 = new Map(reviewed115.map(({ id, name, desc }) => [id, { name, desc }]));
+const source115 =
+  'Patch 115 support reference|Справка по саппортам патча 115|补丁 115 辅助宝石参考|패치 115 보조 젬 참고';
 const bundledLabel =
   'Patch 113 support reference|Справка по саппортам патча 113|补丁 113 辅助宝石参考|패치 113 보조 젬 참고';
 
@@ -16,7 +20,7 @@ export function wikiSupportEntries(entries, installedBuild) {
   if (Number.isSafeInteger(installedBuild)) {
     const source = `Installed game · Build ${installedBuild}|Установленная игра · сборка ${installedBuild}|已安装游戏 · 版本 ${installedBuild}|설치된 게임 · 빌드 ${installedBuild}`;
     return entries.map((entry) =>
-      updated.has(entry.id) || entry.id === 'orbit'
+      updated.has(entry.id) || descriptions115.has(entry.id) || entry.id === 'orbit'
         ? { ...entry, supportSourceLabel: source }
         : entry,
     );
@@ -25,6 +29,9 @@ export function wikiSupportEntries(entries, installedBuild) {
   const seen = new Set(entries.map(({ id }) => id));
   return [
     ...entries.map((entry) => {
+      const reviewedDescription = descriptions115.get(entry.id);
+      if (reviewedDescription)
+        return { ...entry, ...reviewedDescription, supportSourceLabel: source115 };
       if (entry.id === 'orbit')
         return { ...entry, desc: orbitDescription114, supportSourceLabel: orbitSource114 };
       return updated.has(entry.id) ? offline(updated.get(entry.id)) : entry;
