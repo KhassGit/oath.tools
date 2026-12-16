@@ -1,0 +1,1 @@
+{"schema":"patch-data-v1","source":"official-game-archive","from":{"build":115,"url":"https://api.playbrokenoath.com/v1/static/b115/game_data/","hotfix":null},"to":{"build":116,"url":"https://api.playbrokenoath.com/v1/static/b116/game_data/","hotfix":null},"granularity":"archive-endpoints","changes":[],"totalChanges":0,"truncated":false}
