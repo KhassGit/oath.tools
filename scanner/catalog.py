@@ -136,7 +136,10 @@ def _steam_revision(folder):
         or common.parent.name.casefold() != "steamapps"
     ):
         return None
-    manifest = common.parent / "appmanifest_5452900.acf"
+    # Steam Playtest is a separate app even when both builds share a library.
+    playtest = install.name.casefold() == "broken oath playtest"
+    app_id = "5461470" if playtest else "5452900"
+    manifest = common.parent / f"appmanifest_{app_id}.acf"
     with manifest.open(encoding="utf-8-sig") as file:
         body = file.read(65537)
     if len(body) > 65536:
@@ -146,8 +149,10 @@ def _steam_revision(folder):
         return re.findall(r'^\s*"' + key + r'"\s+"([^"]+)"\s*$', body, re.MULTILINE)
 
     names, builds = values("installdir"), values("buildid")
+    ids = values("appid")
     if (
-        len(names) != 1
+        ((playtest or ids) and ids != [app_id])
+        or len(names) != 1
         or names[0].casefold() != install.name.casefold()
         or len(builds) != 1
         or not re.fullmatch(r"[1-9][0-9]{0,14}", builds[0])
