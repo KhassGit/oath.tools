@@ -18,7 +18,7 @@ export function passiveSourceTargets(entries) {
     index.get(key).set(entry.passiveNodeId, entry);
   }
   for (const entry of entries) {
-    if (entry.category !== 'passiveNodes') continue;
+    if (entry.category !== 'passiveNodes' || entry.passiveVersion?.rulesVersion === 2) continue;
     const variants = entry.passiveNodeIds.map((id) =>
       id === entry.passiveNodeId ? entry : { ...entry, passiveNodeId: id },
     );

@@ -156,7 +156,12 @@ async function readJsonBody(response, limit) {
 function selectPassiveIndex(index) {
   if (
     index?.schema !== 2 ||
-    (index.rules_version !== undefined && index.rules_version !== 1) ||
+    (index.rules_version !== undefined && ![1, 2].includes(index.rules_version)) ||
+    (index.rules_version === 2 &&
+      (index.build_pending !== false ||
+        !/^[a-f0-9]{16,64}$/.test(index.data_hash ?? '') ||
+        typeof index.patch !== 'string' ||
+        !/^\d{1,6}(?:\.\d{1,6}){0,3}$/.test(index.patch))) ||
     !Number.isSafeInteger(index.game_build) ||
     index.game_build < 1 ||
     index.build_pending === true ||
@@ -172,6 +177,7 @@ function selectPassiveIndex(index) {
     hotfix: index.hotfix,
     updated: index.game_data_updated_at,
     dataHash: typeof index.data_hash === 'string' ? index.data_hash : undefined,
+    ...(index.rules_version === 2 && { rulesVersion: 2, patch: index.patch }),
   };
 }
 
@@ -285,6 +291,86 @@ function projectPassiveLayout(tree) {
   });
 }
 
+// V2 modifiers contain new semantics. Official descriptions are the only source
+// here: never fabricate old Mode/Tags/Value tuples from the new representation.
+function validV2Modifier(m) {
+  if (!m || typeof m !== 'object' || Array.isArray(m) || 'Mode' in m || 'Value' in m) return false;
+  return (
+    (typeof m.Stat === 'string' &&
+      m.Stat.length &&
+      !/^hidden$/i.test(m.Stat) &&
+      Number.isFinite(m.V) &&
+      m.Rule === undefined) ||
+    (typeof m.Rule === 'string' &&
+      m.Rule.length &&
+      !/^hidden$/i.test(m.Rule) &&
+      m.Stat === undefined &&
+      m.V === undefined &&
+      (m.Args === undefined || (m.Args && typeof m.Args === 'object' && !Array.isArray(m.Args))))
+  );
+}
+
+// Cache only the minimal validated discriminator, not arbitrary modifier metadata.
+// The numeric field is used only to validate the envelope, never for a Wiki calculation.
+function publicV2Modifiers(mods) {
+  if (!Array.isArray(mods) || !mods.every(validV2Modifier))
+    throw Error('Invalid rules-v2 modifiers');
+  return mods.map((m) => (m.Stat === undefined ? { Rule: m.Rule } : { Stat: m.Stat, V: m.V }));
+}
+
+function projectPassiveRulesV2(tree) {
+  if (
+    !Number.isSafeInteger(tree?.version) ||
+    tree.version < 1 ||
+    !Array.isArray(tree.nodes) ||
+    !tree.nodes.length
+  )
+    throw Error('Missing rules-v2 tree');
+  const ids = new Set();
+  const nodes = [],
+    layout = [];
+  for (const n of tree.nodes) {
+    if (
+      !n ||
+      typeof n.Id !== 'string' ||
+      !/^[\w-]{1,120}$/.test(n.Id) ||
+      ids.has(n.Id) ||
+      !(kinds.has(n.Kind) || n.Kind === 'Start') ||
+      typeof n.Name !== 'string' ||
+      !n.Name.trim() ||
+      /^hidden$/i.test(n.Name.trim()) ||
+      /^hidden$/i.test(n.Id) ||
+      typeof n.Region !== 'string' ||
+      typeof n.Text !== 'string' ||
+      !Array.isArray(n.Mods) ||
+      !n.Mods.every(validV2Modifier) ||
+      (!n.Text.trim() && n.Mods.length) ||
+      !Number.isFinite(n.X) ||
+      !Number.isFinite(n.Y) ||
+      !Array.isArray(n.Links) ||
+      n.Links.some((id) => typeof id !== 'string' || !/^[\w-]{1,120}$/.test(id)) ||
+      new Set(n.Links).size !== n.Links.length
+    )
+      throw Error('Invalid rules-v2 node');
+    ids.add(n.Id);
+    layout.push([n.Id, n.X, n.Y, n.Links]);
+    if (n.Text.trim() && n.Kind !== 'Start')
+      nodes.push({
+        id: n.Id,
+        name: publicText(n.Name),
+        kind: n.Kind,
+        region: publicText(n.Region),
+        text: publicText(n.Text),
+      });
+  }
+  if (
+    !nodes.some((n) => n.kind === 'Keystone') ||
+    layout.some(([, , , links]) => links.some((id) => !ids.has(id)))
+  )
+    throw Error('Incomplete rules-v2 tree');
+  return { nodes, layout, layoutVersion: tree.version, passives: null };
+}
+
 function comparePassiveVersion(a, b) {
   return a.build - b.build || a.hotfix - b.hotfix || Date.parse(a.updated) - Date.parse(b.updated);
 }
@@ -304,19 +390,30 @@ function createPublicWikiPassives(cacheFile, fetcher = globalThis.fetch, now = D
           if ((await fs.stat(cacheFile)).size > maxTree) throw new Error('Wiki cache too large');
           const saved = JSON.parse(await fs.readFile(cacheFile, 'utf8'));
           if (
-            [1, 2, 3].includes(saved.schema) &&
+            [1, 2, 3, 4].includes(saved.schema) &&
             Number.isSafeInteger(saved.build) &&
             Number.isSafeInteger(saved.hotfix) &&
-            Number.isFinite(Date.parse(saved.updated))
+            Number.isFinite(Date.parse(saved.updated)) &&
+            (saved.schema !== 4 ||
+              (saved.rulesVersion === 2 &&
+                typeof saved.patch === 'string' &&
+                /^[a-f0-9]{16,64}$/.test(saved.dataHash ?? '')))
           )
             snapshot = {
               schema: saved.schema,
               build: saved.build,
               hotfix: saved.hotfix,
               updated: saved.updated,
-              passives: projectPublicPassives(saved.tree),
+              ...(saved.schema < 4 && { passives: projectPublicPassives(saved.tree) }),
               dataHash: saved.dataHash,
-              nodes: saved.schema >= 2 ? projectPassiveWikiNodes(saved.tree) : [],
+              ...(saved.schema < 4 && {
+                nodes: saved.schema >= 2 ? projectPassiveWikiNodes(saved.tree) : [],
+              }),
+              ...(saved.schema === 4 && {
+                ...projectPassiveRulesV2(saved.tree),
+                rulesVersion: 2,
+                patch: saved.patch,
+              }),
               ...(saved.schema === 3 && {
                 layout: projectPassiveLayout(saved.tree),
                 layoutVersion: saved.tree.version,
@@ -329,7 +426,8 @@ function createPublicWikiPassives(cacheFile, fetcher = globalThis.fetch, now = D
       }
       const show = (cached) => {
         if (!snapshot) return null;
-        const { build, hotfix, updated, passives, nodes, layout, layoutVersion } = snapshot;
+        const { build, hotfix, updated, passives, nodes, layout, layoutVersion, rulesVersion } =
+          snapshot;
         return {
           build,
           hotfix,
@@ -337,6 +435,7 @@ function createPublicWikiPassives(cacheFile, fetcher = globalThis.fetch, now = D
           passives,
           nodes,
           ...(layout?.length && { layout, layoutVersion }),
+          ...(rulesVersion === 2 && { rulesVersion }),
           cached,
         };
       };
@@ -351,7 +450,37 @@ function createPublicWikiPassives(cacheFile, fetcher = globalThis.fetch, now = D
         const first = await readIndex();
         const comparison = snapshot ? comparePassiveVersion(first, snapshot) : 1;
         if (comparison < 0) return (result = show(true));
-        if (comparison === 0 && snapshot.schema === 3 && snapshot.dataHash === first.dataHash)
+        const rulesV2 = first.rulesVersion === 2;
+        if (snapshot?.rulesVersion === 2 && !rulesV2) throw Error('Public Wiki rules regressed');
+        if (rulesV2) {
+          const version = await readJsonBody(
+            await fetcher('https://api.playbrokenoath.com/v1/version.json', {
+              signal,
+              redirect: 'error',
+              credentials: 'omit',
+            }),
+            128 * 1024,
+          );
+          if (
+            version.schema !== 2 ||
+            version.game_build !== first.build ||
+            version.patch !== first.patch ||
+            version.game_data?.game_build !== first.build ||
+            version.game_data?.patch !== first.patch
+          )
+            throw Error('Official feeds disagree');
+          if (
+            comparison === 0 &&
+            snapshot.schema === 4 &&
+            (snapshot.dataHash !== first.dataHash || snapshot.patch !== first.patch)
+          )
+            throw Error('Conflicting public rules-v2 revision');
+        }
+        if (
+          comparison === 0 &&
+          snapshot.schema === (rulesV2 ? 4 : 3) &&
+          snapshot.dataHash === first.dataHash
+        )
           return (result = show(false));
         const raw = await get('passive_tree.json', maxTree);
         // Keep the public article fields and the geometry from these exact same bytes.
@@ -367,31 +496,43 @@ function createPublicWikiPassives(cacheFile, fetcher = globalThis.fetch, now = D
             X: node.X,
             Y: node.Y,
             Links: node.Links,
-            Mods: node.Mods?.map((mod) => ({
-              Stat: mod.Stat,
-              Mode: mod.Mode,
-              Tags: mod.Tags,
-              Value: mod.Value,
-            })),
+            Mods: rulesV2
+              ? publicV2Modifiers(node.Mods)
+              : node.Mods?.map((mod) => ({
+                  Stat: mod.Stat,
+                  Mode: mod.Mode,
+                  Tags: mod.Tags,
+                  Value: mod.Value,
+                })),
           })),
         };
-        const passives = projectPublicPassives(tree);
-        const nodes = projectPassiveWikiNodes(tree);
-        const layout = projectPassiveLayout(tree);
+        const projected = rulesV2
+          ? projectPassiveRulesV2(tree)
+          : {
+              passives: projectPublicPassives(tree),
+              nodes: projectPassiveWikiNodes(tree),
+              layout: projectPassiveLayout(tree),
+              layoutVersion: tree.version,
+            };
         const confirmed = await readIndex();
-        if (comparePassiveVersion(confirmed, first) !== 0 || confirmed.dataHash !== first.dataHash)
+        if (
+          comparePassiveVersion(confirmed, first) !== 0 ||
+          confirmed.dataHash !== first.dataHash ||
+          confirmed.rulesVersion !== first.rulesVersion ||
+          confirmed.patch !== first.patch
+        )
           throw new Error('Public Wiki data changed during refresh');
         snapshot = {
-          schema: 3,
+          schema: rulesV2 ? 4 : 3,
           ...first,
           tree,
-          passives,
-          nodes,
-          layout,
-          layoutVersion: tree.version,
+          ...projected,
         };
         try {
-          await fs.writeFile(cacheFile + '.tmp', JSON.stringify({ schema: 3, ...first, tree }));
+          await fs.writeFile(
+            cacheFile + '.tmp',
+            JSON.stringify({ schema: rulesV2 ? 4 : 3, ...first, tree }),
+          );
           await fs.rename(cacheFile + '.tmp', cacheFile);
         } catch {
           /* A read-only profile can still run with live data. */

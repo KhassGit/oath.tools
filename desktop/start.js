@@ -25,6 +25,7 @@ import bundledPassives from './guides/passiveStatSourcesVersion.json';
 
 let passiveBuild = bundledPassives.build;
 wikiStatus.publicPassives = { ...bundledPassives, bundled: true };
+wikiStatus.groupedPassiveSourcesBuild = passiveBuild;
 
 function apply(data) {
   if (!data || !Number.isInteger(data.build) || data.build < 1) return;
@@ -93,6 +94,7 @@ function apply(data) {
     if (family !== 'uniques' || currentCatalog) items[family] = entries;
   if (data.build > passiveBuild && applyPassiveStatSources(passives, data.passiveStatSources)) {
     passiveBuild = data.build;
+    wikiStatus.groupedPassiveSourcesBuild = passiveBuild;
     wikiStatus.publicPassives = null;
   }
   for (const id of Object.keys(drops)) delete drops[id];
@@ -118,13 +120,15 @@ async function start() {
                 (slice.hotfix === bundledPassives.hotfix &&
                   Date.parse(slice.updated) >= Date.parse(bundledPassives.updated)))))
         ) {
-          const { nodes, build, hotfix, updated, layout } = slice;
+          const { nodes, build, hotfix, updated, layout, rulesVersion, cached } = slice;
           wikiStatus.publicPassiveNodes = {
             nodes,
             build,
             hotfix,
             updated,
             layout,
+            rulesVersion,
+            cached,
             publicSource: true,
           };
         }
@@ -132,8 +136,11 @@ async function start() {
           slice?.build >= passiveBuild &&
           (slice.build !== bundledPassives.build || slice.hotfix >= bundledPassives.hotfix) &&
           applyPassiveStatSources(passives, slice.passives)
-        )
+        ) {
+          passiveBuild = slice.build;
+          wikiStatus.groupedPassiveSourcesBuild = passiveBuild;
           wikiStatus.publicPassives = slice;
+        }
       },
       (source, error) => console.warn('Wiki ' + source + ' data unavailable', error),
     );

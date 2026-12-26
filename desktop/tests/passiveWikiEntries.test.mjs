@@ -43,3 +43,18 @@ test('same region and effect share a result; distinct branches and effects do no
   );
   assert.equal(findGuides(entries, 'gems', '', 'Cunning').length, 0);
 });
+
+test('rules-v2 official article is not a target for older grouped stat rows', async () => {
+  const { passiveSourceTargets } = await import('../guides/passiveWikiEntries.mjs');
+  const target = passiveSourceTargets([
+    {
+      category: 'passiveNodes',
+      title: 'Glass Cannon',
+      passiveRegion: 'Mage',
+      passiveNodeId: 'glass_cannon',
+      passiveNodeIds: ['glass_cannon'],
+      passiveVersion: { rulesVersion: 2, build: 125, hotfix: 2 },
+    },
+  ]);
+  assert.deepEqual(target(null, 'Glass Cannon', 'Mage'), []);
+});
