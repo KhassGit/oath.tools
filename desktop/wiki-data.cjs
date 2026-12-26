@@ -156,6 +156,7 @@ async function readJsonBody(response, limit) {
 function selectPassiveIndex(index) {
   if (
     index?.schema !== 2 ||
+    (index.rules_version !== undefined && index.rules_version !== 1) ||
     !Number.isSafeInteger(index.game_build) ||
     index.game_build < 1 ||
     index.build_pending === true ||

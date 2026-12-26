@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { confirmOfficialPatch, createOfficialPatchStatus } from '../guides/officialPatchClient.mjs';
 import { patchDataWithoutNotes } from '../guides/patchDataStatus.mjs';
 import { patchNotes } from '../guides/patchNotes.mjs';
@@ -26,6 +27,27 @@ test('requires a published index and matching official metadata and preserves th
   assert.equal(confirmOfficialPatch({ ...actual, data_hash: 'not-a-hash' }, version(actual)), null);
   assert.equal(confirmOfficialPatch(actual, version(index(103))), null);
   assert.equal(confirmOfficialPatch(actual, version(index(102))), null);
+});
+
+test('real Patch 125 metadata confirms status without interpreting its new rules', () => {
+  const fixture = JSON.parse(
+    readFileSync(new URL('../../tests/fixtures/official-metadata-125.json', import.meta.url)),
+  );
+  const { index, version } = fixture;
+  assert.deepEqual(confirmOfficialPatch(index, version), {
+    build: 125,
+    label: '125',
+    hotfix: 2,
+    updated: '2026-12-26T00:36:15.000Z',
+    hash: '4f2cb327971a10ed',
+  });
+  for (const bad of [{ game_build: 124 }, { patch: '124' }, { schema: '2' }, { schema: 3 }]) {
+    assert.equal(confirmOfficialPatch(index, { ...version, ...bad }), null);
+  }
+  assert.equal(
+    confirmOfficialPatch(index, { ...version, game_data: { game_build: 124, patch: '125' } }),
+    null,
+  );
 });
 
 test('open status independently advances then yields to the matching editorial article', async (t) => {

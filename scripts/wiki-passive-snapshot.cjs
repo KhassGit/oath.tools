@@ -44,6 +44,8 @@ function revision(index) {
   return { build, patch, hotfix, updated: new Date(updated).toISOString(), indexHash: index.data_hash };
 }
 
+class IncompatiblePassiveRulesError extends Error {}
+
 async function makeSnapshot(fetcher = fetch) {
   const signal = AbortSignal.timeout(15000);
   const get = async (path, limit = 128 * 1024) => json(
@@ -52,10 +54,15 @@ async function makeSnapshot(fetcher = fetch) {
   const index = await get('game-data/index.json');
   const source = revision(index);
   const version = await get('version.json');
-  if (version.schema !== 1 || version.game_data?.game_build !== source.build ||
-      version.game_data.patch !== source.patch)
+  if (![1, 2].includes(version?.schema) || version.game_data?.game_build !== source.build ||
+      version.game_data.patch !== source.patch ||
+      (version.schema === 2 && (version.game_build !== source.build || version.patch !== source.patch)))
     throw Error('Official feeds disagree on the current patch');
   if (compare(source, baseline) < 0) throw Error('Public revision predates bundled baseline');
+  if (index.rules_version === 2)
+    throw new IncompatiblePassiveRulesError('Official rules v2 are incompatible with the legacy passive projection; preserving the previous snapshot');
+  if (index.rules_version !== undefined && index.rules_version !== 1)
+    throw Error('Unsupported official passive rules version');
   const raw = await get('game-data/passive_tree.json', maxBytes);
   if (!Array.isArray(raw?.nodes)) throw Error('Missing public nodes');
   const isPublic = (text) => typeof text === 'string' && !/^hidden$/i.test(text.trim());
@@ -73,7 +80,9 @@ async function makeSnapshot(fetcher = fetch) {
     [stat, grouped[stat].sort((a, b) => order(JSON.stringify(a), JSON.stringify(b)))],
   ));
   const nodes = projectPassiveWikiNodes(tree).sort((a, b) => order(a.id, b.id));
-  if (JSON.stringify(revision(await get('game-data/index.json'))) !== JSON.stringify(source))
+  const last = await get('game-data/index.json');
+  if ((last.rules_version === undefined ? 1 : last.rules_version) !== (index.rules_version ?? 1) ||
+      JSON.stringify(revision(last)) !== JSON.stringify(source))
     throw Error('Public revision changed during export');
   const payload = encode({ schema: 1, source, passives, nodes });
   if (payload.length > maxBytes) throw Error('Projection exceeds size limit');
@@ -117,4 +126,4 @@ if (require.main === module) (async () => {
   process.exitCode = 1;
 });
 
-module.exports = { makeSnapshot, stage, sha256 };
+module.exports = { makeSnapshot, stage, sha256, IncompatiblePassiveRulesError };

@@ -56,8 +56,44 @@ def utc(value):
     return dt.astimezone(UTC)
 
 
+def supported_metadata(version, index):
+    # The version envelope changed in Patch 125; the game-data index stays v2.
+    return (
+        isinstance(version, dict)
+        and isinstance(index, dict)
+        and type(version.get("schema")) is int
+        and version["schema"] in (1, 2)
+        and type(index.get("schema")) is int
+        and index["schema"] == 2
+    )
+
+
+def matching_version(version, index):
+    build, patch = index["game_build"], index["patch"]
+    meta = version.get("game_data")
+    return (
+        isinstance(meta, dict)
+        and type(meta.get("game_build")) is int
+        and meta["game_build"] == build
+        and meta.get("patch") == patch
+        and (
+            version["schema"] == 1
+            or (
+                type(version.get("game_build")) is int
+                and version["game_build"] == build
+                and version.get("patch") == patch
+            )
+        )
+    )
+
+
+def legacy_rules(index):
+    rules = index.get("rules_version", 1)
+    return type(rules) is int and rules == 1
+
+
 def game_signal(version, index, baseline):
-    if version["schema"] != 1 or index["schema"] != 2:
+    if not supported_metadata(version, index):
         raise ValueError("Unsupported public metadata schema")
     build = integer(index["game_build"], "game-data build")
     patch = index["patch"]
@@ -65,9 +101,8 @@ def game_signal(version, index, baseline):
         r"[0-9]{1,6}(?:\.[0-9]{1,6}){0,3}", patch
     ):
         raise ValueError("Unrecognized patch label")
-    if (
-        version["game_data"]["game_build"] != build
-        or version["game_data"]["patch"] != patch
+    if not matching_version(version, index) or (
+        version["schema"] == 2 and index.get("build_pending") is not False
     ):
         raise ValueError(
             "The version and game-data feeds are not on the same patch yet"
@@ -85,9 +120,10 @@ def game_signal(version, index, baseline):
     if build == baseline["game_build"] and updated == last:
         return None
     stamp = updated.strftime("%Y%m%dT%H%M%SZ")
+    legacy = legacy_rules(index)
     return {
         "price_check_builds": [baseline["game_build"], build]
-        if build > baseline["game_build"]
+        if legacy and build > baseline["game_build"]
         else [],
         "title": f"Broken Oath data revision: build {build}, {stamp}",
         "body": (
@@ -99,6 +135,12 @@ def game_signal(version, index, baseline):
             "For Price Check, replay real clipboard exports and confirm exact-variant market matches. "
             "A same-build hotfix requires the previously recorded table hashes; do not use an older build as a substitute. "
             "This is not an official patch note or formula verification."
+            + (
+                "\n\nThe official rules format is not supported by the legacy projection. "
+                "No legacy Price Check archive audit is requested; verify the new format first."
+                if not legacy
+                else ""
+            )
         ),
     }
 

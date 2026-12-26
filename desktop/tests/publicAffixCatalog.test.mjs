@@ -113,6 +113,26 @@ test('current data refreshes on a settled new revision; a mismatched second inde
   assert.equal(cached.cached, true);
 });
 
+test('rules v2 does not feed the legacy affix decoder or replace its prior cache', async () => {
+  let revision = index(124);
+  const requested = [];
+  const loader = createPublicAffixCatalog({
+    storage: testStorage(),
+    fetcher: async (url) => {
+      requested.push(url);
+      if (url === indexUrl) return reply(revision);
+      return reply(url === ordinaryUrl ? table(life, t0) : table(t0));
+    },
+  });
+  assert.equal((await loader.refresh()).source.build, 124);
+  revision = { ...index(125), rules_version: 2 };
+  requested.length = 0;
+  const cached = await loader.refresh();
+  assert.equal(cached.source.build, 124);
+  assert.equal(cached.cached, true);
+  assert.deepEqual(requested, [indexUrl]);
+});
+
 test('present installed older build reads only its own archive; offline wrong build never reuses cached ranges', async () => {
   const seen = [];
   const storage = testStorage();
