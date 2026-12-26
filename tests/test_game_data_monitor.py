@@ -33,9 +33,9 @@ class PublicMonitorTest(unittest.TestCase):
 
     def test_real_v2_metadata_detects_patch_but_does_not_run_legacy_audit(self):
         fixture = json.loads(
-            (Path(__file__).with_name("fixtures") / "official-metadata-125.json").read_text(
-                encoding="utf-8"
-            )
+            (
+                Path(__file__).with_name("fixtures") / "official-metadata-125.json"
+            ).read_text(encoding="utf-8")
         )
         version, index = fixture["version"], fixture["index"]
         signal = game_signal(version, index, self.baseline)

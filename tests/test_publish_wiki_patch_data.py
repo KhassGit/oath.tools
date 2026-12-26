@@ -51,9 +51,9 @@ class WikiPatchPublicationTest(unittest.TestCase):
 
     def test_real_v2_rules_and_retired_late2_are_never_published_as_legacy(self):
         fixture = json.loads(
-            (Path(__file__).with_name("fixtures") / "official-metadata-125.json").read_text(
-                encoding="utf-8"
-            )
+            (
+                Path(__file__).with_name("fixtures") / "official-metadata-125.json"
+            ).read_text(encoding="utf-8")
         )
         version, index = fixture["version"], fixture["index"]
         with self.assertRaisesRegex(IncompatibleArchiveRules, "late2 is retired"):
@@ -86,7 +86,9 @@ class WikiPatchPublicationTest(unittest.TestCase):
                 ),
                 patch.object(publisher, "stage_history") as stage,
                 patch.object(
-                    sys, "argv", ["publish_wiki_patch_data.py", "--stage-history", str(staged)]
+                    sys,
+                    "argv",
+                    ["publish_wiki_patch_data.py", "--stage-history", str(staged)],
                 ),
                 contextlib.redirect_stdout(stdout),
                 contextlib.redirect_stderr(stderr),
