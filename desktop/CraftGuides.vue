@@ -978,7 +978,11 @@ function dismissNav(event) {
     </aside>
     <section ref="content" class="guide-content" tabindex="-1">
       <div
-        v-if="wikiStatus.publicPassives || !wikiStatus.verified"
+        v-if="
+          wikiStatus.publicPassives ||
+          !wikiStatus.verified ||
+          wikiStatus.publicPassiveNodes?.rulesVersion === 2
+        "
         class="wiki-data-status"
         role="status"
       >
@@ -1001,6 +1005,26 @@ function dismissNav(event) {
           <span v-else-if="wikiStatus.publicPassives.cached">
             {{ msg('Saved copy|Сохранённая копия|缓存副本|저장된 사본') }}
           </span>
+        </p>
+        <p v-if="wikiStatus.publicPassiveNodes?.rulesVersion === 2" class="wiki-data-meta">
+          <strong>{{ msg('Passive descriptions|Описания пассивок|天赋描述|패시브 설명') }}</strong>
+          <span
+            >{{ msg('Patch|Патч|版本|패치') }} {{ wikiStatus.publicPassiveNodes.build }} ·
+            {{ msg('Hotfix|Хотфикс|热修复|핫픽스') }}
+            {{ wikiStatus.publicPassiveNodes.hotfix }}</span
+          >
+          <span>{{
+            msg(
+              'Official text. Grouped stat tables not verified against rules v2.|Официальный текст. Сводные таблицы не проверены по правилам v2.|官方文本；属性表未按规则 v2 验证。|공식 설명; 능력치 표는 규칙 v2 검증을 거치지 않았습니다.',
+            )
+          }}</span>
+          <span
+            >{{ msg('Grouped stat build|Билд сводных характеристик|属性表版本|능력치 표 빌드') }}
+            {{ wikiStatus.groupedPassiveSourcesBuild }}</span
+          >
+          <span v-if="wikiStatus.publicPassiveNodes.cached">{{
+            msg('Saved copy|Сохранённая копия|缓存副本|저장된 사본')
+          }}</span>
         </p>
         <span
           v-if="!wikiStatus.verified"

@@ -163,3 +163,134 @@ test('one accepted revision supplies the article and its map online and from the
   );
   assert.deepEqual(offline.nodes, live.nodes);
 });
+
+test('rules v2 packaged IPC publishes official text/layout only, preserves cache under adversaries', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'public-wiki-v2-'));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'wiki-public-passives-v1.json');
+  const old = {
+    ...index(124, 0),
+    data_hash: 'old',
+  };
+  const offered = {
+    ...index(125, 2),
+    patch: '125',
+    rules_version: 2,
+    build_pending: false,
+    data_hash: '4f2cb327971a10ed',
+  };
+  const version = {
+    schema: 2,
+    game_build: 125,
+    patch: '125',
+    game_data: { game_build: 125, patch: '125' },
+  };
+  const data = {
+    Version: 28,
+    nodes: [
+      {
+        Id: 'glass_cannon',
+        Name: 'Glass Cannon',
+        Region: 'Mage',
+        Kind: 'Keystone',
+        X: 0,
+        Y: 0,
+        Links: ['attribute'],
+        Text: '8% more Damage | You take 4% more Damage | 3% reduced Attack and Cast Speed',
+        Mods: [
+          { Stat: 'damage_more', V: 8 },
+          { Stat: 'damage_taken', V: -4 },
+        ],
+      },
+      {
+        Id: 'attribute',
+        Name: 'Sharp Mind',
+        Kind: 'Attribute',
+        Region: 'Mage',
+        X: 1,
+        Y: 2,
+        Links: ['glass_cannon'],
+        Text: '+10 to Intelligence',
+        Mods: [{ Stat: 'attribute', V: 10, Of: 'intelligence', Arbitrary: 'not persisted' }],
+      },
+    ],
+  };
+  let indexResponse = old;
+  let treeResponse = tree;
+  let online = true,
+    changedAfterTree = false;
+  const fetcher = async (url) => {
+    if (!online) throw Error('offline');
+    if (url.endsWith('index.json')) return Response.json(indexResponse);
+    if (url.endsWith('version.json')) return Response.json(version);
+    if (changedAfterTree) indexResponse = { ...offered, data_hash: '3f2cb327971a10ed' };
+    return Response.json(treeResponse);
+  };
+  const create = () => wiki.createPublicWikiPassives(file, fetcher);
+  assert.equal((await create()()).build, 124);
+  const oldBytes = await fs.readFile(file, 'utf8');
+  indexResponse = offered;
+  treeResponse = structuredClone(data);
+  version.game_build = 124;
+  assert.equal((await create()()).build, 124);
+  assert.equal(await fs.readFile(file, 'utf8'), oldBytes);
+  version.game_build = 125;
+  const handlers = new Map();
+  wiki.registerWikiData({ handle: (label, fn) => handlers.set(label, fn) }, dir, fetcher);
+  const loaded = await handlers.get('public-wiki-passives')();
+  assert.equal(loaded.rulesVersion, 2);
+  assert.equal(loaded.passives, null);
+  assert.equal(loaded.cached, false);
+  assert.equal(loaded.nodes[0].text, data.nodes[0].Text.replaceAll('|', '｜'));
+  assert.ok(!('mods' in loaded.nodes[0]));
+  assert.deepEqual(loaded.layout[1], ['attribute', 1, 2, ['glass_cannon']]);
+  const bytes = await fs.readFile(file, 'utf8');
+  assert.equal(JSON.parse(bytes).schema, 4);
+  assert.ok(!bytes.includes('Arbitrary'));
+  assert.ok(!bytes.includes('intelligence'));
+  online = false;
+  const offline = await create()();
+  assert.deepEqual(offline, { ...loaded, cached: true });
+  online = true;
+  // Same revision still requires metadata agreement; no cached success on mismatch.
+  version.game_data.patch = '124';
+  assert.deepEqual(await create()(), offline);
+  version.game_data.patch = '125';
+  indexResponse = { ...offered, data_hash: '3f2cb327971a10ed' };
+  assert.deepEqual(await create()(), offline);
+  indexResponse = { ...offered, hotfix: 1 };
+  assert.deepEqual(await create()(), offline);
+  indexResponse = { ...offered, hotfix: 3, rules_version: 1 };
+  assert.deepEqual(await create()(), offline);
+  // New revision advertised, but data malformed or inconsistent.
+  for (const mutate of [
+    (r) => {
+      r.nodes[0].Text = '';
+    },
+    (r) => {
+      r.nodes[0].Mods = [{ Stat: 'Damage', Mode: 'More', Value: 8, Tags: [] }];
+    },
+    (r) => {
+      r.nodes.push(r.nodes[0]);
+    },
+    (r) => {
+      r.nodes[0].Links = ['missing'];
+    },
+    (r) => {
+      r.nodes[0].X = '0';
+    },
+    (r) => {
+      r.nodes[0].Name = 'hidden';
+    },
+  ]) {
+    indexResponse = { ...offered, hotfix: 3 };
+    treeResponse = structuredClone(data);
+    mutate(treeResponse);
+    assert.deepEqual(await create()(), offline);
+  }
+  treeResponse = structuredClone(data);
+  indexResponse = { ...offered, hotfix: 3 };
+  changedAfterTree = true;
+  assert.deepEqual(await create()(), offline);
+  assert.equal(await fs.readFile(file, 'utf8'), bytes);
+});
