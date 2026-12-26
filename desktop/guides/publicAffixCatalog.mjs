@@ -28,7 +28,8 @@ function selectIndex(index) {
     typeof index.game_data_updated_at !== 'string' ||
     !Number.isFinite(Date.parse(index.game_data_updated_at)) ||
     !Array.isArray(index.files) ||
-    !names.every((name) => index.files.includes(name))
+    !names.every((name) => index.files.includes(name)) ||
+    (index.rules_version !== undefined && ![1, 2].includes(index.rules_version))
   )
     invalid();
   return {
@@ -37,6 +38,7 @@ function selectIndex(index) {
     hotfix: index.hotfix,
     updated: index.game_data_updated_at,
     dataHash: index.data_hash,
+    rulesVersion: index.rules_version ?? 1,
   };
 }
 
@@ -192,8 +194,15 @@ export function createPublicAffixCatalog({
       const index = async () => selectIndex(await get('game-data/index.json', 256 * 1024));
       const first = await index();
       const archived = installedBuild && installedBuild !== first.build;
+      // Older archived tables still use the legacy format, but a rules-v2 current
+      // catalogue must never be projected as if Line were the old Mod.
+      if (!archived && first.rulesVersion !== 1) invalid();
+      const { kind, build, hotfix, updated, dataHash } = first;
+      const currentSource = { kind, build, hotfix, updated, dataHash };
       // Refuse to reinterpret older installed data using the latest catalogue.
-      const source = archived ? { kind: 'archive', build: installedBuild, hotfix: null } : first;
+      const source = archived
+        ? { kind: 'archive', build: installedBuild, hotfix: null }
+        : currentSource;
       if (current?.source.kind === 'public' && source.kind === 'public') {
         const difference = order(source, current.source);
         if (difference < 0 || (difference === 0 && source.dataHash !== current.source.dataHash))

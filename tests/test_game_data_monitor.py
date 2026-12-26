@@ -1,5 +1,6 @@
 """Offline regression checks for the public game metadata watcher."""
 
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -29,6 +30,37 @@ class PublicMonitorTest(unittest.TestCase):
             "files": ["passive_tree.json"],
             "game_data_updated_at": self.baseline["game_data_updated_at"],
         }
+
+    def test_real_v2_metadata_detects_patch_but_does_not_run_legacy_audit(self):
+        fixture = json.loads(
+            (Path(__file__).with_name("fixtures") / "official-metadata-125.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        version, index = fixture["version"], fixture["index"]
+        signal = game_signal(version, index, self.baseline)
+        self.assertIn("build 125", signal["title"])
+        self.assertIn("No legacy Price Check archive audit", signal["body"])
+        self.assertEqual(signal["price_check_builds"], [])
+        for schema in (True, 1.0, "2", 3, None):
+            with (
+                self.subTest(schema=schema),
+                self.assertRaisesRegex(ValueError, "schema"),
+            ):
+                game_signal({**version, "schema": schema}, index, self.baseline)
+        for wrong in (
+            {"game_build": 124},
+            {"game_build": 125.0},
+            {"patch": "124"},
+            {"game_data": {"game_build": 124, "patch": "125"}},
+        ):
+            with (
+                self.subTest(wrong=wrong),
+                self.assertRaisesRegex(ValueError, "same patch"),
+            ):
+                game_signal({**version, **wrong}, index, self.baseline)
+        with self.assertRaisesRegex(ValueError, "same patch"):
+            game_signal(version, {**index, "build_pending": True}, self.baseline)
 
     def test_hotfix_and_volatile_timestamp(self):
         self.assertIsNone(game_signal(self.version, self.index, self.baseline))

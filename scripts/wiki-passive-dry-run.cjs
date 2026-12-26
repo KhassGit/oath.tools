@@ -3,7 +3,7 @@ const fs = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { basename, dirname, join, resolve } = require('node:path');
 const { createWikiPassiveChannel } = require('../desktop/wiki-passive-channel.cjs');
-const { makeSnapshot, stage } = require('./wiki-passive-snapshot.cjs');
+const { makeSnapshot, stage, IncompatiblePassiveRulesError } = require('./wiki-passive-snapshot.cjs');
 
 async function dryRun() {
   const parent = await fs.realpath(tmpdir());
@@ -55,6 +55,10 @@ if (require.main === module) dryRun().then((report) => {
   console.log('Wiki snapshot dry run passed (nothing published).');
   console.log(JSON.stringify(report));
 }).catch((error) => {
+  if (error instanceof IncompatiblePassiveRulesError) {
+    console.log(`::warning::Wiki snapshot dry run skipped: ${error.message}`);
+    return;
+  }
   console.error(error.message);
   process.exitCode = 1;
 });

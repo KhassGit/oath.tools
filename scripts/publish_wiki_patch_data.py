@@ -17,7 +17,13 @@ from build_wiki_patch_data import (
     read_archive,
     read_document,
 )
-from game_data_monitor import GAME, utc
+from game_data_monitor import (
+    GAME,
+    legacy_rules,
+    matching_version,
+    supported_metadata,
+    utc,
+)
 
 # Bootstrap once from the reviewed build bundled with the compatible app.
 # Do not follow the separately updated alert monitor baseline.
@@ -40,14 +46,29 @@ def build(value):
     return value
 
 
+class IncompatibleArchiveRules(ValueError):
+    """The official rules discontinuity is known, but has no trusted comparator."""
+
+
 def target(version, index):
     current = build(index["game_build"])
     hotfix = index["hotfix"]
     files = index.get("files")
     required_files = set().union(*TABLES.values())
+    # The old late2 table is explicitly retired in official rules v2.
+    retired = index.get("retired_files")
+    incompatible = (
+        type(index.get("rules_version")) is int
+        and index["rules_version"] == 2
+        and isinstance(retired, list)
+        and all(isinstance(name, str) for name in retired)
+        and "late2" in retired
+    )
+    if incompatible:
+        required_files.remove("late2.json")
     if (
-        version.get("schema") != 1
-        or index.get("schema") != 2
+        not supported_metadata(version, index)
+        or (not legacy_rules(index) and not incompatible)
         or type(hotfix) is not int
         or not 0 <= hotfix <= 9999
         or index.get("build_pending") is not False
@@ -57,8 +78,9 @@ def target(version, index):
         or not isinstance(index.get("data_hash"), str)
         or not re.fullmatch(r"[a-f0-9]{16,64}", index["data_hash"])
         or index.get("archive") != f"v1/static/b{current}"
-        or version["game_data"].get("game_build") != current
-        or version["game_data"].get("patch") != index["patch"]
+        or not isinstance(index.get("patch"), str)
+        or not re.fullmatch(r"[0-9]{1,6}(?:\.[0-9]{1,6}){0,3}", index["patch"])
+        or not matching_version(version, index)
     ):
         raise ValueError("Official archive metadata has not converged")
     utc(index["game_data_updated_at"])
@@ -170,6 +192,11 @@ def plan(version, index, current, baseline):
         raise ValueError("Official data revision would regress the reviewed baseline")
     if after < before:
         raise ValueError("Official game build would regress the public feed")
+    if not legacy_rules(index):
+        raise IncompatibleArchiveRules(
+            f"Official build {after} uses rules v2; late2 is retired and legacy values "
+            "are not comparable. Retaining the last verified archive until a v2 comparator is available."
+        )
     return (before, after) if after > before else None
 
 
@@ -228,7 +255,14 @@ def main():
         prior = publication(args.previous)
         version = read_document(GAME + "version.json", CAP)
         index = read_document(GAME + "game-data/index.json", CAP)
-        pair = plan(version, index, prior, SEED)
+        try:
+            pair = plan(version, index, prior, SEED)
+        except IncompatibleArchiveRules as error:
+            if args.stage_history:
+                # No directories or outputs: the publisher will not run.
+                print(f"::warning::{error}", file=sys.stderr)
+                return
+            raise
         if args.stage_history:
             if pair is None:
                 return

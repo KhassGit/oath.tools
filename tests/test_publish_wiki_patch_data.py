@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -5,10 +7,13 @@ import unittest
 from collections import Counter
 from pathlib import Path
 from threading import Barrier, Lock
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import publish_wiki_patch_data as publisher
 from publish_wiki_patch_data import (
     TABLES,
+    IncompatibleArchiveRules,
     history_pairs,
     plan,
     publication,
@@ -33,6 +38,64 @@ class WikiPatchPublicationTest(unittest.TestCase):
             "files": sorted(set().union(*TABLES.values())),
             "game_data_updated_at": "2026-12-05T12:36:20Z",
         }
+
+    def test_v2_metadata_with_legacy_tables_remains_comparable(self):
+        version = {**self.version, "schema": 2, "game_build": 103, "patch": "103"}
+        self.assertEqual(plan(version, self.index, None, self.baseline), (102, 103))
+        for wrong in ({"game_build": 104}, {"patch": "104"}, {"schema": "2"}):
+            with (
+                self.subTest(wrong=wrong),
+                self.assertRaisesRegex(ValueError, "not converged"),
+            ):
+                plan({**version, **wrong}, self.index, None, self.baseline)
+
+    def test_real_v2_rules_and_retired_late2_are_never_published_as_legacy(self):
+        fixture = json.loads(
+            (Path(__file__).with_name("fixtures") / "official-metadata-125.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        version, index = fixture["version"], fixture["index"]
+        with self.assertRaisesRegex(IncompatibleArchiveRules, "late2 is retired"):
+            plan(version, index, (123, 124), self.baseline)
+        for wrong in (
+            {"rules_version": 3},
+            {"retired_files": []},
+            {"build_pending": True},
+        ):
+            with (
+                self.subTest(wrong=wrong),
+                self.assertRaisesRegex(ValueError, "not converged"),
+            ):
+                plan(version, {**index, **wrong}, (123, 124), self.baseline)
+
+    def test_cli_retains_previous_archive_without_staging_on_rules_v2(self):
+        fixture_path = (
+            Path(__file__).with_name("fixtures") / "official-metadata-125.json"
+        )
+        fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as folder:
+            staged = Path(folder) / "staged"
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with (
+                patch.object(publisher, "publication", return_value=(123, 124)),
+                patch.object(
+                    publisher,
+                    "read_document",
+                    side_effect=[fixture["version"], fixture["index"]],
+                ),
+                patch.object(publisher, "stage_history") as stage,
+                patch.object(
+                    sys, "argv", ["publish_wiki_patch_data.py", "--stage-history", str(staged)]
+                ),
+                contextlib.redirect_stdout(stdout),
+                contextlib.redirect_stderr(stderr),
+            ):
+                publisher.main()
+            stage.assert_not_called()
+            self.assertFalse(staged.exists())
+            self.assertEqual(stdout.getvalue(), "")
+            self.assertIn("Retaining the last verified archive", stderr.getvalue())
 
     def test_bounded_history_keeps_aggregate_and_consecutive_builds(self):
         self.assertEqual(history_pairs((113, 114)), ((113, 114),))

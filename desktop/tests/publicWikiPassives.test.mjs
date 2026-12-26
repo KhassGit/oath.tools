@@ -63,6 +63,14 @@ test('public snapshot needs no local game and survives offline, invalid and olde
   const saved = await fs.readFile(file, 'utf8');
   assert.ok(!saved.includes('Flavour'));
   assert.equal(first.nodes.find((node) => node.id === 'ignite').price, '-10% to maximum Block.');
+  // A rules-v2 index still has schema 2 but must never trigger the legacy decoder.
+  offered = { ...index(125), rules_version: 2 };
+  const beforeV2 = calls;
+  ms += 300000;
+  assert.equal((await load()).build, 102);
+  assert.equal((await load()).cached, true);
+  assert.equal(calls, beforeV2 + 1);
+  assert.equal(await fs.readFile(file, 'utf8'), saved);
   offered = index(103);
   data = { nodes: [] };
   ms += 300000;

@@ -31,9 +31,11 @@ export function confirmOfficialPatch(index, version) {
   if (
     index?.schema !== 2 ||
     index.build_pending !== false ||
-    version?.schema !== 1 ||
+    ![1, 2].includes(version?.schema) ||
     meta?.game_build !== index.game_build ||
-    meta?.patch !== index.patch
+    meta?.patch !== index.patch ||
+    (version.schema === 2 &&
+      (version.game_build !== index.game_build || version.patch !== index.patch))
   )
     return null;
   return accepted({

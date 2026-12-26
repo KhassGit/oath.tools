@@ -11,6 +11,7 @@ const index = {
   game_data_updated_at: baseline.updated, data_hash: '0123456789abcdef',
   files: ['passive_tree.json'],
 };
+const actual125 = require('./fixtures/official-metadata-125.json');
 const version = { schema: 1, game_data: { game_build: baseline.build, patch: String(baseline.build) } };
 const mods = [{ Stat: 'Life', Mode: 'flat', Tags: [], Value: 7, Path: 'LOCAL_SECRET' }];
 const nodes = [
@@ -39,6 +40,17 @@ test('allowlisted projection, immutable hash, deterministic ordering', async () 
   assert.equal(snapshot.manifest.payload.file, `passives-${sha256(snapshot.payload)}.json`);
   assert.equal(JSON.parse(snapshot.payload).nodes.length, 2);
   assert.doesNotMatch(snapshot.payload.toString(), /LOCAL_SECRET|Path/);
+});
+
+test('version schema 2 works for unchanged rules; new rules explicitly retain the prior projection', async () => {
+  const game = { ...version, schema: 2, game_build: index.game_build, patch: index.patch };
+  assert.deepEqual(await makeSnapshot(feed({ game })), await makeSnapshot(feed()));
+  await assert.rejects(makeSnapshot(feed({ game: { ...game, game_build: index.game_build + 1 } })), /disagree/);
+  await assert.rejects(makeSnapshot(feed({ first: actual125.index, game: actual125.version })), /incompatible with the legacy passive projection/);
+  await assert.rejects(makeSnapshot(feed({ first: { ...index, rules_version: 2, hotfix: baseline.hotfix,
+    game_data_updated_at: new Date(Date.parse(baseline.updated) - 1000).toISOString() } })), /predates/);
+  await assert.rejects(makeSnapshot(feed({ last: { ...index, rules_version: 2 } })), /changed/);
+  await assert.rejects(makeSnapshot(feed({ last: { ...index, rules_version: null } })), /changed/);
 });
 
 test('rejects pending, stale, oversized, unavailable or inconsistent inputs', async () => {
